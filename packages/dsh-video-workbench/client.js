@@ -1543,9 +1543,10 @@ window.__ModuleLoader__.load({
 
     /**
      * Pointer scrubbing plus in/out handles. `onScrub` covers both the playhead
-     * and the handles: the first pauses playback, the last restores it. Drag
-     * visuals stay local to this component, so a burst of pointer moves never
-     * re-renders the studio; the caller coalesces the actual video seeks.
+     * and the handles: the first pauses playback. A pointer release always asks
+     * the caller to play from the dropped position; dragging a trim handle
+     * previews the kept window from its start. Drag visuals stay local to this
+     * component, so a burst of pointer moves never re-renders the studio.
      */
     function Timeline({ t, total, cuts, silences, analysis, jump, clean, time, trim, film, onSeek, onTrim, onScrub }) {
       const [drag, setDrag] = useState(null)
@@ -1638,7 +1639,7 @@ window.__ModuleLoader__.load({
         onSeek?.(next.value, { commit: false })
       }
       const release = () => {
-        if (!drag) return
+        if (!active.current) return
         const kind = active.current
         if (frame.current) { dropFrame(frame.current); frame.current = 0 }
         const last = queued.current
@@ -1649,10 +1650,12 @@ window.__ModuleLoader__.load({
         const final = last ?? draftRef.current
         setDrag(null)
         active.current = null
-        if (kind === 'in' || kind === 'out') onTrim?.(lastTrim || trimRef.current)
+        const nextTrim = kind === 'in' || kind === 'out' ? (lastTrim || trimRef.current) : null
+        if (nextTrim) onTrim?.(nextTrim)
         setDraftTrim(null)
         setDraft(null)
-        if (final != null) onSeek?.(final, { commit: true })
+        const target = nextTrim ? Math.max(0, Math.min(nextTrim.in, (nextTrim.out ?? total) - gap)) : final
+        if (target != null) onSeek?.(target, { commit: true, play: true })
         onScrub?.(false)
       }
       const key = event => {
@@ -1768,9 +1771,16 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState(null)
       const videoRef = useRef(null)
+      const mediaRef = useRef({ ready: false, cache: new Map() })
+      const [playSrc, setPlaySrc] = useState(null)
+      const [mediaLoading, setMediaLoading] = useState(false)
       const scrubRef = useRef(false)
       const resumeRef = useRef(false)
-      const seekQueue = useRef({ target: null, inflight: false, watchdog: 0, gapTimer: 0, lastAt: 0, commit: false })
+      const seekQueue = useRef({
+        target: null, want: null, writing: null, inflight: false, attempts: 0, retries: 0,
+        watchdog: 0, gapTimer: 0, recoverTimer: 0, lastAt: 0, commit: false, play: false,
+        recover: false, recoverTarget: null
+      })
       const SEEK_GAP = 100
       const ready = sources.filter(item => item.status === 'done' && item.exists !== false)
       const source = ready.find(item => item.id === selectedId) || ready[0] || null
@@ -1842,12 +1852,70 @@ window.__ModuleLoader__.load({
       /**
        * One seek may be in flight at a time. Pointer scrubbing fires far faster
        * than the decoder can settle a random seek, so moves only replace the
-       * target; the next `seeked` event drains it.
+       * target; the next `seeked` event drains it. A queued `play` starts only
+       * after the write is confirmed by the media element. Starting playback
+       * while a seek is still pending (or while the element sits at `ended`)
+       * lets Chromium restart from zero and cancel the seek, which made a
+       * released drag look frozen.
        */
+      const SEEK_SETTLE = 0.3
+      const SEEK_WATCHDOG = 3000
+      const startPlay = () => {
+        const queue = seekQueue.current
+        const node = videoRef.current
+        if (!node) return
+        if (!mediaRef.current.ready) { queue.play = true; return }
+        if (queue.inflight || queue.writing != null || queue.target != null || queue.recover) { queue.play = true; return }
+        if (!node.paused) return
+        let result = null
+        try { result = node.play() } catch { return }
+        Promise.resolve(result).then(() => { seekQueue.current.retries = 0 }).catch(() => {
+          const pending = seekQueue.current
+          if (pending.inflight || pending.writing != null || pending.target != null || pending.recover) { pending.play = true; return }
+          if (pending.retries >= 1) return
+          pending.retries += 1
+          pending.play = true
+          setTimeout(() => {
+            const next = seekQueue.current
+            if (!next.play) return
+            next.play = false
+            startPlay()
+          }, 180)
+        })
+      }
+      const armWatchdog = () => {
+        const queue = seekQueue.current
+        if (queue.watchdog) clearTimeout(queue.watchdog)
+        queue.watchdog = setTimeout(() => {
+          queue.watchdog = 0
+          if (!queue.inflight) return
+          const node = videoRef.current
+          const current = Number.isFinite(node?.currentTime) ? node.currentTime : 0
+          if (queue.writing != null && Math.abs(current - queue.writing) <= SEEK_SETTLE && !node?.seeking) {
+            settleSeek()
+            return
+          }
+          if (queue.attempts < 2 && queue.writing != null) {
+            queue.inflight = false
+            queue.target = queue.writing
+            queue.writing = null
+            queue.commit = true
+            pumpSeek()
+            return
+          }
+          recoverSeek(queue.writing)
+        }, SEEK_WATCHDOG)
+      }
       const pumpSeek = () => {
         const queue = seekQueue.current
         const node = videoRef.current
-        if (queue.target == null || queue.inflight || !node) return
+        if (!node || queue.recover) return
+        if (!mediaRef.current.ready) return
+        if (queue.inflight) return
+        if (queue.target == null) {
+          if (queue.play) { queue.play = false; startPlay() }
+          return
+        }
         if (!queue.commit && queue.lastAt) {
           const wait = SEEK_GAP - (Date.now() - queue.lastAt)
           if (wait > 0) {
@@ -1858,27 +1926,111 @@ window.__ModuleLoader__.load({
         const target = queue.target
         queue.target = null
         queue.commit = false
-        if (Math.abs((Number.isFinite(node.currentTime) ? node.currentTime : 0) - target) < 0.002) return
+        const current = Number.isFinite(node.currentTime) ? node.currentTime : 0
+        if (Math.abs(current - target) <= 0.002 && !node.seeking) {
+          queue.attempts = 0
+          queue.want = null
+          if (queue.play) { queue.play = false; startPlay() }
+          return
+        }
         queue.inflight = true
+        queue.writing = target
+        queue.attempts += 1
         queue.lastAt = Date.now()
-        try { node.currentTime = target } catch { queue.inflight = false; return }
-        if (queue.watchdog) clearTimeout(queue.watchdog)
-        queue.watchdog = setTimeout(() => {
-          queue.watchdog = 0
-          if (queue.inflight) settleSeek()
-        }, 1500)
+        try { node.currentTime = target } catch {
+          queue.inflight = false
+          queue.writing = null
+          if (queue.attempts < 2) { queue.target = target; queue.commit = true; pumpSeek() }
+          else recoverSeek(target)
+          return
+        }
+        armWatchdog()
+      }
+      const finishRecover = landed => {
+        const queue = seekQueue.current
+        const node = videoRef.current
+        queue.recover = false
+        queue.recoverTarget = null
+        queue.inflight = false
+        queue.writing = null
+        queue.attempts = 0
+        if (queue.recoverTimer) { clearTimeout(queue.recoverTimer); queue.recoverTimer = 0 }
+        if (queue.play && landed) { queue.play = false; startPlay(); return }
+        queue.play = false
+        if (!landed && node) setTime(Number.isFinite(node.currentTime) ? node.currentTime : 0)
+      }
+      const recoverSeek = target => {
+        const queue = seekQueue.current
+        const node = videoRef.current
+        if (!node) return
+        queue.recover = true
+        queue.recoverTarget = Number.isFinite(target) ? target : queue.want
+        queue.inflight = false
+        queue.writing = null
+        queue.target = null
+        queue.attempts = 0
+        if (queue.watchdog) { clearTimeout(queue.watchdog); queue.watchdog = 0 }
+        if (queue.recoverTimer) clearTimeout(queue.recoverTimer)
+        try { node.load() } catch { finishRecover(false); return }
+        queue.recoverTimer = setTimeout(() => {
+          queue.recoverTimer = 0
+          if (!seekQueue.current.recover) return
+          const current = Number.isFinite(videoRef.current?.currentTime) ? videoRef.current.currentTime : 0
+          const target = seekQueue.current.recoverTarget
+          finishRecover(target != null && Math.abs(current - target) <= SEEK_SETTLE)
+        }, 5000)
       }
       const settleSeek = () => {
         const queue = seekQueue.current
+        const node = videoRef.current
         if (queue.watchdog) { clearTimeout(queue.watchdog); queue.watchdog = 0 }
+        if (!node) { queue.inflight = false; queue.writing = null; return }
+        const current = Number.isFinite(node.currentTime) ? node.currentTime : 0
+        if (queue.recover) {
+          const target = queue.recoverTarget
+          if (target == null || Math.abs(current - target) <= SEEK_SETTLE) { finishRecover(true); return }
+          if (queue.attempts < 2) {
+            queue.inflight = true
+            queue.writing = target
+            queue.attempts += 1
+            try { node.currentTime = target } catch { finishRecover(false); return }
+            armWatchdog()
+          }
+          return
+        }
+        if (!queue.inflight) { pumpSeek(); return }
+        const writing = queue.writing
+        if (writing != null && Math.abs(current - writing) > SEEK_SETTLE) {
+          if (queue.attempts < 2) {
+            queue.inflight = false
+            queue.writing = null
+            queue.target = writing
+            queue.commit = true
+            pumpSeek()
+            return
+          }
+          if (node.error) { recoverSeek(writing); return }
+          queue.inflight = false
+          queue.writing = null
+          queue.attempts = 0
+          queue.want = null
+          setTime(current)
+          pumpSeek()
+          return
+        }
         queue.inflight = false
+        queue.writing = null
+        queue.attempts = 0
+        queue.want = null
         pumpSeek()
       }
       const seek = (seconds, options) => {
         if (!Number.isFinite(seconds)) return
         const value = total > 0 ? Math.max(0, Math.min(total, seconds)) : Math.max(0, seconds)
         seekQueue.current.target = value
+        seekQueue.current.want = value
         if (options?.commit !== false) { seekQueue.current.commit = true; setTime(value) }
+        if (options?.play) seekQueue.current.play = true
         pumpSeek()
       }
       const scrub = () => {
@@ -1893,17 +2045,22 @@ window.__ModuleLoader__.load({
         scrubRef.current = false
         if (!resumeRef.current) return
         resumeRef.current = false
+        if (seekQueue.current.play) return
         const node = videoRef.current
-        if (node) { try { void node.play()?.catch?.(() => {}) } catch {} }
+        if (node && node.paused) startPlay()
       }
       const follow = event => {
         if (scrubRef.current) return
         const queue = seekQueue.current
-        if (queue.inflight || queue.target != null) return
         const node = event.currentTarget
+        if (queue.inflight || queue.writing != null || queue.target != null || queue.play || queue.recover || node.seeking) return
         const current = Number.isFinite(node.currentTime) ? node.currentTime : 0
         if (trimmed && !node.paused && (current >= to - 0.03 || current < from - 0.2)) { seek(from); return }
         setTime(current)
+      }
+      const ended = () => {
+        if (!trimmed) return
+        seek(from, { commit: true, play: true })
       }
 
       const after = compare === 'after'
@@ -1930,20 +2087,81 @@ window.__ModuleLoader__.load({
         load()
         return () => { cancelled = true; clearTimeout(timer) }
       }, [filmUrl])
+      /**
+       * The dsh-app protocol serves correct ranges but Chromium will not issue
+       * a second range request after a seek, so `currentTime` silently snaps
+       * back to zero for these videos. Fetch the bytes once and hand the media
+       * element a blob URL, which seeks in memory and keeps the queue above
+       * usable. Very large renders cost their size in memory; the cache keeps
+       * only the two most recent previews and revokes the rest.
+       */
+      useEffect(() => {
+        const media = mediaRef.current
+        if (!src) { setPlaySrc(null); setMediaLoading(false); return }
+        media.ready = false
+        const cached = media.cache.get(src)
+        if (cached) { setPlaySrc(cached); setMediaLoading(false); return }
+        let cancelled = false
+        const controller = new AbortController()
+        setPlaySrc(null)
+        setMediaLoading(true)
+        const load = async () => {
+          let loaded = null
+          try {
+            const response = await fetch(src, { credentials: 'same-origin', signal: controller.signal })
+            if (cancelled || controller.signal.aborted) return
+            if (!response.ok) throw new Error(`HTTP ${response.status}`)
+            const blob = await response.blob()
+            if (cancelled || controller.signal.aborted) return
+            if (blob.size > 0 && typeof URL.createObjectURL === 'function') {
+              loaded = URL.createObjectURL(blob)
+              const cache = media.cache
+              cache.delete(src)
+              cache.set(src, loaded)
+              while (cache.size > 2) {
+                const oldest = cache.keys().next().value
+                if (oldest === src) break
+                URL.revokeObjectURL(cache.get(oldest))
+                cache.delete(oldest)
+              }
+            }
+          } catch (failure) {
+            if (cancelled || failure?.name === 'AbortError') return
+          }
+          if (cancelled) { if (loaded) URL.revokeObjectURL(loaded); return }
+          setPlaySrc(loaded || src)
+          setMediaLoading(false)
+        }
+        void load()
+        return () => { cancelled = true; controller.abort() }
+      }, [src])
       useEffect(() => {
         const queue = seekQueue.current
+        mediaRef.current.ready = false
         queue.target = null
+        queue.want = null
+        queue.writing = null
         queue.inflight = false
+        queue.attempts = 0
+        queue.retries = 0
+        queue.recover = false
+        queue.recoverTarget = null
         queue.commit = false
+        queue.play = false
         queue.lastAt = 0
         if (queue.watchdog) { clearTimeout(queue.watchdog); queue.watchdog = 0 }
         if (queue.gapTimer) { clearTimeout(queue.gapTimer); queue.gapTimer = 0 }
+        if (queue.recoverTimer) { clearTimeout(queue.recoverTimer); queue.recoverTimer = 0 }
         setTime(0)
       }, [src])
       useEffect(() => () => {
         const queue = seekQueue.current
         if (queue.watchdog) clearTimeout(queue.watchdog)
         if (queue.gapTimer) clearTimeout(queue.gapTimer)
+        if (queue.recoverTimer) clearTimeout(queue.recoverTimer)
+        const media = mediaRef.current
+        for (const url of media.cache.values()) URL.revokeObjectURL(url)
+        media.cache.clear()
       }, [])
       const sweep = after && !output && chosen.includes('sweep') && !problems['sweep.period']
       const sweepStyle = sweep ? {
@@ -1992,14 +2210,36 @@ window.__ModuleLoader__.load({
                 ' · ', chosen.length ? chosen.map(type => effectLabel(t, type)).join(' + ') : t('recut.none')))),
           h('div', { className: 'vw-preview', 'data-compare': compare },
             src ? h('video', {
-              ref: videoRef, src, controls: true, playsInline: true, preload: 'auto', poster: source.pic || undefined, 'aria-label': source.title || source.id,
+              ref: videoRef, src: playSrc || undefined, controls: true, playsInline: true, preload: 'auto', poster: source.pic || undefined, 'aria-label': source.title || source.id,
               onLoadedMetadata: event => {
-                if (Number.isFinite(event.currentTarget.duration)) setMediaDuration(event.currentTarget.duration)
+                const node = event.currentTarget
+                mediaRef.current.ready = true
+                if (Number.isFinite(node.duration)) setMediaDuration(node.duration)
+                const queue = seekQueue.current
+                if (queue.recover) {
+                  const target = queue.recoverTarget
+                  if (!Number.isFinite(target)) { finishRecover(); return }
+                  queue.inflight = true
+                  queue.writing = target
+                  queue.attempts += 1
+                  try { node.currentTime = target } catch { finishRecover(); return }
+                  armWatchdog()
+                  return
+                }
+                const want = queue.want
+                if (want != null && Math.abs((Number.isFinite(node.currentTime) ? node.currentTime : 0) - want) > 0.002) {
+                  queue.target = want
+                  queue.commit = true
+                  queue.inflight = false
+                  queue.writing = null
+                }
                 pumpSeek()
               },
               onSeeked: settleSeek,
-              onTimeUpdate: follow
+              onTimeUpdate: follow,
+              onEnded: ended
             }) : source.pic ? h('img', { src: source.pic, alt: '', referrerPolicy: 'no-referrer' }) : h('span', { className: 'vw-cover-fallback' }),
+            mediaLoading ? h('i', { className: 'vw-buffer', 'aria-hidden': 'true' }) : null,
             sweep ? h('i', { className: 'vw-sweep', style: sweepStyle, 'aria-hidden': 'true' }) : null,
             h('span', { className: 'vw-stamp' }, h('span', null, after ? t(output ? 'stampRender' : 'stampPreview') : t('compareBefore'))),
             h('div', { className: 'vw-compare', role: 'group', 'aria-label': t('compare') },
@@ -2962,6 +3202,7 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-preview{position:relative;width:min(100%,calc(max(200px,100vh - 400px) * 16 / 9));aspect-ratio:16/9;margin:0 auto;border-radius:16px;overflow:hidden;background:var(--vw-media);box-shadow:inset 0 0 0 .5px var(--vw-line-strong),var(--dsw-elevation-prominent)}
 .vw-preview>video,.vw-preview>img{display:block;width:100%;height:100%;object-fit:contain;background:var(--vw-media)}
 .vw-preview>img{object-fit:cover}
+.vw-buffer{position:absolute;left:50%;top:50%;z-index:2;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid color-mix(in srgb,var(--vw-on-media) 20%,transparent);border-top-color:color-mix(in srgb,var(--vw-on-media) 78%,transparent);animation:vw-spin .9s linear infinite;pointer-events:none}
 .vw-sweep{position:absolute;inset:-30% -20%;z-index:1;pointer-events:none;background:linear-gradient(104deg,transparent 36%,color-mix(in srgb,var(--vw-hot) 10%,transparent) 44%,color-mix(in srgb,var(--vw-on-media) 50%,transparent) 50%,color-mix(in srgb,var(--vw-on-media) 82%,transparent) 52%,color-mix(in srgb,var(--vw-hot) 14%,transparent) 58%,transparent 66%);mix-blend-mode:screen;transform:translateX(-34%);animation:vw-sweep 4s linear infinite}
 .vw-preview .vw-stamp{left:11px;top:11px;z-index:2}
 .vw-compare{position:absolute;right:11px;top:11px;z-index:2;display:flex;padding:3px;border-radius:8px;background:color-mix(in srgb,var(--vw-media) 55%,transparent);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--vw-on-media) 14%,transparent)}
@@ -3062,6 +3303,7 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 @keyframes vw-sheet-in{from{transform:translateX(102%)}}
 @keyframes vw-pop-up{from{opacity:0;transform:translateY(14px)}}
 @keyframes vw-sweep{to{transform:translateX(34%)}}
+@keyframes vw-spin{to{transform:rotate(360deg)}}
 @keyframes vw-rise{from{opacity:0;transform:translate(-50%,16px)}}
 @container vw (max-width:1320px){.vw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container vw (max-width:1180px){.vw-stats{gap:20px}.vw-studio{grid-template-columns:176px minmax(0,1fr) 264px}.vw-studio{padding-right:12px}}

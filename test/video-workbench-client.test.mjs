@@ -165,9 +165,24 @@ function route({ state = statePayload, library = libraryPayload(), analyze = { d
 
 const press = (init, target = window) => act(async () => { target.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })) })
 const navTab = (container, id) => container.querySelector(`.vw-nav [data-tab="${id}"]`)
+/** The studio swaps the custom-protocol URL for a blob once the bytes arrive. */
+async function waitPreview(container) {
+  for (let index = 0; index < 40; index += 1) {
+    const preview = container.querySelector('.vw-preview')
+    if (!preview) return null
+    const video = preview.querySelector('video')
+    if (video?.getAttribute('src')) return video
+    await act(async () => { await Promise.resolve() })
+  }
+  return container.querySelector('.vw-preview video')
+}
 async function openTab(container, id) {
   await act(async () => { navTab(container, id).click() })
   await act(async () => {})
+  if (id === 'studio') {
+    const video = await waitPreview(container)
+    if (video) await act(async () => { video.dispatchEvent(new window.Event('loadedmetadata')) })
+  }
 }
 async function openSheet(container, bvid) {
   const cover = container.querySelector(`.vw-card[data-bvid="${bvid}"] .vw-cover`)
@@ -187,7 +202,13 @@ async function setup(handler) {
   return { calls, container, host }
 }
 
-beforeEach(() => { installFetch(() => ({ body: statePayload })) })
+let blobSeq = 0
+beforeEach(() => {
+  blobSeq = 0
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: vi.fn(() => `blob:video-workbench/${++blobSeq}`) })
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: vi.fn() })
+  installFetch(() => ({ body: statePayload }))
+})
 
 describe('video workbench client', () => {
   it('registers a full-page workbench with a compact toolbar', async () => {
@@ -684,14 +705,15 @@ describe('video workbench client', () => {
 
   it('jumps from the player to the studio with that original selected', async () => {
     const second = libraryItem({ ...doneSource, id: 'd5', title: '另一个原片', finishedAt: 1765000200000, mediaUrl: '/api/video-workbench/media?kind=source&id=d5' })
-    const { container } = await setup(route({ library: libraryPayload([second, doneRender, doneSource]) }))
+    const { calls, container } = await setup(route({ library: libraryPayload([second, doneRender, doneSource]) }))
     await openTab(container, 'library')
     await act(async () => { container.querySelector('.vw-asset[data-asset="d1"] .vw-asset-main').click() })
     await act(async () => { container.querySelector('.vw-player .vw-primary').click() })
     expect(container.querySelector('.vw-player')).toBeNull()
     expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
     expect(container.querySelector('.vw-src[aria-pressed="true"]').getAttribute('data-source')).toBe('d1')
-    expect(container.querySelector('.vw-preview video').getAttribute('src')).toBe(sourcePreview)
+    expect(container.querySelector('.vw-preview video').getAttribute('src')).toMatch(/^blob:video-workbench\//)
+    expect(calls.some(entry => entry.url === sourcePreview)).toBe(true)
   })
 
   it('lists originals in the studio and greys out unfinished ones', async () => {
@@ -811,7 +833,7 @@ describe('video workbench client', () => {
     expect(analyses()[1].url).toContain('threshold=42')
   })
 
-  it('scrubs the timeline with the pointer, pauses during the drag and restores playback', async () => {
+  it('scrubs the timeline with the pointer and plays from the drop point after release', async () => {
     const { container } = await setup()
     await openTab(container, 'studio')
     const timeline = container.querySelector('.vw-timeline')
@@ -830,25 +852,117 @@ describe('video workbench client', () => {
     let paused = true
     const pause = vi.fn(() => { paused = true })
     let resumed = 0
+    let current = 0
+    const writes = []
     Object.defineProperty(video, 'paused', { configurable: true, get: () => paused, set: value => { paused = value } })
-    paused = false
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: value => { current = value; writes.push(value) }
+    })
     video.play = () => { resumed += 1; paused = false; return Promise.resolve() }
     video.pause = pause
     await pointer('pointerdown', 20)
     expect(container.querySelector('.vw-timeline').getAttribute('data-drag')).toBe('play')
-    expect(pause).toHaveBeenCalledTimes(1)
+    expect(pause).not.toHaveBeenCalled()
     await pointer('pointermove', 100)
     await frame()
     expect(timeline.getAttribute('aria-valuenow')).toBe('47.5')
     expect(container.querySelector('.vw-tl-head').style.left).toBe('50%')
     await pointer('pointerup', 100)
     expect(container.querySelector('.vw-timeline').hasAttribute('data-drag')).toBe(false)
+    expect(resumed).toBe(0)
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(writes).toEqual([9.5, 47.5])
+    expect(resumed).toBe(0)
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
     expect(resumed).toBe(1)
+    expect(paused).toBe(false)
     await pointer('pointerdown', 100)
+    expect(pause).toHaveBeenCalledTimes(1)
     await pointer('pointerup', 100)
     expect(resumed).toBe(2)
-    expect(pause).toHaveBeenCalledTimes(2)
     expect(timeline.getAttribute('aria-valuetext')).toBe('0:48')
+  })
+
+  it('previews from the in point after dragging a trim handle', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+    timeline.getBoundingClientRect = () => box
+    timeline.setPointerCapture = () => {}
+    const video = container.querySelector('.vw-preview video')
+    let paused = true
+    let current = 0
+    const writes = []
+    const play = vi.fn(() => { paused = false; return Promise.resolve() })
+    Object.defineProperty(video, 'paused', { configurable: true, get: () => paused, set: value => { paused = value } })
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: value => { current = value; writes.push(value) }
+    })
+    video.play = play
+    const handle = container.querySelector('.vw-tl-handle[data-handle="in"]')
+    await act(async () => { handle.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 40, button: 0 })) })
+    await act(async () => { timeline.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 40, button: 0 })) })
+    expect(play).not.toHaveBeenCalled()
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(writes).toEqual([19])
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(paused).toBe(false)
+    expect(container.querySelector('.vw-tl-in').getAttribute('aria-valuenow')).toBe('19')
+  })
+
+  it('loops a trimmed preview back to the in point when playback ends', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+    timeline.getBoundingClientRect = () => box
+    timeline.setPointerCapture = () => {}
+    const video = container.querySelector('.vw-preview video')
+    let paused = true
+    let current = 0
+    const writes = []
+    const play = vi.fn(() => { paused = false; return Promise.resolve() })
+    Object.defineProperty(video, 'paused', { configurable: true, get: () => paused, set: value => { paused = value } })
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: value => { current = value; writes.push(value) }
+    })
+    video.play = play
+    const handle = container.querySelector('.vw-tl-handle[data-handle="in"]')
+    await act(async () => { handle.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 40, button: 0 })) })
+    await act(async () => { timeline.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 40, button: 0 })) })
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    play.mockClear()
+    current = 95
+    paused = true
+    await act(async () => { video.dispatchEvent(new window.Event('ended')) })
+    expect(writes).toEqual([19, 19])
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(play).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops at the end when the whole film is kept', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const video = container.querySelector('.vw-preview video')
+    let current = 95
+    const writes = []
+    const play = vi.fn(() => Promise.resolve())
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: value => { current = value; writes.push(value) }
+    })
+    video.play = play
+    await act(async () => { video.dispatchEvent(new window.Event('ended')) })
+    expect(writes).toEqual([])
+    expect(play).not.toHaveBeenCalled()
   })
 
   it('draws the filmstrip behind the timeline once the image preloads', async () => {
@@ -948,6 +1062,127 @@ describe('video workbench client', () => {
     expect(writes).toEqual([9.5, 19])
   })
 
+  it('does not start playback until a seek really lands on the target', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+    timeline.getBoundingClientRect = () => box
+    timeline.setPointerCapture = () => {}
+    const video = container.querySelector('.vw-preview video')
+    let paused = true
+    let current = 0
+    const writes = []
+    const play = vi.fn(() => { paused = false; return Promise.resolve() })
+    Object.defineProperty(video, 'paused', { configurable: true, get: () => paused, set: value => { paused = value } })
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: value => { current = value; writes.push(value) }
+    })
+    video.play = play
+    const pointer = (type, x) => act(async () => {
+      timeline.dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 }))
+    })
+    await pointer('pointerdown', 100)
+    await pointer('pointerup', 100)
+    expect(writes).toEqual([47.5])
+    // A seeked event that reports a different position must not be treated as done.
+    current = 0
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(play).not.toHaveBeenCalled()
+    expect(writes).toEqual([47.5, 47.5])
+    current = 47.5
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(paused).toBe(false)
+    // A duplicate seeked must not start playback a second time.
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(play).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries a stuck seek once, then reloads the media and plays after recovery', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { container } = await setup()
+      await openTab(container, 'studio')
+      const timeline = container.querySelector('.vw-timeline')
+      const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+      timeline.getBoundingClientRect = () => box
+      timeline.setPointerCapture = () => {}
+      const video = container.querySelector('.vw-preview video')
+      let paused = true
+      let current = 0
+      const writes = []
+      const play = vi.fn(() => { paused = false; return Promise.resolve() })
+      const load = vi.fn()
+      Object.defineProperty(video, 'paused', { configurable: true, get: () => paused, set: value => { paused = value } })
+      Object.defineProperty(video, 'currentTime', {
+        configurable: true,
+        get: () => current,
+        // A stuck decoder keeps reporting its old position; writes must not
+        // update the mock by themselves.
+        set: value => { writes.push(value) }
+      })
+      video.play = play
+      video.load = load
+      const pointer = (type, x) => act(async () => {
+        timeline.dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 }))
+      })
+      await pointer('pointerdown', 100)
+      await pointer('pointerup', 100)
+      expect(writes).toEqual([47.5])
+      await act(async () => { await vi.advanceTimersByTimeAsync(3100) })
+      expect(load).not.toHaveBeenCalled()
+      expect(writes).toEqual([47.5, 47.5])
+      await act(async () => { await vi.advanceTimersByTimeAsync(3100) })
+      expect(load).toHaveBeenCalledTimes(1)
+      expect(play).not.toHaveBeenCalled()
+      await act(async () => { video.dispatchEvent(new window.Event('loadedmetadata')) })
+      expect(writes).toEqual([47.5, 47.5, 47.5])
+      current = 47.5
+      await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+      expect(play).toHaveBeenCalledTimes(1)
+      expect(paused).toBe(false)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('ignores timeupdate while a seek is pending so the playhead does not fight the drop target', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+    timeline.getBoundingClientRect = () => box
+    timeline.setPointerCapture = () => {}
+    const video = container.querySelector('.vw-preview video')
+    let paused = true
+    let current = 0
+    const writes = []
+    const play = vi.fn(() => { paused = false; return Promise.resolve() })
+    Object.defineProperty(video, 'paused', { configurable: true, get: () => paused, set: value => { paused = value } })
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: value => { current = value; writes.push(value) }
+    })
+    video.play = play
+    const handle = container.querySelector('.vw-tl-handle[data-handle="in"]')
+    await act(async () => { handle.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 40, button: 0 })) })
+    await act(async () => { timeline.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 40, button: 0 })) })
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(paused).toBe(false)
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 120)) })
+    writes.length = 0
+    await press({ key: 'ArrowRight' }, timeline)
+    expect(writes).toEqual([20])
+    current = 0
+    await act(async () => { video.dispatchEvent(new window.Event('timeupdate')) })
+    expect(writes).toEqual([20])
+    expect(timeline.getAttribute('aria-valuenow')).toBe('20')
+    current = 20
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+  })
+
   it('keeps a paused playhead outside the trim window instead of snapping it back', async () => {
     const { container } = await setup()
     await openTab(container, 'studio')
@@ -1025,23 +1260,41 @@ describe('video workbench client', () => {
   })
 
   it('compares the original with the finished output, or previews the sweep on the original', async () => {
-    const { container } = await setup()
+    const { calls, container } = await setup()
     await openTab(container, 'studio')
     const compare = id => [...container.querySelectorAll('.vw-compare button')].find(node => node.textContent === id)
-    expect(container.querySelector('.vw-preview video').getAttribute('src')).toBe(sourcePreview)
+    expect(container.querySelector('.vw-preview video').getAttribute('src')).toMatch(/^blob:/)
     await act(async () => { compare('剪辑后').click() })
-    expect(container.querySelector('.vw-preview video').getAttribute('src')).toBe(renderMedia)
+    await waitPreview(container)
+    expect(container.querySelector('.vw-preview video').getAttribute('src')).toMatch(/^blob:/)
+    expect(calls.some(entry => entry.url === renderMedia)).toBe(true)
     expect(container.querySelector('.vw-preview .vw-stamp').textContent).toBe('成片')
     const withoutOutput = await setup(route({ library: libraryPayload([doneSource]) }))
     await openTab(withoutOutput.container, 'studio')
     const view = withoutOutput.container
     await act(async () => { view.querySelector('.vw-fx[data-effect="sweep"] [role="switch"]').click() })
     await act(async () => { [...view.querySelectorAll('.vw-compare button')].find(node => node.textContent === '剪辑后').click() })
-    expect(view.querySelector('.vw-preview video').getAttribute('src')).toBe(sourcePreview)
+    expect(view.querySelector('.vw-preview video').getAttribute('src')).toMatch(/^blob:/)
     const sweep = view.querySelector('.vw-preview .vw-sweep')
     expect(sweep.style.animationDuration).toBe('4s')
     expect(sweep.style.opacity).toBe('0.55')
     expect(view.querySelector('.vw-preview .vw-stamp').textContent).toBe('预览')
+  })
+
+  it('serves the studio preview from a blob so a custom-protocol media can seek', async () => {
+    const { calls, container } = await setup()
+    await openTab(container, 'studio')
+    const video = container.querySelector('.vw-preview video')
+    expect(video.getAttribute('src')).toMatch(/^blob:video-workbench\/\d+$/)
+    expect(calls.filter(entry => entry.url === sourcePreview)).toHaveLength(1)
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the direct media URL when the blob bridge fails', async () => {
+    const { container } = await setup(route({ '/media': () => ({ status: 503, body: { error: { code: 'UNAVAILABLE' } } }) }))
+    await openTab(container, 'studio')
+    expect(container.querySelector('.vw-preview video').getAttribute('src')).toBe(sourcePreview)
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
   })
 
   it('shows running, done and failed re-cuts in the queue with their actions', async () => {
