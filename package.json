@@ -1,0 +1,27 @@
+{
+  "name": "video-harness",
+  "version": "0.6.4",
+  "private": true,
+  "description": "DSH Desktop video workbench: Bilibili topic board, local media library and re-cut studio.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "pack:plugin": "npm pack --workspace dsh-video-workbench"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^4.0.6-alpha.1",
+    "@deepseek-ai/dsh-credentials": "^0.2.2-alpha.2",
+    "jsdom": "^29.1.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

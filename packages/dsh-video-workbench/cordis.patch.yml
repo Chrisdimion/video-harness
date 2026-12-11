@@ -1,0 +1,5 @@
+- insert:
+    - id: dsh-video-workbench
+      name: dsh-video-workbench
+      config:
+        root: !!js dshHomePath('video-workbench')

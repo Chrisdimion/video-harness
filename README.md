@@ -1,0 +1,45 @@
+# Video Harness
+
+DSH Desktop 的视频工作台：按关键词盯 B 站选题，读摘要，下载原片，在剪辑台重剪。
+
+界面分三个 Tab：
+
+- **看板**：监控关键词，按播放、粉丝、互动率、时长、原创/转载等条件筛选；按实测增速、排名变化和热度分排序。
+- **素材**：原片与成片的本地库，下载队列、进度、失败重试和播放。
+- **剪辑**：去静音、跳切、抽帧、扫光；时间轴带缩略图胶卷，拖动走 720p 代理，本机 ffmpeg 导出。
+
+## 结构
+
+| 路径 | 内容 |
+| --- | --- |
+| `packages/dsh-video-workbench/` | DSH 插件本体（server 入口、client、lib、包清单） |
+| `test/` | 服务端与客户端回归测试 |
+| `docs/video-workbench-*.md` | 各版本设计、根因与实测记录 |
+| `docs/prototypes/video-workbench-v1/` | 三 Tab 交互原型（评审用，不接真实数据） |
+
+## 开发
+
+```bash
+npm install
+npm test
+```
+
+Node 20+。`@deepseek-ai/*` 的宿主 peer（Cordis、UI、凭据）由 DSH Desktop 在运行时提供，独立开发不安装；`.npmrc` 里的 `legacy-peer-deps` 只影响本仓库安装。
+
+## 安装到 DSH Desktop
+
+```bash
+npm run pack:plugin
+```
+
+然后在 DSH Desktop 对话里安装生成的 tgz，并重启 Harness：
+
+```text
+install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.6.4.tgz", replace: true })
+```
+
+运行依赖：`yt-dlp`、`ffmpeg`/`ffprobe` 在 PATH 或 Homebrew 目录；可选 `whisper-cli` + ggml 模型用于无字幕视频的本地转写。
+
+## 文档
+
+插件能力与使用说明见 [`packages/dsh-video-workbench/README.md`](packages/dsh-video-workbench/README.md)。

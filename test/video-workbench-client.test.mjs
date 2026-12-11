@@ -1,0 +1,1416 @@
+// @vitest-environment jsdom
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import React, { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+async function loadClient() {
+  const source = await readFile(resolve('packages/dsh-video-workbench/client.js'), 'utf8')
+  let plugin
+  window.__ModuleLoader__ = {
+    load({ id, factory }) {
+      expect(id).toBe('dsh-video-workbench')
+      plugin = factory(name => {
+        if (name === 'react') return React
+        throw new Error(`Unexpected module ${name}`)
+      })
+    }
+  }
+  try { new Function('window', source)(window) } finally { delete window.__ModuleLoader__ }
+  return plugin
+}
+
+function hostContext(language = 'zh') {
+  const dictionaries = new Map()
+  const registrations = []
+  const panels = []
+  const disposers = []
+  const opened = []
+  let snapshot = { ready: true, marketOpen: false, error: null, state: { active: null, added: ['local:dsh-video-workbench'] }, catalog: [{ id: 'local:dsh-video-workbench', sourcePackage: 'dsh-video-workbench' }] }
+  const ctx = {
+    effect(fn) { const dispose = fn(); if (typeof dispose === 'function') disposers.push(dispose) },
+    locale: {
+      register(ns, copy) { dictionaries.set(ns, copy); return () => dictionaries.delete(ns) },
+      bind: ns => (key, params) => {
+        const template = dictionaries.get(ns)?.[language]?.[key] ?? key
+        return params ? template.replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : template
+      },
+      getSnapshot: () => ({ active: language }),
+      subscribe: () => () => {}
+    },
+    slots: {
+      inject(_name, fn) { const dispose = fn(); if (typeof dispose === 'function') disposers.push(dispose) },
+      register(options, Component) { const entry = { options, Component }; registrations.push(entry); return () => {} }
+    },
+    layout: { panelInfo: { getSnapshot: () => ({ activePanelId: null }), subscribe: () => () => {} } },
+    uiWorkspace: { pickDirectory: async () => '/tmp/videos' },
+    desktopWorkbenches: {
+      register(options, Component) { const entry = { options, Component }; panels.push(entry); return () => {} },
+      subscribe: () => () => {},
+      getSnapshot: () => snapshot,
+      open: async id => { opened.push(id) }
+    }
+  }
+  return { ctx, dictionaries, registrations, panels, disposers, opened }
+}
+
+const watched = {
+  id: 'w1', name: 'AI 视频', keywords: ['AI 视频'], minPlay: 10000, maxFans: 50000, days: 7, tags: [], exclude: [], pages: 2,
+  createdAt: 1, lastRun: { at: 1765000000000, matched: ['BV1xx411c7mD', 'BV1yy411c7mE'], fresh: ['BV1xx411c7mD'], stats: { searched: 12, candidates: 2, matched: 2, fresh: 1 }, warnings: [] }
+}
+const statePayload = {
+  state: {
+    revision: 3, settings: { downloadDir: '/Users/me/Downloads/视频工作台', schedule: { enabled: false, time: '09:00' }, browserCookies: 'none' },
+    watches: [watched], runs: [], lastScheduledDate: null
+  },
+  board: [
+    { bvid: 'BV1xx411c7mD', title: '低粉爆款', author: '小UP', mid: 22, pic: '', tags: ['AI', '短片'], duration: 95, pubdate: 1765000000000, play: 900000, like: 9000, favorite: 3000, comment: 500, danmaku: 0, fans: 10000, playFanRatio: 90, engagement: 0.0138, fresh: true, summary: { summary: '讲 AI 短片', angle: '节奏快', points: [], generatedAt: 1765000000000 } },
+    { bvid: 'BV1yy411c7mE', title: '普通视频', author: '大UP', mid: 33, pic: '', tags: ['生活'], duration: 240, pubdate: 1764000000000, play: 5000, like: 100, favorite: 20, comment: 5, danmaku: 0, fans: 400000, playFanRatio: 0.0125, engagement: 0.025, fresh: false, summary: null }
+  ],
+  runner: { active: null, queued: [] },
+  downloads: [],
+  tools: { ytDlp: '/opt/homebrew/bin/yt-dlp', ffmpeg: '/opt/homebrew/bin/ffmpeg' }
+}
+
+function installFetch(handler) {
+  const calls = []
+  globalThis.fetch = async (url, init = {}) => {
+    const entry = { url: String(url), method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : undefined }
+    calls.push(entry)
+    const reply = await handler(entry)
+    return Response.json(reply.body ?? {}, { status: reply.status ?? 200 })
+  }
+  return calls
+}
+
+/** React tracks input values; set through the prototype setter so onChange sees a real change. */
+function setValue(element, value) {
+  const prototype = element.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype
+  Object.getOwnPropertyDescriptor(prototype, 'value').set.call(element, value)
+  element.dispatchEvent(new window.Event('input', { bubbles: true }))
+}
+
+let roots = []
+const frame = async () => { await act(async () => { await new Promise(resolve => window.requestAnimationFrame(() => resolve())) }) }
+async function mount(context, props = {}) {
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  roots.push({ root, container })
+  const Component = context.panels[0].Component
+  await act(async () => { root.render(React.createElement(Component, props)) })
+  return container
+}
+
+const defaultWidth = window.innerWidth
+function setViewport(width) {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width })
+  window.dispatchEvent(new window.Event('resize'))
+}
+
+afterEach(async () => {
+  for (const { root, container } of roots.splice(0)) { await act(async () => root.unmount()); container.remove() }
+  document.getElementById('dsh-video-workbench-style')?.remove()
+  document.body.innerHTML = ''
+  document.body.className = ''
+  window.localStorage.clear()
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: defaultWidth })
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const doneDownload = { id: 'd1', bvid: 'BV1xx411c7mD', title: '低粉爆款', status: 'done', progress: 100, file: '/Users/me/Downloads/视频工作台/低粉爆款.mp4' }
+const sourceMedia = '/api/video-workbench/media?kind=source&id=d1'
+const sourcePreview = '/api/video-workbench/media?kind=proxy&id=d1'
+const renderMedia = '/api/video-workbench/media?kind=render&id=r1'
+const libraryItem = (overrides) => ({
+  kind: 'source', bvid: null, title: null, author: null, mid: null, fans: null, pic: null, typename: null, status: 'done', progress: 100,
+  error: null, message: null, effects: null, file: null, exists: false, size: null, duration: null, width: null, height: null, codec: null, fps: null,
+  createdAt: 1, finishedAt: null, mediaUrl: null, ...overrides, downloadId: overrides.downloadId ?? overrides.id
+})
+const doneSource = libraryItem({
+  id: 'd1', bvid: 'BV1xx411c7mD', title: '低粉爆款', author: '小UP', fans: 10000, file: doneDownload.file, exists: true,
+  size: 5400000, duration: 95, width: 1920, height: 1080, codec: 'av1', fps: 30, finishedAt: 1765000000000, mediaUrl: sourceMedia
+})
+const doneRender = libraryItem({
+  id: 'r1', kind: 'render', downloadId: 'd1', bvid: 'BV1xx411c7mD', title: '低粉爆款', effects: [{ type: 'sweep' }], exists: true,
+  file: '/Users/me/Downloads/视频工作台/剪辑/低粉爆款-sweep.mp4', size: 20000000, duration: 95, finishedAt: 1765000100000, mediaUrl: renderMedia
+})
+const libraryPayload = (items = [doneRender, doneSource]) => ({
+  items,
+  stats: {
+    sources: items.filter(item => item.kind === 'source' && item.status === 'done').length,
+    renders: items.filter(item => item.kind === 'render' && item.status === 'done').length,
+    active: items.filter(item => item.status === 'queued' || item.status === 'running').length,
+    failed: items.filter(item => item.status === 'failed').length,
+    bytes: items.reduce((sum, item) => sum + (item.size || 0), 0)
+  },
+  dir: '/Users/me/Downloads/视频工作台',
+  tools: { ytDlp: true, ffmpeg: true, ffprobe: true }
+})
+
+/** Routes by endpoint; `/library` and `/analyze` answer like the 0.4.0 service unless overridden. */
+function route({ state = statePayload, library = libraryPayload(), analyze = { duration: 95, silences: [{ start: 3, end: 4 }, { start: 20, end: 22 }] }, ...handlers } = {}) {
+  return entry => {
+    const path = new URL(entry.url, 'http://local').pathname.replace('/api/video-workbench', '')
+    if (handlers[path]) return handlers[path](entry)
+    if (path === '/library') return typeof library === 'function' ? library(entry) : { body: library }
+    if (path === '/analyze') return typeof analyze === 'function' ? analyze(entry) : { body: analyze }
+    return { body: typeof state === 'function' ? state(entry) : state }
+  }
+}
+
+const press = (init, target = window) => act(async () => { target.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })) })
+const navTab = (container, id) => container.querySelector(`.vw-nav [data-tab="${id}"]`)
+async function openTab(container, id) {
+  await act(async () => { navTab(container, id).click() })
+  await act(async () => {})
+}
+async function openSheet(container, bvid) {
+  const cover = container.querySelector(`.vw-card[data-bvid="${bvid}"] .vw-cover`)
+  cover.focus()
+  await act(async () => { cover.click() })
+  return container.querySelector('.vw-sheet')
+}
+const wait = ms => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
+
+async function setup(handler) {
+  const calls = installFetch(handler || route())
+  const plugin = await loadClient()
+  const host = hostContext()
+  await act(async () => { plugin.apply(host.ctx) })
+  const container = await mount(host)
+  await act(async () => {})
+  return { calls, container, host }
+}
+
+beforeEach(() => { installFetch(() => ({ body: statePayload })) })
+
+describe('video workbench client', () => {
+  it('registers a full-page workbench with a compact toolbar', async () => {
+    const plugin = await loadClient()
+    const host = hostContext()
+    await act(async () => { plugin.apply(host.ctx) })
+    expect(host.panels).toHaveLength(1)
+    expect(host.panels[0].options).toMatchObject({ title: '视频工作台', titleEn: 'Video Workbench', customFrame: true, headerLayout: 'compact' })
+    const sidebar = host.registrations.find(entry => entry.options.name === 'sidebar.panellist')
+    expect(sidebar.options.id).toBe('dsh-video-workbench')
+    expect(document.getElementById('dsh-video-workbench-style')).not.toBeNull()
+  })
+
+  it('keeps zh and en copy in step', async () => {
+    const plugin = await loadClient()
+    const host = hostContext()
+    await act(async () => { plugin.apply(host.ctx) })
+    const copy = host.dictionaries.get('video-workbench')
+    expect(Object.keys(copy.en).sort()).toEqual(Object.keys(copy.zh).sort())
+  })
+
+  it('renders the board ranked by growth with the watch rules and the scan funnel', async () => {
+    const { container } = await setup()
+    const cards = [...container.querySelectorAll('.vw-card')]
+    expect(cards).toHaveLength(2)
+    expect(cards[0].getAttribute('data-bvid')).toBe('BV1xx411c7mD')
+    expect(cards[0].textContent).toContain('低粉爆款')
+    expect(cards[0].textContent).toContain('90×')
+    expect(cards[0].textContent).not.toContain('讲 AI 短片')
+    expect(container.querySelector('[data-dsh-workbench-toolbar]')).not.toBeNull()
+    const watch = container.querySelector('.vw-watch-card[data-watch="w1"]')
+    expect(watch.textContent).toContain('播放 ≥ 1.0万')
+    expect(watch.textContent).toContain('粉丝 ≤ 5.0万')
+    expect(watch.textContent).toContain('新增 1')
+    await act(async () => { watch.querySelector('.vw-watch-main').click() })
+    expect(container.querySelector('.vw-head h1').textContent).toBe('AI 视频')
+    expect(container.querySelector('.vw-head .vw-sub').textContent).toContain('搜索 12 → 候选 2 → 命中 2')
+    expect(container.querySelector('.vw-toolbar .vw-primary').textContent).toContain('扫描 · AI 视频')
+  })
+
+  it('filters by text and by fresh results', async () => {
+    const { container } = await setup()
+    const search = container.querySelector('.vw-search')
+    await act(async () => { setValue(search, '生活') })
+    expect([...container.querySelectorAll('.vw-card')].map(card => card.getAttribute('data-bvid'))).toEqual(['BV1yy411c7mE'])
+    await act(async () => { setValue(search, '') })
+    const fresh = container.querySelector('.vw-filters .vw-toggle input')
+    await act(async () => { fresh.click() })
+    expect([...container.querySelectorAll('.vw-card')].map(card => card.getAttribute('data-bvid'))).toEqual(['BV1xx411c7mD'])
+  })
+
+  it('switches tabs with the pill navigation and marks the current page', async () => {
+    const { container } = await setup()
+    expect(container.querySelector('.vw-nav').getAttribute('aria-label')).toBe('工作台导航')
+    expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
+    expect(navTab(container, 'board').textContent).toBe('看板2')
+    expect(navTab(container, 'library').textContent).toBe('素材2')
+    await openTab(container, 'library')
+    expect(navTab(container, 'board').getAttribute('aria-current')).toBeNull()
+    expect(navTab(container, 'library').getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('.vw-library')).not.toBeNull()
+    expect(container.querySelector('.vw-board')).toBeNull()
+    expect(container.querySelector('.vw-toolbar .vw-primary')).toBeNull()
+    await openTab(container, 'studio')
+    expect(container.querySelector('.vw-studio')).not.toBeNull()
+  })
+
+  it('switches tabs with ⌘ or Ctrl + 1/2/3, but not while typing or with the sheet open', async () => {
+    const { container } = await setup()
+    await press({ key: '2', metaKey: true })
+    expect(navTab(container, 'library').getAttribute('aria-current')).toBe('page')
+    await press({ key: '3', ctrlKey: true })
+    expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
+    await press({ key: '1', metaKey: true })
+    expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
+    const search = container.querySelector('.vw-search')
+    search.focus()
+    await press({ key: '2', metaKey: true }, search)
+    expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
+    search.blur()
+    await openSheet(container, 'BV1xx411c7mD')
+    await press({ key: '3', metaKey: true })
+    expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
+  })
+
+  it('lights a dot on the tab whose work is running', async () => {
+    const state = {
+      ...statePayload, runner: { active: { watchId: 'w1', progress: { phase: 'fans', done: 1, total: 4 } }, queued: [] },
+      downloads: [{ id: 'd9', bvid: 'BV1yy411c7mE', title: '普通视频', status: 'running', progress: 30 }],
+      renders: [{ id: 'r9', downloadId: 'd1', status: 'queued', progress: 0, effects: [] }]
+    }
+    const { container } = await setup(route({ state, library: { error: { code: 'NOT_FOUND' } } }))
+    for (const id of ['board', 'library', 'studio']) expect(navTab(container, id).querySelector('.vw-pulse')?.getAttribute('aria-label')).toBe('进行中')
+    expect(container.querySelector('.vw-runner').textContent).toContain('正在扫描「AI 视频」· 1/4')
+    expect(container.querySelector('.vw-progress-strip').getAttribute('aria-valuenow')).toBe('25')
+    expect(container.querySelector('.vw-toolbar .vw-primary').textContent).toContain('停止')
+  })
+
+  it('downloads the selected videos and shows them waiting in the library', async () => {
+    let queued = []
+    const { calls, container } = await setup(route({
+      library: { error: { code: 'NOT_FOUND' } },
+      state: () => ({ ...statePayload, downloads: queued }),
+      '/downloads': () => {
+        queued = [{ id: 'd1', bvid: 'BV1xx411c7mD', title: '低粉爆款', status: 'queued', progress: 0 }]
+        return { body: { downloads: queued } }
+      }
+    }))
+    const check = container.querySelector('.vw-card .vw-check input')
+    await act(async () => { check.click() })
+    expect(container.querySelector('.vw-selbar')?.textContent).toContain('已选 1 个')
+    const button = [...container.querySelectorAll('.vw-selbar button')].find(node => node.textContent.includes('下载'))
+    await act(async () => { button.click() })
+    expect(calls.find(entry => entry.url.endsWith('/downloads') && entry.method === 'POST').body).toEqual({ bvids: ['BV1xx411c7mD'] })
+    expect(container.querySelector('.vw-toast').textContent).toBe('已加入下载 1 个')
+    expect(container.querySelector('.vw-selbar')).toBeNull()
+    expect(container.querySelector('[data-bvid="BV1xx411c7mD"] [data-action="download"]').disabled).toBe(true)
+    await openTab(container, 'library')
+    const card = container.querySelector('[data-group="active"] .vw-asset[data-asset="d1"]')
+    expect(card.textContent).toContain('等待')
+    expect(card.querySelector('.vw-asset-prog [role="progressbar"]')).not.toBeNull()
+  })
+
+  it('requests a summary for an unsummarized video and opens the sheet for a summarized one', async () => {
+    const { calls, container } = await setup(route({ '/summaries': () => ({ body: { jobs: { BV1yy411c7mE: { status: 'queued' } } } }) }))
+    const summarize = container.querySelector('[data-bvid="BV1yy411c7mE"] [data-action="summary"]')
+    expect(summarize.textContent).toBe('总结内容')
+    await act(async () => { summarize.click() })
+    expect(calls.find(entry => entry.url.endsWith('/summaries')).body).toEqual({ bvids: ['BV1yy411c7mE'] })
+    const view = container.querySelector('[data-bvid="BV1xx411c7mD"] [data-action="summary"]')
+    expect(view.textContent).toBe('看总结')
+    await act(async () => { view.click() })
+    expect(container.querySelector('.vw-sheet').getAttribute('data-bvid')).toBe('BV1xx411c7mD')
+  })
+
+  it('creates a watch from the empty state', async () => {
+    const empty = { ...statePayload, state: { ...statePayload.state, watches: [] }, board: [] }
+    const calls = installFetch(entry => entry.url.endsWith('/watches') && entry.method === 'POST'
+      ? { body: { watch: watched } }
+      : { body: entry.url.endsWith('/state') ? empty : statePayload })
+    const plugin = await loadClient()
+    const host = hostContext()
+    await act(async () => { plugin.apply(host.ctx) })
+    const container = await mount(host)
+    expect(container.textContent).toContain('还没有监控')
+    const open = [...container.querySelectorAll('.vw-empty button')].find(node => node.textContent.includes('新建监控'))
+    await act(async () => { open.click() })
+    const textarea = container.querySelector('.vw-dialog textarea')
+    await act(async () => { setValue(textarea, 'AI 视频, AI 短片') })
+    const form = container.querySelector('.vw-form')
+    await act(async () => { form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    const posted = calls.find(entry => entry.url.endsWith('/watches') && entry.method === 'POST')
+    expect(posted.body).toMatchObject({ keywords: ['AI 视频', 'AI 短片'], minPlay: 10000, maxFans: 50000, days: 7, pages: 2, tagMode: 'any' })
+  })
+
+  it('edits a watch from its card', async () => {
+    const { calls, container } = await setup(route({ '/watches/update': () => ({ body: { watch: watched } }) }))
+    await act(async () => { container.querySelector('.vw-watch-gear').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    expect(dialog.getAttribute('aria-label')).toBe('编辑监控')
+    await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    expect(calls.find(entry => entry.url.endsWith('/watches/update')).body).toMatchObject({ id: 'w1', keywords: ['AI 视频'] })
+  })
+
+  it('shows a friendly message when the service is unreachable', async () => {
+    globalThis.fetch = async () => { throw new TypeError('offline') }
+    const plugin = await loadClient()
+    const host = hostContext()
+    await act(async () => { plugin.apply(host.ctx) })
+    const container = await mount(host)
+    expect(container.querySelector('.vw-error')?.textContent).toContain('连不上工作台服务')
+  })
+
+  it('labels play/follower, measured growth and lifetime averages, and ranks by growth', async () => {
+    const board = [
+      { ...statePayload.board[0], velocity: { perHour: 200, basis: 'observed', hours: 3 }, growth: { plays: 30000, hours: 24 } },
+      { ...statePayload.board[1], velocity: { perHour: 900, basis: 'average', hours: 10 }, growth: null }
+    ]
+    const { container } = await setup(route({ state: { ...statePayload, board } }))
+    const order = () => [...container.querySelectorAll('.vw-card')].map(card => card.getAttribute('data-bvid'))
+    const select = container.querySelector('.vw-filters select')
+    const choose = async value => act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set.call(select, value)
+      select.dispatchEvent(new window.Event('change', { bubbles: true }))
+    })
+    await choose('velocity')
+    expect(order()).toEqual(['BV1yy411c7mE', 'BV1xx411c7mD'])
+    const low = container.querySelector('[data-bvid="BV1xx411c7mD"]').textContent
+    expect(low).toContain('播放/粉丝 90×')
+    expect(low).toContain('200/时')
+    expect(low).toContain('3 小时')
+    expect(low).toContain('24h +3.0万')
+    expect(container.querySelector('[data-bvid="BV1yy411c7mE"]').textContent).toContain('均 900/时')
+    expect(container.querySelector('[data-bvid="BV1yy411c7mE"]').textContent).toContain('发布以来')
+    await choose('ratio')
+    expect(order()).toEqual(['BV1xx411c7mD', 'BV1yy411c7mE'])
+  })
+
+  it('shows the summary, its basis, highlights and angle in the detail sheet', async () => {
+    const board = [
+      { ...statePayload.board[0], typename: '动画', summary: { ...statePayload.board[0].summary, points: ['开头反转', '结尾留钩子'], basis: 'subtitle+comments' } },
+      { ...statePayload.board[1], summary: { summary: '只看了标题', points: [], angle: '', basis: 'metadata', missing: 'LOGIN_REQUIRED', generatedAt: 1 } }
+    ]
+    const { container } = await setup(route({ state: { ...statePayload, board } }))
+    let sheet = await openSheet(container, 'BV1xx411c7mD')
+    expect(sheet.getAttribute('role')).toBe('dialog')
+    expect(sheet.getAttribute('aria-modal')).toBe('false')
+    expect(sheet.querySelector('.vw-basis').textContent).toBe('依据 · 字幕')
+    expect(sheet.querySelector('.vw-sheet-summary').textContent).toBe('讲 AI 短片')
+    expect([...sheet.querySelectorAll('.vw-points li')].map(node => node.textContent)).toEqual(['1开头反转', '2结尾留钩子'])
+    expect(sheet.querySelector('.vw-angle').textContent).toBe('节奏快')
+    expect(sheet.querySelector('.vw-metrics').textContent).toContain('90×')
+    expect(sheet.querySelector('.vw-metrics-note').textContent).toContain('点赞 9,000')
+    expect(sheet.querySelector('.vw-sheet-by').textContent).toContain('动画')
+    expect(sheet.querySelector('.vw-sheet-body').classList.contains('vw-split')).toBe(true)
+    await act(async () => { sheet.querySelector('.vw-sheet-close').click() })
+    sheet = await openSheet(container, 'BV1yy411c7mE')
+    const metadata = sheet.querySelector('.vw-basis')
+    expect(metadata.textContent).toBe('依据 · 元数据')
+    expect(metadata.getAttribute('title')).toBe('登录后可读字幕')
+  })
+
+  it('shows transcript-based summaries with timestamps, visuals and the official outline', async () => {
+    const board = [
+      { ...statePayload.board[0], summary: {
+        summary: '成绩反差短片', points: ['00:16 政治选择错 10 道', '观众吐槽重点班'], angle: '共鸣', visual: '大字报分数叠加教室',
+        basis: 'asr+official+frames+comments', missing: 'LOGIN_REQUIRED', asr: { status: 'done', model: 'm.bin' },
+        official: { summary: '官方摘要', outline: [{ title: '开场', t: 65, parts: [] }] }, generatedAt: 1
+      } },
+      { ...statePayload.board[1], summary: { summary: '只看了标题', points: [], angle: '', basis: 'metadata+comments', missing: 'LOGIN_REQUIRED', asr: { status: 'skipped', reason: 'NO_LOCAL_FILE' }, generatedAt: 1 } }
+    ]
+    const { container } = await setup(route({ state: { ...statePayload, board, tools: { ...statePayload.tools, asr: false } } }))
+    expect(container.querySelector('.vw-asr-line').textContent).toBe('语音转写未就绪')
+    let sheet = await openSheet(container, 'BV1xx411c7mD')
+    const basis = sheet.querySelector('.vw-basis')
+    expect(basis.textContent).toBe('依据 · 语音转写 + 画面')
+    expect(basis.classList.contains('vw-basis-sub')).toBe(true)
+    expect(basis.getAttribute('title')).toBe('登录后可读字幕 · 已用本地语音转写')
+    const points = [...sheet.querySelectorAll('.vw-points li')]
+    expect(points[0].querySelector('.vw-pt-time').textContent).toBe('00:16')
+    expect(points[0].textContent).toBe('100:16政治选择错 10 道')
+    expect(points[1].querySelector('.vw-pt-time')).toBeNull()
+    expect(sheet.querySelector('.vw-visual').textContent).toBe('大字报分数叠加教室')
+    const official = sheet.querySelector('details.vw-official')
+    expect(official.open).toBe(false)
+    expect(official.querySelector('summary').textContent).toBe('B 站 AI 总结')
+    expect(official.textContent).toContain('官方摘要')
+    expect(official.querySelector('li').textContent).toBe('1:05开场')
+    await act(async () => { sheet.querySelector('.vw-sheet-close').click() })
+    sheet = await openSheet(container, 'BV1yy411c7mE')
+    expect(sheet.querySelector('.vw-basis').textContent).toBe('依据 · 标题 + 热评')
+    expect(sheet.querySelector('.vw-basis').getAttribute('title')).toBe('登录后可读字幕 · 下载后可转写台词')
+    expect(sheet.querySelector('.vw-official')).toBeNull()
+  })
+
+  it('labels the transcription stage while a summary is running', async () => {
+    const board = [{ ...statePayload.board[1], summary: null, summaryJob: { status: 'running', stage: 'asr' } }, statePayload.board[0]]
+    const { container } = await setup(route({ state: { ...statePayload, board } }))
+    const card = container.querySelector('[data-bvid="BV1yy411c7mE"]')
+    expect(card.querySelector('[data-action="summary"]').textContent).toBe('正在转写…')
+    expect(container.querySelector('.vw-asr-line')).toBeNull()
+  })
+
+  it('offers a summary from an unsummarized sheet and downloads to the library', async () => {
+    const { calls, container } = await setup(route({ '/summaries': () => ({ body: {} }), '/downloads': () => ({ body: { downloads: [] } }) }))
+    const sheet = await openSheet(container, 'BV1yy411c7mE')
+    expect(sheet.querySelector('.vw-sheet-empty').textContent).toContain('还没有总结')
+    await act(async () => { sheet.querySelector('.vw-sheet-empty button').click() })
+    expect(calls.find(entry => entry.url.endsWith('/summaries')).body).toEqual({ bvids: ['BV1yy411c7mE'] })
+    const primary = container.querySelector('.vw-sheet-actions [data-action="download"]')
+    expect(primary.textContent).toBe('下载到素材')
+    await act(async () => { primary.click() })
+    expect(calls.find(entry => entry.url.endsWith('/downloads') && entry.method === 'POST').body).toEqual({ bvids: ['BV1yy411c7mE'] })
+  })
+
+  it('closes overlays with Escape in order: inline playback, sheet, then selection', async () => {
+    const { container } = await setup()
+    await act(async () => { container.querySelector('[data-bvid="BV1yy411c7mE"] .vw-check input').click() })
+    const sheet = await openSheet(container, 'BV1xx411c7mD')
+    const cover = container.querySelector('[data-bvid="BV1xx411c7mD"] .vw-cover')
+    expect(sheet.contains(document.activeElement)).toBe(true)
+    await act(async () => { sheet.querySelector('.vw-sheet-play').click() })
+    expect(sheet.querySelector('.vw-sheet-frame')).not.toBeNull()
+    expect(sheet.querySelector('.vw-sheet-close').getAttribute('aria-label')).toBe('退出播放')
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-sheet-frame')).toBeNull()
+    expect(container.querySelector('.vw-sheet')).not.toBeNull()
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-sheet')).toBeNull()
+    expect(document.activeElement).toBe(cover)
+    expect(container.querySelector('.vw-selbar')).not.toBeNull()
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-selbar')).toBeNull()
+  })
+
+  it('lets an open dialog take Escape before the sheet', async () => {
+    const { container } = await setup()
+    await openSheet(container, 'BV1xx411c7mD')
+    await act(async () => { container.querySelector('.vw-toolbar button[aria-label="设置"]').click() })
+    expect(container.querySelector('.vw-dialog')).not.toBeNull()
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-dialog')).toBeNull()
+    expect(container.querySelector('.vw-sheet')).not.toBeNull()
+  })
+
+  it('plays inline with the Bilibili embed unless a finished local file exists', async () => {
+    const { container } = await setup(route({ state: { ...statePayload, downloads: [doneDownload] } }))
+    let sheet = await openSheet(container, 'BV1yy411c7mE')
+    expect(sheet.querySelector('.vw-pl-tip').textContent).toBe('内嵌播放')
+    await act(async () => { sheet.querySelector('.vw-sheet-play').click() })
+    const frame = sheet.querySelector('.vw-sheet-frame iframe')
+    expect(frame.getAttribute('src')).toBe('https://player.bilibili.com/player.html?bvid=BV1yy411c7mE&autoplay=1&high_quality=1&danmaku=0')
+    expect(sheet.querySelector('.vw-sheet-frame video')).toBeNull()
+    await press({ key: 'Escape' })
+    await press({ key: 'Escape' })
+    sheet = await openSheet(container, 'BV1xx411c7mD')
+    expect(sheet.querySelector('.vw-pl-tip').textContent).toBe('本地原片')
+    await act(async () => { sheet.querySelector('.vw-sheet-play').click() })
+    const video = sheet.querySelector('.vw-sheet-frame video')
+    expect(video.getAttribute('src')).toBe(sourceMedia)
+    expect(video.hasAttribute('controls')).toBe(true)
+    expect(sheet.querySelector('.vw-sheet-frame iframe')).toBeNull()
+    expect([...sheet.querySelectorAll('.vw-sheet-actions button')].map(node => node.textContent)).toEqual(['去剪辑', '素材', ''])
+    await act(async () => { sheet.querySelector('.vw-sheet-actions [data-action="studio"]').click() })
+    expect(container.querySelector('.vw-sheet')).toBeNull()
+    expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('.vw-src[aria-pressed="true"]').getAttribute('data-source')).toBe('d1')
+  })
+
+  it('resizes the sheet from the keyboard within its limits and remembers the width', async () => {
+    const { container } = await setup()
+    await openSheet(container, 'BV1xx411c7mD')
+    const handle = () => container.querySelector('.vw-sheet-resizer')
+    const width = () => Number(handle().getAttribute('aria-valuenow'))
+    expect(handle().getAttribute('role')).toBe('separator')
+    expect(handle().getAttribute('aria-orientation')).toBe('vertical')
+    expect(handle().getAttribute('aria-valuemin')).toBe('360')
+    expect(handle().getAttribute('aria-valuemax')).toBe('664')
+    expect(width()).toBe(432)
+    expect(container.querySelector('.vw-sheet').style.getPropertyValue('--vw-sheet-w')).toBe('432px')
+    await press({ key: 'ArrowLeft' }, handle())
+    expect(width()).toBe(456)
+    await press({ key: 'ArrowLeft', shiftKey: true }, handle())
+    expect(width()).toBe(552)
+    await press({ key: 'ArrowRight' }, handle())
+    expect(width()).toBe(528)
+    expect(window.localStorage.getItem('dsh-video-workbench.sheetW')).toBe('528')
+    for (let index = 0; index < 6; index++) await press({ key: 'ArrowLeft', shiftKey: true }, handle())
+    expect(width()).toBe(664)
+    for (let index = 0; index < 6; index++) await press({ key: 'ArrowRight', shiftKey: true }, handle())
+    expect(width()).toBe(360)
+    await press({ key: 'Home' }, handle())
+    expect(width()).toBe(432)
+    await press({ key: 'ArrowLeft', shiftKey: true }, handle())
+    await act(async () => { handle().dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true })) })
+    expect(width()).toBe(432)
+    expect(window.localStorage.getItem('dsh-video-workbench.sheetW')).toBe('432')
+  })
+
+  it('drags the sheet edge, then restores the remembered width on the next mount', async () => {
+    const first = await setup()
+    await openSheet(first.container, 'BV1xx411c7mD')
+    const handle = first.container.querySelector('.vw-sheet-resizer')
+    await act(async () => { handle.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 600, button: 0 })) })
+    expect(document.body.classList.contains('vw-resizing')).toBe(true)
+    await act(async () => { handle.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 500 })) })
+    expect(handle.getAttribute('aria-valuenow')).toBe('532')
+    expect(window.localStorage.getItem('dsh-video-workbench.sheetW')).toBeNull()
+    await act(async () => { handle.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, clientX: 500 })) })
+    expect(document.body.classList.contains('vw-resizing')).toBe(false)
+    expect(window.localStorage.getItem('dsh-video-workbench.sheetW')).toBe('532')
+    const second = await setup()
+    const sheet = await openSheet(second.container, 'BV1xx411c7mD')
+    expect(sheet.querySelector('.vw-sheet-resizer').getAttribute('aria-valuenow')).toBe('532')
+  })
+
+  it('shrinks the sheet with the root without changing the preference, and goes full width when narrow', async () => {
+    window.localStorage.setItem('dsh-video-workbench.sheetW', '640')
+    const { container } = await setup()
+    await openSheet(container, 'BV1xx411c7mD')
+    const handle = () => container.querySelector('.vw-sheet-resizer')
+    expect(handle().getAttribute('aria-valuenow')).toBe('640')
+    await act(async () => { setViewport(960) })
+    expect(handle().getAttribute('aria-valuenow')).toBe('600')
+    expect(handle().getAttribute('aria-valuemax')).toBe('600')
+    expect(window.localStorage.getItem('dsh-video-workbench.sheetW')).toBe('640')
+    await act(async () => { setViewport(700) })
+    expect(handle()).toBeNull()
+    expect(container.querySelector('.vw-root').getAttribute('data-narrow')).toBe('true')
+    await act(async () => { setViewport(1024) })
+    expect(handle().getAttribute('aria-valuenow')).toBe('640')
+  })
+
+  it('pushes the board aside on wide roots and swaps details in place, falling back to a modal overlay when narrow', async () => {
+    const { container } = await setup()
+    const root = () => container.querySelector('.vw-root')
+    const card = bvid => container.querySelector(`.vw-card[data-bvid="${bvid}"]`)
+    expect(root().hasAttribute('data-push')).toBe(false)
+    let sheet = await openSheet(container, 'BV1xx411c7mD')
+    expect(root().getAttribute('data-push')).toBe('true')
+    expect(root().style.getPropertyValue('--vw-push')).toBe('432px')
+    expect(container.querySelector('.vw-sheet-scrim')).toBeNull()
+    expect(sheet.getAttribute('aria-modal')).toBe('false')
+    expect(sheet.classList.contains('vw-swap')).toBe(false)
+    expect(card('BV1xx411c7mD').classList.contains('vw-open')).toBe(true)
+    await press({ key: 'ArrowLeft' }, container.querySelector('.vw-sheet-resizer'))
+    expect(root().style.getPropertyValue('--vw-push')).toBe('456px')
+    await act(async () => { card('BV1yy411c7mE').querySelector('.vw-cover').click() })
+    sheet = container.querySelector('.vw-sheet')
+    expect(sheet.getAttribute('data-bvid')).toBe('BV1yy411c7mE')
+    expect(sheet.classList.contains('vw-swap')).toBe(true)
+    expect(card('BV1xx411c7mD').classList.contains('vw-open')).toBe(false)
+    expect(card('BV1yy411c7mE').classList.contains('vw-open')).toBe(true)
+    await act(async () => { setViewport(700) })
+    expect(root().hasAttribute('data-push')).toBe(false)
+    expect(container.querySelector('.vw-sheet-scrim')).not.toBeNull()
+    expect(container.querySelector('.vw-sheet').getAttribute('aria-modal')).toBe('true')
+    expect(card('BV1yy411c7mE').classList.contains('vw-open')).toBe(false)
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-sheet')).toBeNull()
+    expect(root().hasAttribute('data-push')).toBe(false)
+    await act(async () => { setViewport(1024) })
+    sheet = await openSheet(container, 'BV1xx411c7mD')
+    expect(sheet.classList.contains('vw-swap')).toBe(false)
+  })
+
+  it('groups library assets into in-progress and finished, with progress and retry on the cards', async () => {
+    const items = [
+      libraryItem({ id: 'd2', title: '下载中的视频', status: 'running', progress: 42, createdAt: 5 }),
+      libraryItem({ id: 'd3', title: '排队的视频', status: 'queued', progress: 0, createdAt: 4 }),
+      libraryItem({ id: 'd4', title: '失败的视频', status: 'failed', progress: 10, error: 'DOWNLOAD_FAILED', createdAt: 3 }),
+      doneRender, doneSource
+    ]
+    const { calls, container } = await setup(route({ library: libraryPayload(items), '/downloads/action': () => ({ body: {} }) }))
+    await openTab(container, 'library')
+    const group = name => container.querySelector(`[data-group="${name}"]`)
+    expect([...group('active').querySelectorAll('.vw-asset')].map(node => node.getAttribute('data-asset'))).toEqual(['d2', 'd3', 'd4'])
+    expect([...group('done').querySelectorAll('.vw-asset')].map(node => node.getAttribute('data-asset'))).toEqual(['r1', 'd1'])
+    const card = id => container.querySelector(`.vw-asset[data-asset="${id}"]`)
+    expect(card('d2').querySelector('.vw-feed').textContent).toBe('42%')
+    expect(card('d2').querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('42')
+    expect(card('d3').querySelector('.vw-feed').textContent).toBe('等待')
+    expect(card('d4').querySelector('.vw-feed').textContent).toBe('需重试')
+    expect(card('d4').textContent).toContain('下载失败，可以重试。')
+    expect(card('d1').textContent).toContain('1080p · AV1 · 5.1 MB')
+    expect(card('r1').textContent).toContain('扫光')
+    expect(container.querySelector('.vw-lib-head').textContent).toContain('1 个原片 · 1 个成片')
+    expect(container.querySelector('.vw-lib-rail').textContent).toContain('24.2 MB')
+    expect(container.querySelector('.vw-lib-rail').textContent).toContain('/Users/me/Downloads/视频工作台')
+    await act(async () => { card('d4').querySelector('.vw-asset-retry').click() })
+    expect(calls.find(entry => entry.url.endsWith('/downloads/action')).body).toEqual({ id: 'd4', action: 'retry' })
+    await act(async () => { card('d2').querySelector('.vw-asset-act').click() })
+    expect(calls.filter(entry => entry.url.endsWith('/downloads/action')).at(-1).body).toEqual({ id: 'd2', action: 'cancel' })
+    const kinds = [...container.querySelectorAll('.vw-lib-tools .vw-seg button')]
+    await act(async () => { kinds[2].click() })
+    expect([...container.querySelectorAll('.vw-asset')].map(node => node.getAttribute('data-asset'))).toEqual(['r1'])
+  })
+
+  it('clears download records after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { calls, container } = await setup(route({ '/downloads': entry => ({ body: entry.method === 'DELETE' ? { downloads: [] } : statePayload }) }))
+    await openTab(container, 'library')
+    const clear = [...container.querySelectorAll('.vw-lib-tools button')].find(node => node.textContent === '清除记录')
+    await act(async () => { clear.click() })
+    expect(window.confirm).toHaveBeenCalledWith('清除下载记录？本地文件不会删除，已完成的原片会从素材里移除。')
+    expect(calls.some(entry => entry.url.endsWith('/downloads') && entry.method === 'DELETE')).toBe(true)
+  })
+
+  it('opens a finished asset in a player dialog with a real video and its actions', async () => {
+    const { calls, container } = await setup(route({ '/downloads/action': () => ({ body: {} }) }))
+    await openTab(container, 'library')
+    expect(container.querySelector('.vw-player')).toBeNull()
+    await act(async () => { container.querySelector('.vw-asset[data-asset="d1"] .vw-asset-main').click() })
+    const player = container.querySelector('.vw-player')
+    expect(player.getAttribute('role')).toBe('dialog')
+    expect(player.getAttribute('aria-modal')).toBe('true')
+    expect(player.contains(document.activeElement)).toBe(true)
+    const video = player.querySelector('video')
+    expect(video.getAttribute('src')).toBe(sourceMedia)
+    expect(video.hasAttribute('controls')).toBe(true)
+    expect(player.querySelector('.vw-what h3').textContent).toBe('低粉爆款.mp4')
+    expect([...player.querySelectorAll('.vw-row-actions button')].map(node => node.textContent)).toEqual(['去剪辑', '在文件夹中显示', '看总结'])
+    await act(async () => { player.querySelectorAll('.vw-row-actions button')[1].click() })
+    expect(calls.find(entry => entry.url.endsWith('/downloads/action')).body).toEqual({ id: 'd1', action: 'reveal' })
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-player')).toBeNull()
+    await act(async () => { container.querySelector('.vw-asset[data-asset="r1"] .vw-asset-main').click() })
+    expect(container.querySelector('.vw-player video').getAttribute('src')).toBe(renderMedia)
+    expect([...container.querySelectorAll('.vw-player .vw-row-actions button')].map(node => node.textContent)).not.toContain('去剪辑')
+    await act(async () => { [...container.querySelectorAll('.vw-player .vw-row-actions button')].find(node => node.textContent === '看总结').click() })
+    expect(container.querySelector('.vw-player')).toBeNull()
+    expect(container.querySelector('.vw-sheet').getAttribute('data-bvid')).toBe('BV1xx411c7mD')
+  })
+
+  it('jumps from the player to the studio with that original selected', async () => {
+    const second = libraryItem({ ...doneSource, id: 'd5', title: '另一个原片', finishedAt: 1765000200000, mediaUrl: '/api/video-workbench/media?kind=source&id=d5' })
+    const { container } = await setup(route({ library: libraryPayload([second, doneRender, doneSource]) }))
+    await openTab(container, 'library')
+    await act(async () => { container.querySelector('.vw-asset[data-asset="d1"] .vw-asset-main').click() })
+    await act(async () => { container.querySelector('.vw-player .vw-primary').click() })
+    expect(container.querySelector('.vw-player')).toBeNull()
+    expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('.vw-src[aria-pressed="true"]').getAttribute('data-source')).toBe('d1')
+    expect(container.querySelector('.vw-preview video').getAttribute('src')).toBe(sourcePreview)
+  })
+
+  it('lists originals in the studio and greys out unfinished ones', async () => {
+    const items = [libraryItem({ id: 'd2', title: '下载中的视频', status: 'running', progress: 42 }), doneRender, doneSource]
+    const { container } = await setup(route({ library: libraryPayload(items) }))
+    await openTab(container, 'studio')
+    const sources = [...container.querySelectorAll('.vw-src')]
+    expect(sources.map(node => node.getAttribute('data-source'))).toEqual(['d2', 'd1'])
+    expect(sources[0].disabled).toBe(true)
+    expect(sources[0].textContent).toContain('下载中 42%')
+    expect(sources[1].getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('.vw-studio-title .vw-sub').textContent).toContain('1:35 → 1:35')
+  })
+
+  it('shows the empty studio when nothing is downloaded', async () => {
+    const { container } = await setup(route({ library: libraryPayload([]) }))
+    await openTab(container, 'studio')
+    expect(container.querySelector('.vw-studio .vw-empty').textContent).toContain('先下载一条原片')
+    await act(async () => { container.querySelector('.vw-studio .vw-empty button').click() })
+    expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
+  })
+
+  it('uses switches for effects and greys out silence removal and jump cuts against each other', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const fx = type => container.querySelector(`.vw-fx[data-effect="${type}"]`)
+    const toggle = type => fx(type).querySelector('[role="switch"]')
+    expect([...container.querySelectorAll('.vw-fx')].map(node => node.getAttribute('data-effect'))).toEqual(['clean', 'jump', 'decimate', 'sweep'])
+    expect(container.querySelector('.vw-fx-summary').textContent).toBe('未选效果')
+    expect(container.querySelector('.vw-start').disabled).toBe(true)
+    await act(async () => { toggle('clean').click() })
+    expect(toggle('clean').getAttribute('aria-checked')).toBe('true')
+    expect(toggle('jump').getAttribute('aria-disabled')).toBe('true')
+    expect(fx('jump').textContent).toContain('与去静音互斥')
+    await act(async () => { toggle('jump').click() })
+    expect(toggle('jump').getAttribute('aria-checked')).toBe('false')
+    await act(async () => { toggle('clean').click() })
+    expect(toggle('jump').getAttribute('aria-disabled')).toBeNull()
+    await act(async () => { toggle('jump').click() })
+    expect(toggle('jump').getAttribute('aria-checked')).toBe('true')
+    expect(toggle('clean').getAttribute('aria-disabled')).toBe('true')
+    expect(fx('clean').textContent).toContain('与跳切互斥')
+    expect(fx('jump').textContent).toContain('每 3s 删 0.6s')
+    expect(container.querySelector('.vw-tl-legend').textContent).toContain('跳切删除 31 段')
+    expect(container.querySelectorAll('.vw-tl-remove')).toHaveLength(31)
+  })
+
+  it('disables start while a parameter is out of range and clamps it on blur', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    await act(async () => { container.querySelector('.vw-fx[data-effect="clean"] [role="switch"]').click() })
+    const input = container.querySelector('.vw-fx[data-effect="clean"] .vw-param[data-param="threshold"] input[type="number"]')
+    await act(async () => { setValue(input, '90') })
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(container.querySelector('.vw-fx-error').textContent).toContain('20–60')
+    expect(container.querySelector('.vw-start').disabled).toBe(true)
+    expect(container.querySelector('.vw-start-note').textContent).toContain('阈值')
+    input.focus()
+    await act(async () => { input.blur() })
+    expect(input.value).toBe('60')
+    expect(input.getAttribute('aria-invalid')).toBeNull()
+    expect(container.querySelector('.vw-start').disabled).toBe(false)
+    await act(async () => { container.querySelector('.vw-fx[data-effect="clean"] [role="switch"]').click() })
+    await act(async () => { container.querySelector('.vw-fx[data-effect="jump"] [role="switch"]').click() })
+    const drop = container.querySelector('.vw-param[data-param="drop"] input[type="number"]')
+    await act(async () => { setValue(drop, '1.2') })
+    const every = container.querySelector('.vw-param[data-param="every"] input[type="number"]')
+    await act(async () => { setValue(every, '1') })
+    expect(container.querySelector('.vw-param[data-param="drop"] .vw-fx-error').textContent).toBe('需小于间隔')
+    expect(container.querySelector('.vw-start').disabled).toBe(true)
+  })
+
+  it('submits the selected effects in contract order', async () => {
+    const { calls, container } = await setup(route({ '/renders': () => ({ body: { renders: [] } }) }))
+    await openTab(container, 'studio')
+    await act(async () => { container.querySelector('.vw-fx[data-effect="sweep"] [role="switch"]').click() })
+    await act(async () => { container.querySelector('.vw-fx[data-effect="clean"] [role="switch"]').click() })
+    expect(container.querySelector('.vw-fx-summary').textContent).toBe('输出：去静音 · 扫光')
+    await act(async () => { container.querySelector('.vw-start').click() })
+    const posted = calls.find(entry => entry.url.endsWith('/renders') && entry.method === 'POST')
+    expect(posted.body).toEqual({
+      downloadId: 'd1',
+      effects: [
+        { type: 'clean', threshold: 35, minSilence: 0.4, padding: 0.12 },
+        { type: 'sweep', period: 4, intensity: 0.55, slope: 0.78, warmth: 0.85 }
+      ]
+    })
+    expect(container.querySelector('.vw-toast').textContent).toBe('已加入剪辑队列')
+  })
+
+  it('shows a render failure next to the start button', async () => {
+    const { container } = await setup(route({ '/renders': () => ({ status: 409, body: { error: { code: 'FFMPEG_MISSING' } } }) }))
+    await openTab(container, 'studio')
+    await act(async () => { container.querySelector('.vw-fx[data-effect="decimate"] [role="switch"]').click() })
+    await act(async () => { container.querySelector('.vw-start').click() })
+    expect(container.querySelector('.vw-studio-fx .vw-error').textContent).toBe('没找到 ffmpeg，请先安装。')
+  })
+
+  it('asks /analyze for silences once the parameters settle and draws them on the timeline', async () => {
+    const { calls, container } = await setup()
+    await openTab(container, 'studio')
+    const analyses = () => calls.filter(entry => entry.url.includes('/analyze'))
+    await act(async () => { container.querySelector('.vw-fx[data-effect="clean"] [role="switch"]').click() })
+    expect(container.querySelector('.vw-tl-legend').textContent).toContain('正在检测静音…')
+    expect(analyses()).toHaveLength(0)
+    await wait(520)
+    expect(analyses()).toHaveLength(1)
+    expect(analyses()[0].url).toBe('/api/video-workbench/analyze?downloadId=d1&threshold=35&minSilence=0.4')
+    expect(container.querySelector('.vw-tl-legend').textContent).toContain('静音 2 段')
+    expect(container.querySelectorAll('.vw-tl-silence')).toHaveLength(2)
+    expect(container.querySelector('.vw-studio-title .vw-sub').textContent).toContain('1:35 → 1:32')
+    const threshold = container.querySelector('.vw-param[data-param="threshold"] input[type="number"]')
+    await act(async () => { setValue(threshold, '40') })
+    await act(async () => { setValue(threshold, '42') })
+    await wait(520)
+    expect(analyses()).toHaveLength(2)
+    expect(analyses()[1].url).toContain('threshold=42')
+  })
+
+  it('scrubs the timeline with the pointer, pauses during the drag and restores playback', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    expect(timeline.getAttribute('role')).toBe('slider')
+    expect(timeline.getAttribute('aria-valuemin')).toBe('0')
+    expect(timeline.getAttribute('aria-valuemax')).toBe('95')
+    expect(timeline.getAttribute('aria-valuenow')).toBe('0')
+    const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+    timeline.getBoundingClientRect = () => box
+    // jsdom has no pointer capture; emulate it so the drag keeps its target.
+    timeline.setPointerCapture = () => {}
+    const pointer = (type, x, target = timeline) => act(async () => {
+      target.dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 }))
+    })
+    const video = container.querySelector('.vw-preview video')
+    let paused = true
+    const pause = vi.fn(() => { paused = true })
+    let resumed = 0
+    Object.defineProperty(video, 'paused', { configurable: true, get: () => paused, set: value => { paused = value } })
+    paused = false
+    video.play = () => { resumed += 1; paused = false; return Promise.resolve() }
+    video.pause = pause
+    await pointer('pointerdown', 20)
+    expect(container.querySelector('.vw-timeline').getAttribute('data-drag')).toBe('play')
+    expect(pause).toHaveBeenCalledTimes(1)
+    await pointer('pointermove', 100)
+    await frame()
+    expect(timeline.getAttribute('aria-valuenow')).toBe('47.5')
+    expect(container.querySelector('.vw-tl-head').style.left).toBe('50%')
+    await pointer('pointerup', 100)
+    expect(container.querySelector('.vw-timeline').hasAttribute('data-drag')).toBe(false)
+    expect(resumed).toBe(1)
+    await pointer('pointerdown', 100)
+    await pointer('pointerup', 100)
+    expect(resumed).toBe(2)
+    expect(pause).toHaveBeenCalledTimes(2)
+    expect(timeline.getAttribute('aria-valuetext')).toBe('0:48')
+  })
+
+  it('draws the filmstrip behind the timeline once the image preloads', async () => {
+    const probes = []
+    class PreloadingImage {
+      constructor() { probes.push(this) }
+      set src(value) { this.currentSrc = value; this.onload?.() }
+      get src() { return this.currentSrc }
+    }
+    vi.stubGlobal('Image', PreloadingImage)
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const film = container.querySelector('.vw-tl-film')
+    expect(film).not.toBeNull()
+    expect(film.style.backgroundImage).toContain('kind=filmstrip')
+    expect(film.style.backgroundImage).toContain('id=d1')
+    expect(container.querySelector('.vw-timeline').getAttribute('data-film')).toBe('true')
+    expect(probes).toHaveLength(1)
+    expect(probes[0].currentSrc).toContain('kind=filmstrip')
+  })
+
+  it('steps the playhead with the arrow keys, five seconds at a time with Shift', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    await press({ key: 'ArrowRight' }, timeline)
+    expect(timeline.getAttribute('aria-valuenow')).toBe('1')
+    await press({ key: 'ArrowRight', shiftKey: true }, timeline)
+    expect(timeline.getAttribute('aria-valuenow')).toBe('6')
+    await press({ key: 'ArrowLeft', shiftKey: true }, timeline)
+    await press({ key: 'ArrowLeft' }, timeline)
+    expect(timeline.getAttribute('aria-valuenow')).toBe('0')
+    await press({ key: 'ArrowLeft' }, timeline)
+    expect(timeline.getAttribute('aria-valuenow')).toBe('0')
+    await press({ key: 'End' }, timeline)
+    expect(timeline.getAttribute('aria-valuenow')).toBe('95')
+  })
+
+  it('coalesces scrub seeks: one write in flight, the newest target after seeked', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+    timeline.getBoundingClientRect = () => box
+    timeline.setPointerCapture = () => {}
+    const video = container.querySelector('.vw-preview video')
+    let current = 0
+    const writes = []
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: value => { current = value; writes.push(value) }
+    })
+    const pointer = (type, x) => act(async () => {
+      timeline.dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 }))
+    })
+    await pointer('pointerdown', 20)
+    expect(writes).toEqual([9.5])
+    for (const x of [40, 60, 80, 100]) await pointer('pointermove', x)
+    await frame()
+    expect(writes).toHaveLength(1)
+    await pointer('pointerup', 100)
+    expect(writes).toHaveLength(1)
+    expect(timeline.getAttribute('aria-valuenow')).toBe('47.5')
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(writes).toEqual([9.5, 47.5])
+  })
+
+  it('holds scrub writes to one per 100ms while the decoder is idle', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+    timeline.getBoundingClientRect = () => box
+    timeline.setPointerCapture = () => {}
+    const video = container.querySelector('.vw-preview video')
+    let current = 0
+    const writes = []
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: value => { current = value; writes.push(value) }
+    })
+    const pointer = (type, x) => act(async () => {
+      timeline.dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 }))
+    })
+    await pointer('pointerdown', 20)
+    expect(writes).toEqual([9.5])
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    await pointer('pointermove', 40)
+    await frame()
+    expect(writes).toHaveLength(1)
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 120)) })
+    expect(writes).toEqual([9.5, 19])
+    await pointer('pointerup', 40)
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(writes).toEqual([9.5, 19])
+  })
+
+  it('keeps a paused playhead outside the trim window instead of snapping it back', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+    timeline.getBoundingClientRect = () => box
+    timeline.setPointerCapture = () => {}
+    const video = container.querySelector('.vw-preview video')
+    let current = 0
+    const writes = []
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: value => { current = value; writes.push(value) }
+    })
+    const pointer = (type, x, target = timeline) => act(async () => {
+      target.dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 }))
+    })
+    const handle = container.querySelector('.vw-tl-handle[data-handle="in"]')
+    await pointer('pointerdown', 40, handle)
+    await pointer('pointerup', 40)
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    expect(container.querySelector('.vw-tl-in').getAttribute('aria-valuenow')).toBe('19')
+    await pointer('pointerdown', 40, handle)
+    await pointer('pointerup', 40)
+    await act(async () => { video.dispatchEvent(new window.Event('seeked')) })
+    current = 0
+    writes.length = 0
+    await act(async () => { video.dispatchEvent(new window.Event('timeupdate')) })
+    expect(writes).toEqual([])
+    expect(timeline.getAttribute('aria-valuenow')).toBe('0')
+  })
+
+  it('sets in and out points, loops the preview and sends the window with the render', async () => {
+    const { calls, container } = await setup(route({ '/renders': () => ({ body: { renders: [] } }) }))
+    await openTab(container, 'studio')
+    const timeline = container.querySelector('.vw-timeline')
+    const box = { left: 0, width: 200, top: 0, bottom: 44, right: 200, height: 44, x: 0, y: 0, toJSON() {} }
+    timeline.getBoundingClientRect = () => box
+    timeline.setPointerCapture = () => {}
+    const drag = async (handle, x) => {
+      const target = container.querySelector(`.vw-tl-handle[data-handle="${handle}"]`)
+      await act(async () => { target.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x, button: 0 })) })
+      await act(async () => { timeline.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: x, button: 0 })) })
+    }
+    expect(container.querySelectorAll('.vw-tl-dim')).toHaveLength(0)
+    await drag('in', 40)
+    expect(timeline.getAttribute('aria-valuemax')).toBe('95')
+    expect(container.querySelector('.vw-tl-in').getAttribute('aria-valuenow')).toBe('19')
+    expect(container.querySelector('.vw-tl-in').getAttribute('aria-valuetext')).toBe('0:19')
+    expect(container.querySelectorAll('.vw-tl-dim')).toHaveLength(1)
+    expect(container.querySelector('.vw-studio-title .vw-sub').textContent).toContain('1:16 → 1:16')
+    await drag('out', 120)
+    expect(container.querySelector('.vw-tl-out').getAttribute('aria-valuenow')).toBe('57')
+    expect(container.querySelector('.vw-tl-out').style.left).toBe('60%')
+    expect(container.querySelector('.vw-studio-title .vw-sub').textContent).toContain('0:38 → 0:38')
+    await press({ key: 'ArrowRight' }, container.querySelector('.vw-tl-in'))
+    expect(container.querySelector('.vw-tl-in').getAttribute('aria-valuenow')).toBe('20')
+    await press({ key: 'ArrowLeft' }, container.querySelector('.vw-tl-out'))
+    expect(container.querySelector('.vw-tl-out').getAttribute('aria-valuenow')).toBe('56')
+    expect(timeline.getAttribute('aria-valuenow')).toBe('56')
+    await act(async () => { container.querySelector('.vw-fx[data-effect="sweep"] [role="switch"]').click() })
+    await act(async () => { container.querySelector('.vw-start').click() })
+    const posted = calls.find(entry => entry.url.endsWith('/renders') && entry.method === 'POST')
+    expect(posted.body.trim).toEqual({ start: 20, end: 56 })
+  })
+
+  it('reports a failed silence analysis without blocking the render', async () => {
+    const { container } = await setup(route({ analyze: () => ({ status: 504, body: { error: { code: 'ANALYZE_TIMEOUT' } } }) }))
+    await openTab(container, 'studio')
+    await act(async () => { container.querySelector('.vw-fx[data-effect="clean"] [role="switch"]').click() })
+    await wait(520)
+    expect(container.querySelector('[data-analysis="error"]').textContent).toContain('静音检测超时')
+    expect(container.querySelector('.vw-start').disabled).toBe(false)
+  })
+
+  it('compares the original with the finished output, or previews the sweep on the original', async () => {
+    const { container } = await setup()
+    await openTab(container, 'studio')
+    const compare = id => [...container.querySelectorAll('.vw-compare button')].find(node => node.textContent === id)
+    expect(container.querySelector('.vw-preview video').getAttribute('src')).toBe(sourcePreview)
+    await act(async () => { compare('剪辑后').click() })
+    expect(container.querySelector('.vw-preview video').getAttribute('src')).toBe(renderMedia)
+    expect(container.querySelector('.vw-preview .vw-stamp').textContent).toBe('成片')
+    const withoutOutput = await setup(route({ library: libraryPayload([doneSource]) }))
+    await openTab(withoutOutput.container, 'studio')
+    const view = withoutOutput.container
+    await act(async () => { view.querySelector('.vw-fx[data-effect="sweep"] [role="switch"]').click() })
+    await act(async () => { [...view.querySelectorAll('.vw-compare button')].find(node => node.textContent === '剪辑后').click() })
+    expect(view.querySelector('.vw-preview video').getAttribute('src')).toBe(sourcePreview)
+    const sweep = view.querySelector('.vw-preview .vw-sweep')
+    expect(sweep.style.animationDuration).toBe('4s')
+    expect(sweep.style.opacity).toBe('0.55')
+    expect(view.querySelector('.vw-preview .vw-stamp').textContent).toBe('预览')
+  })
+
+  it('shows running, done and failed re-cuts in the queue with their actions', async () => {
+    const items = [
+      libraryItem({ id: 'r2', kind: 'render', downloadId: 'd1', title: '进行中的剪辑', effects: [{ type: 'clean' }], status: 'running', progress: 42 }),
+      libraryItem({ id: 'r3', kind: 'render', downloadId: 'd1', title: '失败的剪辑', effects: [{ type: 'jump' }], status: 'failed', error: 'FFMPEG_MISSING', finishedAt: 1765000000000 }),
+      { ...doneRender, effects: [{ type: 'decimate' }, { type: 'sweep' }] }, doneSource
+    ]
+    const { calls, container } = await setup(route({ library: libraryPayload(items), '/renders/action': () => ({ body: {} }) }))
+    await openTab(container, 'studio')
+    const queue = container.querySelector('.vw-queue')
+    expect(queue.querySelector('.vw-queue-head').textContent).toContain('1 进行中 · 1 完成')
+    const row = id => queue.querySelector(`[data-render="${id}"]`)
+    expect(row('r2').querySelector('.vw-q-status').textContent).toBe('42%')
+    expect(row('r1').querySelector('.vw-q-status').textContent).toBe('完成')
+    expect(row('r1').textContent).toContain('抽帧 + 扫光')
+    expect(row('r3').querySelector('.vw-q-status').textContent).toBe('失败')
+    expect(row('r3').textContent).toContain('没找到 ffmpeg')
+    expect(row('r2').querySelector('.vw-q-act').getAttribute('aria-label')).toBe('取消')
+    expect(row('r1').querySelector('.vw-q-act').getAttribute('aria-label')).toBe('在文件夹中显示')
+    expect(row('r3').querySelector('.vw-q-act').getAttribute('aria-label')).toBe('重试')
+    await act(async () => { row('r1').querySelector('.vw-q-act').click() })
+    expect(calls.find(entry => entry.url.endsWith('/renders/action')).body).toEqual({ id: 'r1', action: 'reveal' })
+    await act(async () => { row('r3').querySelector('.vw-q-act').click() })
+    expect(calls.filter(entry => entry.url.endsWith('/renders/action')).at(-1).body).toEqual({ id: 'r3', action: 'retry' })
+    await act(async () => { row('r2').querySelector('.vw-q-act').click() })
+    expect(calls.filter(entry => entry.url.endsWith('/renders/action')).at(-1).body).toEqual({ id: 'r2', action: 'cancel' })
+    await act(async () => { queue.querySelector('.vw-queue-clear').click() })
+    expect(calls.filter(entry => entry.url.endsWith('/renders/action')).at(-1).body).toEqual({ action: 'clear' })
+  })
+
+  it('falls back to local records when /library is unavailable', async () => {
+    const { container } = await setup(route({ state: { ...statePayload, downloads: [doneDownload] }, library: () => ({ status: 404, body: { error: { code: 'NOT_FOUND' } } }) }))
+    await openTab(container, 'library')
+    expect(container.querySelector('.vw-warn-line').textContent).toBe('读取素材失败，先显示本机记录。')
+    expect(container.querySelector('.vw-asset[data-asset="d1"]').textContent).toContain('低粉爆款')
+  })
+
+  it('signs in with a QR code and shows the active account in the toolbar', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const platforms = [{ id: 'bilibili', supported: true }, { id: 'douyin', supported: false }, { id: 'xiaohongshu', supported: false }]
+      let accounts = []
+      const calls = installFetch(entry => {
+        if (entry.url.endsWith('/accounts/login/start')) return { body: { login: { id: 'l1', platform: 'bilibili', status: 'waiting', expiresAt: 0, qr: 'data:image/gif;base64,R0lGODdh' } } }
+        if (entry.url.endsWith('/accounts/login/poll')) {
+          accounts = [{ id: 'bilibili-77', platform: 'bilibili', mid: 77, name: '测试号', face: '', level: 5, vip: false, active: true, status: 'ok' }]
+          return { body: { status: 'done', account: accounts[0], accounts: { platforms, accounts } } }
+        }
+        return { body: { ...statePayload, accounts: { platforms, accounts, error: null } } }
+      })
+      const plugin = await loadClient()
+      const host = hostContext()
+      await act(async () => { plugin.apply(host.ctx) })
+      const container = await mount(host)
+      const toolbarAccount = container.querySelector('.vw-account')
+      expect(toolbarAccount.textContent).toContain('登录')
+      await act(async () => { toolbarAccount.click() })
+      const dialog = container.querySelector('.vw-dialog')
+      expect([...dialog.querySelectorAll('.vw-platform h3')].map(node => node.textContent)).toEqual(['B 站', '抖音', '小红书'])
+      expect(dialog.querySelector('[data-platform="douyin"]').textContent).toContain('暂未支持')
+      const add = [...dialog.querySelectorAll('button')].find(node => node.textContent.includes('扫码添加'))
+      await act(async () => { add.click() })
+      expect(calls.find(entry => entry.url.endsWith('/accounts/login/start')).body).toEqual({ platform: 'bilibili' })
+      expect(dialog.querySelector('.vw-qr img').getAttribute('src')).toBe('data:image/gif;base64,R0lGODdh')
+      expect(dialog.querySelector('.vw-qr [role="status"]').textContent).toBe('用 B 站 App 扫码')
+      await act(async () => { await vi.advanceTimersByTimeAsync(2100) })
+      expect(calls.find(entry => entry.url.endsWith('/accounts/login/poll')).body).toEqual({ id: 'l1' })
+      expect(container.querySelector('.vw-toast')?.textContent).toBe('已登录 测试号')
+      expect(container.querySelector('.vw-account').textContent).toContain('测试号')
+      expect(container.querySelector('[data-account="bilibili-77"]').textContent).toContain('当前')
+      expect(container.querySelector('.vw-platform-row[data-platform="bilibili"]').textContent).toContain('1 账号')
+    } finally { vi.useRealTimers() }
+  })
+
+  it('asks for sign-in when Bilibili requires verification', async () => {
+    const blocked = { ...watched, lastRun: null, lastAttempt: { at: 1, status: 'failed', error: 'BILIBILI_VERIFY' } }
+    const { container } = await setup(route({ state: { ...statePayload, state: { ...statePayload.state, watches: [blocked] }, accounts: { platforms: [{ id: 'bilibili', supported: true }], accounts: [] } } }))
+    expect(container.querySelector('.vw-watch-card').textContent).toContain('需要登录或验证')
+    const banner = container.querySelector('.vw-banner')
+    expect(banner.textContent).toContain('B 站要求验证')
+    await act(async () => { banner.querySelector('button').click() })
+    expect(container.querySelector('.vw-dialog .vw-platform')).not.toBeNull()
+  })
+
+  it('cycles frequent tags between only and exclude, and groups uploaders', async () => {
+    const board = [
+      { ...statePayload.board[0], bvid: 'BV1aa411c7mA', title: 'A', mid: 22, author: '小UP', tags: ['AI', '短片'], playFanRatio: 90 },
+      { ...statePayload.board[1], bvid: 'BV1bb411c7mB', title: 'B', mid: 33, author: '大UP', tags: ['AI', '生活'], playFanRatio: 2 },
+      { ...statePayload.board[0], bvid: 'BV1cc411c7mC', title: 'C', mid: 22, author: '小UP', tags: ['ai', '短片'], playFanRatio: 40, play: 400000 }
+    ]
+    installFetch(() => ({ body: { ...statePayload, board, state: { ...statePayload.state, watches: [] } } }))
+    const plugin = await loadClient()
+    const host = hostContext()
+    await act(async () => { plugin.apply(host.ctx) })
+    const container = await mount(host)
+    expect(container.textContent).toContain('还没有监控')
+    installFetch(() => ({ body: { ...statePayload, board, state: { ...statePayload.state, watches: [{ ...watched, lastRun: { ...watched.lastRun, matched: board.map(video => video.bvid), fresh: [] } }] } } }))
+    await act(async () => { container.querySelector('.vw-filters button[aria-label="刷新"]').click() })
+    const order = () => [...container.querySelectorAll('.vw-card')].map(card => card.getAttribute('data-bvid')).sort()
+    const chips = () => [...container.querySelectorAll('.vw-chips .vw-chip')]
+    expect(chips().map(chip => chip.textContent)).toEqual(['AI3', '短片2'])
+    await act(async () => { chips()[1].click() })
+    expect(order()).toEqual(['BV1aa411c7mA', 'BV1cc411c7mC'])
+    await act(async () => { chips()[1].click() })
+    expect(chips()[1].getAttribute('data-state')).toBe('exclude')
+    expect(order()).toEqual(['BV1bb411c7mB'])
+    await act(async () => { chips()[1].click() })
+    const creatorsTab = [...container.querySelectorAll('.vw-filters .vw-seg button')].find(node => node.textContent === 'UP 主')
+    await act(async () => { creatorsTab.click() })
+    const rows = [...container.querySelectorAll('.vw-creator')]
+    expect(rows.map(row => row.getAttribute('data-mid'))).toEqual(['22', '33'])
+    expect(rows[0].textContent).toContain('2 条')
+    expect(rows[0].textContent).toContain('最高 90×')
+    await act(async () => { rows[0].querySelector('button').click() })
+    expect(order()).toEqual(['BV1aa411c7mA', 'BV1cc411c7mC'])
+    expect(container.querySelector('.vw-chips').textContent).toContain('UP：小UP')
+  })
+
+  it('saves settings, including the opt-in guest search-page reading', async () => {
+    const { calls, container } = await setup(route({ '/settings': () => ({ body: { settings: statePayload.state.settings } }) }))
+    await act(async () => { container.querySelector('.vw-toolbar button[aria-label="设置"]').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    const fallback = [...dialog.querySelectorAll('.vw-switch-row')].find(node => node.textContent.includes('改读搜索页')).querySelector('input')
+    expect(fallback.checked).toBe(false)
+    await act(async () => { fallback.click() })
+    await act(async () => { [...dialog.querySelectorAll('button')].find(node => node.textContent === '保存').click() })
+    expect(calls.find(entry => entry.url.endsWith('/settings')).body).toEqual({
+      downloadDir: '/Users/me/Downloads/视频工作台', schedule: { enabled: false, time: '09:00' }, browserCookies: 'none', pageFallback: true
+    })
+    expect(container.querySelector('.vw-dialog')).toBeNull()
+  })
+
+  it('keeps keyboard focus inside a dialog and returns it on close', async () => {
+    const { container } = await setup()
+    const gear = container.querySelector('.vw-toolbar button[aria-label="设置"]')
+    gear.focus()
+    await act(async () => { gear.click() })
+    const dialog = container.querySelector('.vw-dialog')
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    const focusable = [...dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled])')]
+    focusable.at(-1).focus()
+    await press({ key: 'Tab' })
+    expect(document.activeElement).toBe(focusable[0])
+    await press({ key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(focusable.at(-1))
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-dialog')).toBeNull()
+    expect(document.activeElement).toBe(gear)
+  })
+
+  it('keeps keyboard focus inside the narrow overlay sheet but not the pushed one', async () => {
+    const { container } = await setup()
+    let sheet = await openSheet(container, 'BV1xx411c7mD')
+    let focusable = [...sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex="0"]')]
+    focusable.at(-1).focus()
+    const tab = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    await act(async () => { window.dispatchEvent(tab) })
+    expect(tab.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(focusable.at(-1))
+    await act(async () => { setViewport(700) })
+    sheet = container.querySelector('.vw-sheet')
+    focusable = [...sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex="0"]')]
+    focusable.at(-1).focus()
+    await press({ key: 'Tab' })
+    expect(document.activeElement).toBe(focusable[0])
+    await press({ key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(focusable.at(-1))
+  })
+
+  it('opens the workbench from the sidebar launcher', async () => {
+    const plugin = await loadClient()
+    const host = hostContext()
+    await act(async () => { plugin.apply(host.ctx) })
+    const launcher = host.registrations.find(entry => entry.options.name === 'main').Component
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    roots.push({ root, container })
+    await act(async () => { root.render(React.createElement(launcher, { ctx: host.ctx, service: host.ctx.desktopWorkbenches, t: host.ctx.locale.bind('video-workbench') })) })
+    expect(host.opened).toEqual(['local:dsh-video-workbench'])
+  })
+
+  it('keeps polling /state while a re-cut is running', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const calls = installFetch(route({ state: { ...statePayload, renders: [{ id: 'r1', title: '剪辑', effects: [], status: 'running', progress: 10 }] } }))
+      const plugin = await loadClient()
+      const host = hostContext()
+      await act(async () => { plugin.apply(host.ctx) })
+      await mount(host)
+      const count = () => calls.filter(entry => entry.url.endsWith('/state')).length
+      const before = count()
+      await act(async () => { await vi.advanceTimersByTimeAsync(2600) })
+      expect(count()).toBeGreaterThan(before)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('polls /library only while the library or studio tab is visible', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const calls = installFetch(route())
+      const plugin = await loadClient()
+      const host = hostContext()
+      await act(async () => { plugin.apply(host.ctx) })
+      const container = await mount(host)
+      const count = () => calls.filter(entry => entry.url.endsWith('/library')).length
+      await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+      const idle = count()
+      await act(async () => { await vi.advanceTimersByTimeAsync(13000) })
+      expect(count()).toBe(idle)
+      await act(async () => { navTab(container, 'library').click() })
+      const visible = count()
+      await act(async () => { await vi.advanceTimersByTimeAsync(6100) })
+      expect(count()).toBeGreaterThan(visible)
+      await act(async () => { navTab(container, 'board').click() })
+      const hidden = count()
+      await act(async () => { await vi.advanceTimersByTimeAsync(13000) })
+      expect(count()).toBe(hidden)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('folds the watch form into basics, performance and audience, closed by default', async () => {
+    const { calls, container } = await setup(route({ '/watches/update': () => ({ body: { watch: watched } }) }))
+    await act(async () => { container.querySelector('.vw-watch-gear').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    const folds = [...dialog.querySelectorAll('.vw-fold')]
+    expect(folds).toHaveLength(3)
+    expect(folds.map(fold => fold.querySelector('.vw-fold-head b').textContent)).toEqual(['基础', '内容表现', '受众与时效'])
+    expect(folds.map(fold => fold.querySelector('.vw-fold-head').getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false'])
+    expect(dialog.querySelectorAll('.vw-fold-body')).toHaveLength(1)
+    expect(folds[0].querySelector('.vw-fold-count').textContent).toBe('2')
+    expect(folds[1].querySelector('.vw-fold-count')).toBeNull()
+
+    const head = folds[1].querySelector('.vw-fold-head')
+    await act(async () => { head.click() })
+    expect(head.getAttribute('aria-expanded')).toBe('true')
+    expect(dialog.querySelectorAll('.vw-fold-body')).toHaveLength(2)
+    const field = label => [...dialog.querySelectorAll('.vw-field')].find(node => node.textContent.includes(label))
+    await act(async () => { setValue(field('最低互动率').querySelector('input'), '5') })
+    await act(async () => { setValue(field('最低收藏率').querySelector('input'), '1.5') })
+    await act(async () => { setValue(field('最短时长').querySelector('input'), '60') })
+    await act(async () => { setValue(field('最长时长').querySelector('input'), '600') })
+    const shape = [...field('视频形态').querySelectorAll('button')].find(node => node.textContent === '原创')
+    await act(async () => { shape.click() })
+    expect(shape.getAttribute('aria-pressed')).toBe('true')
+    expect(folds[1].querySelector('.vw-fold-count').textContent).toBe('5')
+    await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    expect(calls.find(entry => entry.url.endsWith('/watches/update')).body).toMatchObject({
+      minEngagement: 0.05, minFavoriteRate: 0.015, minDuration: 60, maxDuration: 600, copyright: 'original', seenMode: 'show', excludeOrg: false
+    })
+  })
+
+  it('picks enums from segments and shows the switch state in words', async () => {
+    const { calls, container } = await setup(route({ '/watches/update': () => ({ body: { watch: watched } }) }))
+    await act(async () => { container.querySelector('.vw-watch-gear').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    const field = label => [...dialog.querySelectorAll('.vw-field')].find(node => node.textContent.includes(label))
+    const segment = (label, text) => [...field(label).querySelectorAll('button')].find(node => node.textContent === text)
+    await act(async () => { segment('时间范围', '14 天').click() })
+    await act(async () => { segment('搜索页数', '3').click() })
+    expect(segment('时间范围', '14 天').getAttribute('aria-pressed')).toBe('true')
+    expect(segment('搜索页数', '3').getAttribute('aria-pressed')).toBe('true')
+
+    await act(async () => { dialog.querySelectorAll('.vw-fold-head')[2].click() })
+    const row = dialog.querySelector('.vw-switch-row')
+    const state = () => row.querySelector('.vw-switch-state').textContent
+    expect(state()).toBe('关闭')
+    await act(async () => { row.querySelector('input').click() })
+    expect(state()).toBe('开启')
+
+    await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    expect(calls.find(entry => entry.url.endsWith('/watches/update')).body).toMatchObject({ days: 14, pages: 3, excludeOrg: true })
+  })
+
+  it('keeps the save bar out of the scroll area and blocks an inverted range', async () => {
+    const { calls, container } = await setup(route({ '/watches/update': () => ({ body: { watch: watched } }) }))
+    await act(async () => { container.querySelector('.vw-watch-gear').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    expect(dialog.querySelector('.vw-form-scroll footer')).toBeNull()
+    expect(dialog.querySelector('form > footer')).not.toBeNull()
+    expect(dialog.classList.contains('vw-tall')).toBe(true)
+    await act(async () => { dialog.querySelectorAll('.vw-fold-head')[1].click() })
+    const field = label => [...dialog.querySelectorAll('.vw-field')].find(node => node.textContent.includes(label))
+    await act(async () => { setValue(field('最短时长').querySelector('input'), '600') })
+    await act(async () => { setValue(field('最长时长').querySelector('input'), '120') })
+    await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    expect(calls.some(entry => entry.url.endsWith('/watches/update'))).toBe(false)
+    expect(dialog.querySelector('.vw-error').textContent).toBe('检查一下数字和名称。')
+  })
+
+  it('shows the heat score, the measured window and the rank movement on cards, sorted by heat by default', async () => {
+    const board = [
+      { ...statePayload.board[0], velocity: { perHour: 1200, basis: 'observed', hours: 0.67 }, heat: { score: 92.3, parts: { ratio: 0.3, velocity: 0.3, engagement: 0.2, favorite: 0.1 } }, rank: { now: 12, his: 3, delta: 8 } },
+      { ...statePayload.board[1], velocity: { perHour: 90, basis: 'average', hours: 40 }, heat: { score: 41, parts: { ratio: 0, velocity: 0, engagement: 0.1, favorite: 0.02 } }, rank: null }
+    ]
+    const { container } = await setup(route({ state: { ...statePayload, board } }))
+    expect(container.querySelector('.vw-filters select').value).toBe('heat')
+    const order = [...container.querySelectorAll('.vw-card')].map(card => card.getAttribute('data-bvid'))
+    expect(order).toEqual(['BV1xx411c7mD', 'BV1yy411c7mE'])
+    const first = container.querySelector('[data-bvid="BV1xx411c7mD"]')
+    expect(first.querySelector('.vw-heat').textContent).toBe('热度92')
+    expect(first.textContent).toContain('40 分钟')
+    expect(first.querySelector('.vw-rank').textContent).toContain('排名 12')
+    expect(first.querySelector('.vw-rank small').textContent).toBe('+8')
+    expect(first.querySelector('.vw-rank small').className).toBe('vw-rise')
+    expect(container.querySelector('[data-bvid="BV1yy411c7mE"] .vw-rank')).toBeNull()
+  })
+
+  it('breaks the heat score down in the sheet and adds coins, shares and rank to the counters', async () => {
+    const board = [{
+      ...statePayload.board[0], coin: 20, share: 56, rank: { now: 12, his: 3, delta: -2 },
+      heat: { score: 87.4, parts: { ratio: 0.28, velocity: 0.3, engagement: 0.21, favorite: 0.08 } }
+    }]
+    const { container } = await setup(route({ state: { ...statePayload, board } }))
+    const sheet = await openSheet(container, 'BV1xx411c7mD')
+    expect(sheet.querySelector('.vw-heat-total').textContent).toBe('87')
+    const rows = [...sheet.querySelectorAll('.vw-heat-row')].map(row => row.textContent)
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toContain('倍数')
+    expect(rows[0]).toContain('0.28')
+    expect(rows[1]).toContain('增速')
+    const note = sheet.querySelector('.vw-metrics-note').textContent
+    expect(note).toContain('投币')
+    expect(note).toContain('分享 56')
+    expect(note).toContain('排名 12')
+    expect(sheet.querySelector('.vw-metrics-note .vw-fall').textContent).toBe('-2')
+  })
+
+  it('marks a video as new or returning with a single badge', async () => {
+    const board = [
+      { ...statePayload.board[0], firstSeenAt: 1765000000000, lastSeenAt: 1765000000000 },
+      { ...statePayload.board[1], fans: 50000, playFanRatio: 90, fresh: false, firstSeenAt: 1764000000000, lastSeenAt: 1765000000000 }
+    ]
+    const { container } = await setup(route({ state: { ...statePayload, board } }))
+    const badgeText = bvid => [...container.querySelectorAll(`[data-bvid="${bvid}"] .vw-badges span`)].map(node => node.textContent)
+    expect(badgeText('BV1xx411c7mD')).toEqual(['新增', '低粉爆款'])
+    expect(badgeText('BV1yy411c7mE')).toEqual(['重复出现', '低粉爆款'])
+  })
+
+  it('compares the header stats with the selected watch previous run', async () => {
+    const board = [
+      { ...statePayload.board[0], velocity: { perHour: 1200, basis: 'observed', hours: 0.67 } },
+      { ...statePayload.board[1], velocity: { perHour: 90, basis: 'average', hours: 40 } }
+    ]
+    const runs = [
+      { watchId: 'w1', status: 'done', stats: { matched: 2, fresh: 3, engagement: 0.01, velocity: 800 } },
+      { watchId: 'w1', status: 'done', stats: { matched: 3, fresh: 2, engagement: 0.03, velocity: 2000 } }
+    ]
+    const { container } = await setup(route({ state: { ...statePayload, board, state: { ...statePayload.state, runs } } }))
+    await act(async () => { container.querySelector('[data-watch="w1"] .vw-watch-main').click() })
+    const stat = label => [...container.querySelectorAll('.vw-stats div')].find(node => node.querySelector('dt').textContent === label)
+    const fresh = stat('新增').querySelector('dd small')
+    expect(fresh.textContent).toBe('−1')
+    expect(fresh.className).toBe('vw-delta vw-fall')
+    expect(stat('平均互动').querySelector('dd .vw-delta').textContent).toBe('−1.1')
+    expect(stat('最高增速').querySelector('dd .vw-delta').textContent).toBe('−800')
+  })
+
+  it('renders English copy', async () => {
+    installFetch(route())
+    const plugin = await loadClient()
+    const host = hostContext('en')
+    await act(async () => { plugin.apply(host.ctx) })
+    const container = await mount(host)
+    await act(async () => {})
+    expect([...container.querySelectorAll('.vw-nav button')].map(node => node.firstChild.textContent)).toEqual(['Board', 'Library', 'Studio'])
+    await openTab(container, 'studio')
+    expect(container.querySelector('.vw-start').textContent).toBe('Start re-cut')
+  })
+})

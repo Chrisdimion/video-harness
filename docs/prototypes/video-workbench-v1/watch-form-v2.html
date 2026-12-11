@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>编辑监控 · 排版方案 A/B</title>
+<style>
+:root{
+  --bg:#151517;--bg-1:#1b1b1d;--card:#232324;--card-2:#2c2c2e;--card-3:#353638;
+  --ink:#f9fafb;--ink-2:#cfd3d6;--ink-3:#adb2b8;--ink-4:#81858c;
+  --line:rgba(255,255,255,.09);--line-2:rgba(255,255,255,.16);--line-3:rgba(255,255,255,.26);
+  --accent:#7aaaff;--ok:#34d17a;--bad:#f25a5a;--hot:#dd8629;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:22px;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:inherit;padding:0}
+input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p,ul{margin:0;padding:0}
+ul{list-style:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+
+.stage{position:relative;height:calc(100vh - 46px);display:flex;align-items:center;justify-content:center;gap:28px;padding:24px;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(52vmax 40vmax at 18% -10%,rgba(122,170,255,.09),transparent 62%),
+    radial-gradient(46vmax 38vmax at 88% 8%,rgba(221,134,41,.07),transparent 60%),
+    linear-gradient(180deg,#19191b,#131315)}
+.backdrop{position:absolute;inset:0;display:grid;grid-template-columns:264px minmax(0,1fr) 300px;gap:16px;padding:18px;opacity:.32;filter:blur(1px);pointer-events:none}
+.backdrop i{display:block;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.06)}
+.backdrop div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:start}
+.backdrop div i{height:190px}
+
+.dialog{position:relative;z-index:2;width:min(620px,calc(100vw - 360px));height:min(880px,calc(100vh - 70px));display:flex;flex-direction:column;border-radius:22px;background:#242426;box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 0 0 .5px rgba(255,255,255,.1);overflow:hidden}
+.dialog>header{flex:none;display:flex;align-items:center;gap:12px;padding:9px 9px 9px 20px;border-bottom:1px solid var(--line)}
+.dialog h2{font-size:18px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
+.head-meta{margin-left:auto;font-size:11.5px;color:var(--ink-4);white-space:nowrap}
+.icon-btn{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--ink-3)}
+.icon-btn:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 20px 18px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+.body::-webkit-scrollbar{width:10px}
+.body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+footer{flex:none;display:flex;align-items:center;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 16px;border-radius:999px;font-size:12.5px;white-space:nowrap}
+.btn.ghost{color:var(--ink-3)}.btn.ghost:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.btn.primary{background:#f5f6f7;color:#1c1c1e;font-weight:500}.btn.primary:hover{background:#fff}
+.btn.danger{color:var(--bad);padding:0 8px}.btn.danger:hover{background:rgba(242,90,90,.1)}
+
+/* section head */
+.set{border-top:1px solid var(--line);padding:2px 0 6px}
+.set:first-child{border-top:0}
+.set-head{display:flex;align-items:center;gap:8px;width:100%;height:40px;padding:0 2px;border-radius:8px}
+.set-head:hover{background:rgba(255,255,255,.035)}
+.set-head .i{color:var(--ink-4);transition:transform .2s var(--ease)}
+.set:not(.open) .set-head .i{transform:rotate(-90deg)}
+.set-head b{font-size:13.5px;font-weight:600}
+.set-count{margin-left:auto;font-size:10.5px;line-height:16px;padding:1px 7px;border-radius:99px;color:var(--ink-3);background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.07);font-variant-numeric:tabular-nums}
+.set-count.off{background:none;box-shadow:0 0 0 .5px rgba(255,255,255,.1);color:var(--ink-4)}
+.set-body{padding:2px 2px 8px}
+.set:not(.open) .set-body{display:none}
+
+/* shared controls */
+.fld{display:grid;gap:6px;min-width:0}
+.fld>span{font-size:11.5px;color:var(--ink-4)}
+.input{width:100%;height:34px;padding:0 11px;border:0;border-radius:9px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font-size:13px;outline:0;transition:box-shadow .15s,background .15s}
+.input:hover{box-shadow:inset 0 0 0 1px var(--line-2)}
+.input:focus{box-shadow:inset 0 0 0 1px var(--accent);background:rgba(255,255,255,.06)}
+textarea.input{height:auto;min-height:60px;padding:7px 11px;line-height:20px;resize:none}
+.input::placeholder{color:#6c7076}
+.num-wrap{position:relative;width:132px;flex:none}
+.num-wrap .input{padding-right:34px;font-variant-numeric:tabular-nums}
+.num-wrap>i{position:absolute;right:11px;top:0;height:34px;display:flex;align-items:center;font-style:normal;font-size:11px;color:var(--ink-4);pointer-events:none}
+.pair{display:flex;align-items:center;gap:8px}
+.pair .dash{color:var(--ink-4);font-size:12px;flex:none}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
+.seg button{height:26px;padding:0 10px;border-radius:6px;font-size:11.5px;color:var(--ink-3);white-space:nowrap;transition:background .15s,color .15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:rgba(255,255,255,.1);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.seg.wrap{flex-wrap:wrap}
+.tags-row{display:flex;align-items:center;gap:10px;width:100%}
+
+/* switch: always visible track + state word */
+.sw-line{display:flex;align-items:center;gap:10px}
+.sw-state{font-size:11.5px;color:var(--ink-4);width:26px;text-align:right;font-variant-numeric:tabular-nums}
+.sw-state.on{color:var(--ink)}
+.sw{position:relative;flex:none;width:40px;height:22px;border-radius:99px;background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transition:background .2s,box-shadow .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#b9bdc2;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .22s var(--ease),background .2s}
+.sw:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.sw[aria-checked=true]{background:#f5f6f7;box-shadow:inset 0 0 0 1px transparent}
+.sw[aria-checked=true]::after{transform:translateX(18px);background:#232324}
+
+/* ---------- A: setting rows ---------- */
+.a .row{display:grid;grid-template-columns:168px minmax(0,1fr);gap:18px;align-items:start;padding:10px 0;border-bottom:.5px solid rgba(255,255,255,.055)}
+.a .row:last-child{border-bottom:0}
+.a .row>.lab{display:grid;gap:1px;padding-top:8px;min-width:0}
+.a .row>.lab b{font-size:13px;font-weight:500;color:var(--ink-2);line-height:18px}
+.a .row>.lab i{font-style:normal;font-size:10.5px;line-height:15px;color:var(--ink-4)}
+.a .row.full{grid-template-columns:168px minmax(0,1fr)}
+.a .row>.ctl{display:flex;align-items:center;gap:8px;min-width:0;min-height:34px}
+.a .row>.ctl>.input{flex:1;min-width:0}
+.a .row>.ctl .tags-row{display:flex;align-items:center;gap:10px;width:100%}
+.a .row>.ctl .tags-row .input{flex:1;min-width:0}
+.a .row>.ctl.lead{padding-top:6px}
+.a .row>.ctl .sw-line{margin-left:auto}
+
+/* ---------- B: grouped cards ---------- */
+.b .group{border-radius:14px;background:rgba(255,255,255,.022);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.075);padding:4px 16px 16px;margin:6px 0 12px}
+.b .group>h3{display:flex;align-items:center;gap:8px;height:42px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.b .group>h3 span{margin-left:auto;font-size:10.5px;color:var(--ink-4);font-weight:400}
+.b .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.b .wide{grid-column:1/-1}
+.b .sw-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:38px;padding:8px 0;border-top:.5px solid rgba(255,255,255,.06)}
+.b .sw-row:first-of-type{border-top:0}
+.b .sw-row .lab{display:grid;gap:1px}
+.b .sw-row .lab b{font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.b .sw-row .lab i{font-style:normal;font-size:10.5px;color:var(--ink-4)}
+.b .sw-row .sw-line{gap:9px}
+.b .pair{width:100%;min-width:0;gap:6px}
+.b .pair .num-wrap{width:auto;flex:1;min-width:0}
+
+/* notes */
+.notes{position:relative;z-index:2;width:286px;flex:none;align-self:center;max-height:calc(100vh - 100px);overflow:auto;padding:18px 20px;border-radius:16px;background:rgba(28,28,30,.66);backdrop-filter:blur(18px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.09);scrollbar-width:thin}
+.notes h3{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--ink-3)}
+.notes .row-tabs{display:flex;gap:6px;margin:12px 0 14px}
+.notes .row-tabs button{flex:1;height:28px;border-radius:8px;font-size:11px;color:var(--ink-4);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.06)}
+.notes .row-tabs button.on{background:rgba(255,255,255,.1);color:var(--ink)}
+.notes ul{display:grid;gap:11px}
+.notes li{position:relative;padding-left:13px;font-size:11px;line-height:17px;color:var(--ink-3)}
+.notes li::before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:50%;background:#6f7379}
+.notes li b{color:var(--ink);font-weight:500}
+.notes .foot{margin-top:14px;padding-top:11px;border-top:1px solid var(--line);font-size:10px;line-height:16px;color:#6f7379}
+
+.reviewbar{height:46px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#101012;border-top:.5px solid var(--line);color:var(--ink-4);font-size:10.5px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.reviewbar::-webkit-scrollbar{display:none}
+.reviewbar .tag{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 7px;border-radius:5px;background:rgba(122,170,255,.1);color:#a9c6ff;font-size:9px;letter-spacing:.04em}
+.reviewbar .tag i{width:4px;height:4px;border-radius:50%;background:#a9c6ff}
+.reviewbar b{font-weight:500;color:var(--ink-3)}
+.reviewbar .sep{width:1px;height:14px;background:var(--line)}
+.reviewbar .vbtn{height:24px;padding:0 10px;border-radius:6px;font-size:10.5px;color:var(--ink-4)}
+.reviewbar .vbtn:hover{background:rgba(255,255,255,.06);color:var(--ink-2)}
+.reviewbar .vbtn.on{background:rgba(255,255,255,.09);color:var(--ink)}
+.reviewbar .sp{flex:1}
+
+@media (max-width:1180px){.notes{display:none}.dialog{width:min(620px,calc(100vw - 48px))}}
+@media (max-width:640px){
+  .stage{padding:12px}
+  .dialog{width:100%;height:calc(100vh - 70px)}
+  .a .row{grid-template-columns:minmax(0,1fr);gap:6px;padding:11px 0}
+  .a .row>.lab{padding-top:0}
+  .a .row.full{grid-template-columns:minmax(0,1fr)}
+  .a .ctl>.num-wrap{width:132px}
+  .pair .num-wrap{width:calc(50% - 22px)}
+  .tags-row{flex-wrap:wrap}
+  .a .row>.ctl .tags-row .input,.tags-row .input{flex:0 0 100%;width:100%}
+  .b .grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="backdrop" aria-hidden="true"><i></i><div><i></i><i></i><i></i></div><i></i></div>
+
+  <div class="dialog" id="dialog" data-variant="a" role="dialog" aria-modal="true" aria-label="编辑监控">
+    <header>
+      <h2>新建监控</h2>
+      <span class="head-meta" id="head-meta">已启用 8 项</span>
+      <button class="icon-btn" aria-label="关闭">
+        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="body" id="body">
+      <section class="set open" data-set="basic">
+        <button class="set-head" type="button" aria-expanded="true">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>
+          <b>基础</b>
+          <span class="set-count">3 项</span>
+        </button>
+        <div class="set-body">
+          <div class="a">
+            <div class="row full">
+              <label class="lab"><b>名称</b></label>
+              <div class="ctl"><input class="input" value="AI 视频 · 小号爆款" maxlength="40"></div>
+            </div>
+            <div class="row full">
+              <label class="lab"><b>关键词</b></label>
+              <div class="ctl"><textarea class="input" rows="2">AI 视频, AI 短片</textarea></div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>最低播放</b></span>
+              <div class="ctl">
+                <span class="num-wrap"><input class="input num" value="300000" inputmode="numeric"><i>次</i></span>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>粉丝数</b></span>
+              <div class="ctl">
+                <span class="num-wrap"><input class="input num" value="10000" inputmode="numeric"><i>下限</i></span>
+                <span class="dash">–</span>
+                <span class="num-wrap"><input class="input num" value="300000" inputmode="numeric"><i>上限</i></span>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>发布时间</b></span>
+              <div class="ctl">
+                <span class="seg" data-seg="days">
+                  <button type="button">1 天</button><button type="button">3 天</button><button type="button" class="on">7 天</button><button type="button">14 天</button><button type="button">30 天</button>
+                </span>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>搜索页数</b></span>
+              <div class="ctl">
+                <span class="seg" data-seg="pages">
+                  <button type="button">1</button><button type="button" class="on">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button>
+                </span>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>必须包含标签</b></span>
+              <div class="ctl">
+                <div class="tags-row">
+                  <input class="input" value="AI剧情, 电影感" placeholder="用逗号分隔">
+                  <span class="seg" data-seg="tagmode"><button type="button" class="on">任一</button><button type="button">全部</button></span>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>排除词</b><i>标题或标签命中即跳过</i></span>
+              <div class="ctl"><input class="input" value="搬运, 合集, 直播回放"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="set open" data-set="content">
+        <button class="set-head" type="button" aria-expanded="true">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>
+          <b>内容表现</b>
+          <span class="set-count">3 项</span>
+        </button>
+        <div class="set-body">
+          <div class="a">
+            <div class="row">
+              <span class="lab"><b>最低互动率</b><i>(赞+币+藏+转+评+弹) ÷ 播放</i></span>
+              <div class="ctl"><span class="num-wrap"><input class="input num" value="2.5" inputmode="decimal"><i>%</i></span></div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>最低收藏率</b></span>
+              <div class="ctl"><span class="num-wrap"><input class="input num" value="1" inputmode="decimal"><i>%</i></span></div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>最低播放 / 粉丝</b><i>播放 ÷ 粉丝</i></span>
+              <div class="ctl"><span class="num-wrap"><input class="input num" value="1" inputmode="decimal"><i>×</i></span></div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>视频形态</b></span>
+              <div class="ctl">
+                <span class="seg" data-seg="copyright"><button type="button">不限</button><button type="button" class="on">原创</button><button type="button">转载</button></span>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>时长</b><i>0 表示不限</i></span>
+              <div class="ctl">
+                <span class="num-wrap"><input class="input num" value="30" inputmode="numeric"><i>秒</i></span>
+                <span class="dash">–</span>
+                <span class="num-wrap"><input class="input num" value="600" inputmode="numeric"><i>秒</i></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="set open" data-set="audience">
+        <button class="set-head" type="button" aria-expanded="true">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>
+          <b>受众与时效</b>
+          <span class="set-count">2 项</span>
+        </button>
+        <div class="set-body">
+          <div class="a">
+            <div class="row">
+              <span class="lab"><b>发布后最长</b></span>
+              <div class="ctl"><span class="num-wrap"><input class="input num" value="72" inputmode="numeric"><i>小时</i></span></div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>排除机构号</b><i>只保留个人 UP 主</i></span>
+              <div class="ctl">
+                <span class="sw-line">
+                  <span class="sw-state on">开启</span>
+                  <button class="sw" type="button" role="switch" aria-checked="true" aria-label="排除机构号"></button>
+                </span>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>已看过的视频</b></span>
+              <div class="ctl">
+                <span class="seg" data-seg="seen"><button type="button">仍显示</button><button type="button" class="on">跳过</button></span>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lab"><b>只看已关注</b><i>需要登录 B 站账号</i></span>
+              <div class="ctl">
+                <span class="sw-line">
+                  <span class="sw-state">关闭</span>
+                  <button class="sw" type="button" role="switch" aria-checked="false" aria-label="只看已关注"></button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="set b" style="display:none" id="variant-b">
+        <div class="group">
+          <h3>基础<span>3 项</span></h3>
+          <div class="grid">
+            <label class="fld wide"><span>名称</span><input class="input" value="AI 视频 · 小号爆款"></label>
+            <label class="fld wide"><span>关键词</span><textarea class="input" rows="2">AI 视频, AI 短片</textarea></label>
+            <label class="fld"><span>最低播放</span><span class="num-wrap"><input class="input num" value="300000"><i>次</i></span></label>
+            <div class="fld"><span>粉丝数</span><div class="pair"><span class="num-wrap"><input class="input num" value="10000"><i>下限</i></span><span class="dash">–</span><span class="num-wrap"><input class="input num" value="300000"><i>上限</i></span></div></div>
+            <div class="fld wide"><span>发布时间</span><span class="seg" data-seg="days"><button type="button">1 天</button><button type="button">3 天</button><button type="button" class="on">7 天</button><button type="button">14 天</button><button type="button">30 天</button></span></div>
+            <div class="fld wide"><span>必须包含标签</span><div class="tags-row"><input class="input" value="AI剧情, 电影感"><span class="seg" data-seg="tagmode"><button type="button" class="on">任一</button><button type="button">全部</button></span></div></div>
+            <label class="fld wide"><span>排除词</span><input class="input" value="搬运, 合集, 直播回放"></label>
+          </div>
+        </div>
+        <div class="group">
+          <h3>内容表现<span>3 项</span></h3>
+          <div class="grid">
+            <label class="fld"><span>最低互动率</span><span class="num-wrap"><input class="input num" value="2.5"><i>%</i></span></label>
+            <label class="fld"><span>最低收藏率</span><span class="num-wrap"><input class="input num" value="1"><i>%</i></span></label>
+            <label class="fld"><span>最低播放 / 粉丝</span><span class="num-wrap"><input class="input num" value="1"><i>×</i></span></label>
+            <div class="fld"><span>视频形态</span><span class="seg" data-seg="copyright"><button type="button">不限</button><button type="button" class="on">原创</button><button type="button">转载</button></span></div>
+            <div class="fld wide"><span>时长</span><div class="pair"><span class="num-wrap"><input class="input num" value="30"><i>秒</i></span><span class="dash">–</span><span class="num-wrap"><input class="input num" value="600"><i>秒</i></span></div></div>
+          </div>
+        </div>
+        <div class="group">
+          <h3>受众与时效<span>2 项</span></h3>
+          <div class="sw-row"><div class="lab"><b>排除机构号</b><i>只保留个人 UP 主</i></div><span class="sw-line"><span class="sw-state on">开启</span><button class="sw" type="button" role="switch" aria-checked="true"></button></span></div>
+          <div class="sw-row"><div class="lab"><b>只看已关注</b><i>需要登录 B 站账号</i></div><span class="sw-line"><span class="sw-state">关闭</span><button class="sw" type="button" role="switch" aria-checked="false"></button></span></div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <button class="btn danger">删除</button>
+      <span class="sp"></span>
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary">保存</button>
+    </footer>
+  </div>
+
+  <aside class="notes">
+    <h3>设计说明</h3>
+    <div class="row-tabs" role="group" aria-label="排版方案">
+      <button type="button" class="on" data-v="a">A · 设置行</button>
+      <button type="button" data-v="b">B · 分组卡片</button>
+    </div>
+    <ul id="notes-a">
+      <li><b>标签与控件同行。</b>左 168px 固定标签，右侧控件对齐成一条线；不再出现「视频形态」紧挨「最低播放/粉丝」这种无语义配对。</li>
+      <li><b>字段成对合并。</b>粉丝、时长、播放门槛都是一个范围行，两个输入用 – 连接，单位放进输入框右侧。</li>
+      <li><b>少量枚举用分段。</b>发布时间、页数、视频形态、已看过，值一直可见，少一次展开。</li>
+      <li><b>开关常显轨道。</b>关闭态是带描边的深色轨道 + 亮灰滑块，右侧固定显示「开启 / 关闭」，颜色随状态变化；不再只剩一个圆点。</li>
+      <li><b>条件计数在段落标题。</b>「3 项 / —」用低对比胶囊，不抢正文；未启用的段落显示 —。</li>
+      <li><b>说明只留在需要判断的字段。</b>互动率写公式，其余不写解释。</li>
+    </ul>
+    <ul id="notes-b" hidden>
+      <li><b>分组卡片。</b>三段各一张内嵌卡片，段内两列字段，宽字段跨两列。</li>
+      <li><b>开关独占整行。</b>左标签 + 右开关 + 状态字，适合偏好的布尔项。</li>
+      <li><b>信息密度更高。</b>适合桌面宽窗；窄窗退化成单列。</li>
+      <li><b>取舍。</b>卡片增加一层容器，段落多时纵向更长；A 的扫描效率更好。</li>
+    </ul>
+    <p class="foot">原型只用于评审布局与开关状态，不读写真实看板。窄窗请把窗口缩到 640px 以下查看单列排布。</p>
+  </aside>
+</div>
+
+<div class="reviewbar">
+  <span class="tag"><i></i>评审控件</span>
+  <b>排版</b>
+  <button class="vbtn on" data-v="a">A · 设置行</button>
+  <button class="vbtn" data-v="b">B · 分组卡片</button>
+  <span class="sep"></span>
+  <span>开关对比：关闭态与开启态同时出现在「受众与时效」</span>
+  <span class="sp"></span>
+  <span>不接真实数据</span>
+</div>
+
+<script>
+const dialog = document.getElementById('dialog')
+const notesA = document.getElementById('notes-a')
+const notesB = document.getElementById('notes-b')
+const variantB = document.getElementById('variant-b')
+const setSections = () => {
+  const isB = dialog.dataset.variant === 'b'
+  variantB.style.display = isB ? '' : 'none'
+  document.querySelectorAll('.body > .set:not(.b)').forEach(node => { node.style.display = isB ? 'none' : '' })
+}
+const setVariant = variant => {
+  dialog.dataset.variant = variant
+  document.querySelectorAll('[data-v]').forEach(node => node.classList.toggle('on', node.dataset.v === variant))
+  notesA.hidden = variant !== 'a'
+  notesB.hidden = variant !== 'b'
+  setSections()
+}
+document.querySelectorAll('[data-v]').forEach(node => node.addEventListener('click', () => setVariant(node.dataset.v)))
+
+document.querySelectorAll('.set-head').forEach(head => head.addEventListener('click', () => {
+  const set = head.parentElement
+  set.classList.toggle('open')
+  head.setAttribute('aria-expanded', String(set.classList.contains('open')))
+}))
+
+document.querySelectorAll('.sw').forEach(sw => sw.addEventListener('click', () => {
+  const on = sw.getAttribute('aria-checked') !== 'true'
+  sw.setAttribute('aria-checked', String(on))
+  const state = sw.closest('.sw-line').querySelector('.sw-state')
+  state.textContent = on ? '开启' : '关闭'
+  state.classList.toggle('on', on)
+}))
+
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', event => {
+  const button = event.target.closest('button')
+  if (!button) return
+  seg.querySelectorAll('button').forEach(item => item.classList.toggle('on', item === button))
+}))
+
+document.querySelectorAll('[data-close]').forEach(node => node.addEventListener('click', () => {
+  document.querySelector('.dialog').animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.98)' }], { duration: 140 })
+  setTimeout(() => { document.querySelector('.dialog').style.visibility = 'hidden' }, 140)
+}))
+
+setSections()
+</script>
+</body>
+</html>
