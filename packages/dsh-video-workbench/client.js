@@ -2547,7 +2547,7 @@ window.__ModuleLoader__.load({
 .vw-switch-row input:checked{background:var(--vw-primary);box-shadow:none}
 .vw-switch-row input:checked::after{transform:translateX(16px);background:var(--vw-on-primary)}
 .vw-switch-row input:focus-visible{outline:2px solid var(--vw-accent);outline-offset:2px}
-.vw-form input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--vw-primary)}
+.vw-form input[type=checkbox]:not([role=switch]){width:16px;height:16px;margin:0;accent-color:var(--vw-primary)}
 .vw-form footer,.vw-dialog footer{display:flex;align-items:center;gap:8px;padding-top:6px}
 .vw-opening{align-items:center;justify-content:center;color:var(--vw-ink-3)}
 .vw-account{display:inline-flex;align-items:center;gap:7px;max-width:22ch;height:34px;padding:0 12px 0 7px;border-radius:999px;background:var(--vw-glass);backdrop-filter:blur(24px) saturate(160%);box-shadow:var(--dsw-elevation-soft);color:var(--vw-ink-2);font-size:12.5px;transition:background .15s,color .15s}

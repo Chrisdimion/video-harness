@@ -1309,9 +1309,13 @@ describe('video workbench client', () => {
 
     await act(async () => { dialog.querySelectorAll('.vw-fold-head')[2].click() })
     const row = dialog.querySelector('.vw-switch-row')
+    const input = row.querySelector('input')
+    expect(input.getAttribute('role')).toBe('switch')
+    expect(getComputedStyle(input).width).toBe('38px')
+    expect(getComputedStyle(input).height).toBe('22px')
     const state = () => row.querySelector('.vw-switch-state').textContent
     expect(state()).toBe('关闭')
-    await act(async () => { row.querySelector('input').click() })
+    await act(async () => { input.click() })
     expect(state()).toBe('开启')
 
     await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
