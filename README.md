@@ -2,9 +2,10 @@
 
 DSH Desktop 的视频工作台：按关键词盯 B 站选题，读摘要，下载原片，在剪辑台重剪。
 
-界面分三个 Tab：
+界面分四个 Tab：
 
-- **看板**：监控关键词，按播放、粉丝、互动率、时长、原创/转载等条件筛选；按实测增速、排名变化和热度分排序。
+- **看板**：监控关键词或某个 UP 主的投稿，按播放、粉丝、互动率、时长、原创/转载等条件筛选；按实测增速、排名变化和热度分排序。
+- **选题**：上半是选题中心——把 X / YouTube / TikTok / Reddit 四个免费来源的同题内容聚成热度榜，给出代表帖、可写角度、观众追问和封面墙，可按 1/2/6/12/24 小时间隔后台扫描；下半保留原能力，把看板样本和评论区需求压成带依据的选题清单，可导出成独立 HTML 报告。
 - **素材**：原片与成片的本地库，下载队列、进度、失败重试和播放。
 - **剪辑**：去静音、跳切、抽帧、扫光；时间轴带缩略图胶卷，拖动走 720p 代理，本机 ffmpeg 导出。
 
@@ -35,7 +36,7 @@ npm run pack:plugin
 然后在 DSH Desktop 对话里安装生成的 tgz，并重启 Harness：
 
 ```text
-install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.6.4.tgz", replace: true })
+install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.6.22.tgz", replace: true })
 ```
 
 运行依赖：`yt-dlp`、`ffmpeg`/`ffprobe` 在 PATH 或 Homebrew 目录；可选 `whisper-cli` + ggml 模型用于无字幕视频的本地转写。

@@ -1,4 +1,5 @@
 import { WorkbenchError } from './errors.js'
+import { channelFormula, splitBuckets, titlePatterns } from './channel.js'
 
 export const DAY_MS = 86_400_000
 export const FANS_TTL_MS = 3 * DAY_MS
@@ -211,6 +212,9 @@ export function boardStats(items, previous) {
 
 /** Search every keyword, filter, and enrich uploader cards plus video counts. Partial results survive rate limits. */
 export async function scanWatch({ watch, bili, fansCache = {}, clock = Date.now, signal, pause = async () => {}, onProgress }) {
+  if (watch.kind === 'channel' && watch.channel?.mid) {
+    return scanChannel({ watch, bili, fansCache, clock, signal, pause, onProgress })
+  }
   const now = clock()
   const found = new Map()
   const warnings = new Set()
@@ -241,6 +245,57 @@ export async function scanWatch({ watch, bili, fansCache = {}, clock = Date.now,
       if (!result.items.length || page >= result.pages) break
     }
   }
+  return finishScan({ found, warnings, source, watch, bili, fansCache, clock, signal, pause, onProgress, now, total })
+}
+
+/**
+ * An uploader watch: pages of `spaceVideos`, newest first, stopping at the time window. Everything after collection
+ * (pre-filters, follower lookups, batch stats, the final match) is shared with keyword scans.
+ */
+async function scanChannel({ watch, bili, fansCache, clock, signal, pause, onProgress }) {
+  if (typeof bili.spaceVideos !== 'function') throw new WorkbenchError('Uploader scans are unavailable.', 501, 'CHANNEL_UNAVAILABLE')
+  const now = clock()
+  const found = new Map()
+  const warnings = new Set()
+  const total = watch.pages
+  const cutoff = now - watch.days * DAY_MS
+  let requests = 0
+  let stopped = false
+  for (let page = 1; page <= watch.pages && !stopped; page++) {
+    if (requests++) await pause('search', signal)
+    let result
+    try { result = await bili.spaceVideos(watch.channel.mid, page, signal) }
+    catch (error) {
+      if (signal?.aborted) throw error
+      warnings.add(error?.code === 'BILIBILI_RATE_LIMITED' ? 'SEARCH_PARTIAL' : 'CHANNEL_PARTIAL')
+      if (!found.size) throw error
+      break
+    }
+    onProgress?.({ phase: 'search', done: requests, total })
+    const items = Array.isArray(result?.items) ? result.items : []
+    if (!items.length) break
+    for (const item of items) {
+      if (item.pubdate && item.pubdate < cutoff) { stopped = true; continue }
+      const previous = found.get(item.bvid)
+      found.set(item.bvid, { ...item, keywords: previous ? previous.keywords : [watch.channel.name || String(watch.channel.mid)] })
+    }
+  }
+  const result = await finishScan({
+    found, warnings, source: { via: 'api', identity: 'channel', account: null },
+    watch, bili, fansCache, clock, signal, pause, onProgress, now, total
+  })
+  /** The channel's own pattern notes: only meaningful once there is more than a couple of videos. */
+  if (result.matched.length >= 3) {
+    result.analysis = {
+      buckets: splitBuckets(result.matched),
+      patterns: titlePatterns(result.matched),
+      formula: channelFormula(result.matched)
+    }
+  }
+  return result
+}
+
+async function finishScan({ found, warnings, source, watch, bili, fansCache, clock, signal, pause, onProgress, now }) {
   const candidates = [...found.values()].filter(video => preFilter(video, watch, now))
     .sort((left, right) => right.play - left.play).slice(0, MAX_CANDIDATES)
   const fans = {}
@@ -341,6 +396,9 @@ export function applyScan(state, watchId, scan, now) {
     engagement: engagement.length ? Math.round(engagement.reduce((sum, value) => sum + value, 0) / engagement.length * 10000) / 10000 : null,
     velocity: speeds.length ? Math.round(Math.max(...speeds)) : null
   }
-  watch.lastRun = { at: now, matched: scan.matched.map(video => video.bvid), fresh, stats, warnings: scan.warnings, source: scan.source || null }
+  watch.lastRun = {
+    at: now, matched: scan.matched.map(video => video.bvid), fresh, stats, warnings: scan.warnings, source: scan.source || null,
+    ...(scan.analysis ? { analysis: scan.analysis } : {})
+  }
   return stats
 }

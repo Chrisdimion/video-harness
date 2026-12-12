@@ -12,7 +12,7 @@ import { defaultDownloadDir, downloadArgs, failureMessage, netscapeCookies, prog
 import { DAY_MS, HEAT_WEIGHTS, addSnapshot, applyScan, boardStats, engagementOf, growth24h, heatScores, matches, mergeVideo, percentiles, preFilter, rankOf, velocityOf, videoMetrics } from '../packages/dsh-video-workbench/lib/radar.js'
 import { effectSummary, isWholeRange, keepRanges, normalizeEffects, normalizeTrim, outputName, probeArgs, renderArgs, renderFilters, silenceArgs, silenceIntervals, sweepBakeArgs, sweepCacheName, sweepLavfi, trimSilences } from '../packages/dsh-video-workbench/lib/renders.js'
 import { createRunner, politePause } from '../packages/dsh-video-workbench/lib/runs.js'
-import { scheduleDue } from '../packages/dsh-video-workbench/lib/schedule.js'
+import { createSchedule, scheduleDue, watchDue } from '../packages/dsh-video-workbench/lib/schedule.js'
 import { createStore, emptyState, settingsPatch, watchInput } from '../packages/dsh-video-workbench/lib/store.js'
 import { CHUNK, DIRECT_LIMIT, MAX_CHUNKS, SEGMENT_SYSTEM, SYSTEM, chunkLines, createSummaries, generateSummary, parseSegment, parseSummary, summaryEvidence, summaryReasoningEffort, timecode, timedText, withTimeout } from '../packages/dsh-video-workbench/lib/summaries.js'
 import { asrTimeout, audioArgs, hallucination, modelCandidates, transcribeFile, whisperArgs, whisperLines } from '../packages/dsh-video-workbench/lib/asr.js'
@@ -37,6 +37,7 @@ const SUB = 'https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png'
 
 /** Fake Bilibili HTTP: guest keys, nav, signed search, uploader cards, batch counts, ranking, replies. */
 function fakeBili({ items = [], followers = {}, officials = {}, stats = {}, ranked = [], searchCode = 0, replyCode = 0, statsCode = 0, cardCode = 0,
+  space = [], users = [], replies = null,
   pageItems = [item(), item({ bvid: 'BV1yy411c7mE', mid: '33', title: '第二条' })] } = {}) {
   const calls = []
   const fetchImpl = async (url, init = {}) => {
@@ -45,6 +46,14 @@ function fakeBili({ items = [], followers = {}, officials = {}, stats = {}, rank
     const body = (() => {
       if (target.includes('/x/frontend/finger/spi')) return { code: 0, data: { b_3: 'GUEST-3', b_4: 'GUEST-4' } }
       if (target.includes('/x/web-interface/nav')) return { code: 0, data: { isLogin: false, wbi_img: { img_url: IMG, sub_url: SUB } } }
+      if (target.includes('/wbi/search/type') && new URL(target).searchParams.get('search_type') === 'bili_user') {
+        return { code: 0, data: { result: users } }
+      }
+      if (target.includes('/x/space/wbi/arc/search')) {
+        const pn = Number(new URL(target).searchParams.get('pn') || 1)
+        const vlist = Array.isArray(space[pn - 1]) ? space[pn - 1] : []
+        return { code: 0, data: { list: { vlist }, page: { count: space.flat().length, pn } } }
+      }
       if (target.includes('/wbi/search/type')) {
         if (searchCode) return { code: searchCode, data: null }
         return items.length ? { code: 0, data: { result: items, numPages: 3 } } : { code: 0, data: { v_voucher: 'voucher-test' } }
@@ -72,7 +81,11 @@ function fakeBili({ items = [], followers = {}, officials = {}, stats = {}, rank
       if (target.includes('/x/web-interface/ranking/v2')) {
         return { code: 0, data: { list: ranked.map(bvid => ({ bvid, stat: { now_rank: 0, his_rank: 44 } })) } }
       }
-      if (target.includes('/x/v2/reply/wbi/main')) return replyCode ? { code: replyCode, data: null } : { code: 0, data: { replies: [{ content: { message: '热评一' } }] } }
+      if (target.includes('/x/v2/reply/wbi/main')) {
+        if (replyCode) return { code: replyCode, data: null }
+        const list = Array.isArray(replies) ? replies : [{ content: { message: '热评一' } }]
+        return { code: 0, data: { replies: list } }
+      }
       if (target.includes('/x/web-interface/view/conclusion/get')) {
         return { code: 0, data: { code: 0, model_result: { result_type: 2, summary: '官方：讲 AI 短片流程', outline: [{ title: '分镜', timestamp: 3, part_outline: [{ timestamp: 3, content: '先写分镜' }] }] } } }
       }
@@ -118,7 +131,12 @@ function fakeCredentials() {
     readRecord: async key => structuredClone(records.get(key)),
     modifyRecord: async (key, mutate) => {
       const next = await mutate(structuredClone(records.get(key)))
-      if (next !== undefined) records.set(key, structuredClone(next))
+      if (next === undefined) return
+      /** The host loads records by kind and skips anything else, so the fake has to be just as strict. */
+      if (typeof next !== 'object' || next === null || typeof next.kind !== 'string' || typeof next.payload !== 'object' || next.payload === null) {
+        throw new Error(`credentials-local: record "${key}" has no kind`)
+      }
+      records.set(key, structuredClone(next))
     },
     deleteRecord: async key => { records.delete(key) },
     describeRecord: async key => ({ configured: records.has(key), writable: true })
@@ -504,6 +522,56 @@ describe('schedule', () => {
     expect(scheduleDue(settings, '2026-12-09', at('2026-12-09T18:00:00'))).toBe(false)
     expect(scheduleDue(settings, null, at('2026-12-09T08:59:00'))).toBe(false)
     expect(scheduleDue({ schedule: { enabled: false, time: '09:00' } }, null, at('2026-12-09T18:00:00'))).toBe(false)
+  })
+
+  it('lets each watch use its own daily time', async () => {
+    const at = time => new Date(time).getTime()
+    const morning = { id: 'a', ...watchInput(watch({ schedule: { enabled: true, time: '09:00' } })) }
+    const evening = { id: 'b', ...watchInput(watch({ name: 'B', schedule: { enabled: true, time: '18:00' } })) }
+    expect(watchDue(morning, at('2026-12-09T09:05:00'))).toBe(true)
+    expect(watchDue(evening, at('2026-12-09T09:05:00'))).toBe(false)
+    expect(watchDue(evening, at('2026-12-09T18:05:00'))).toBe(true)
+
+    const state = emptyState()
+    state.watches = [morning, evening]
+    const triggered = []
+    const store = { read: async () => state, update: async fn => fn(state) }
+    const scheduler = createSchedule({ store, trigger: ids => triggered.push(ids), clock: () => at('2026-12-09T09:05:00') })
+    await scheduler.tick()
+    expect(triggered).toEqual([['a']])
+    expect(state.watches.find(item => item.id === 'a').lastScheduledDate).toBe('2026-12-09')
+  })
+
+  it('leaves a watch without its own plan to manual scans even when a profile default is saved', async () => {
+    const at = time => new Date(time).getTime()
+    const manual = { id: 'm', ...watchInput(watch()) }
+    expect(watchDue(manual, at('2026-12-09T09:05:00'))).toBe(false)
+
+    const state = emptyState()
+    state.settings = { ...state.settings, schedule: { enabled: true, time: '09:00' } }
+    state.watches = [manual]
+    const triggered = []
+    const store = { read: async () => state, update: async fn => fn(state) }
+    const scheduler = createSchedule({ store, trigger: ids => triggered.push(ids), clock: () => at('2026-12-09T09:05:00') })
+    await scheduler.tick()
+    expect(triggered).toEqual([])
+  })
+
+  it('runs interval watches only after the configured wait', async () => {
+    const at = time => new Date(time).getTime()
+    const polled = { id: 'p', ...watchInput(watch({ schedule: { enabled: true, mode: 'interval', intervalMinutes: 120 } })) }
+    expect(watchDue(polled, at('2026-12-09T10:00:00'))).toBe(true)
+    expect(watchDue({ ...polled, lastScheduledAt: at('2026-12-09T09:30:00') }, at('2026-12-09T10:00:00'))).toBe(false)
+    expect(watchDue({ ...polled, lastScheduledAt: at('2026-12-09T09:30:00') }, at('2026-12-09T11:30:00'))).toBe(true)
+
+    const state = emptyState()
+    state.watches = [polled]
+    const triggered = []
+    const store = { read: async () => state, update: async fn => fn(state) }
+    const scheduler = createSchedule({ store, trigger: ids => triggered.push(ids), clock: () => at('2026-12-09T10:00:00') })
+    await scheduler.tick()
+    expect(triggered).toEqual([['p']])
+    expect(state.watches[0].lastScheduledAt).toBe(at('2026-12-09T10:00:00'))
   })
 })
 
@@ -2222,6 +2290,14 @@ describe('watch metrics 0.6.0', () => {
     const parsed = watchInput(watch({ minEngagement: '3.5', minFavoriteRate: 1, minPlayFan: 10, minDuration: 20, maxDuration: 300, copyright: 'original', minFans: 100, excludeOrg: true, maxAgeHours: 48, seenMode: 'show' }))
     expect(parsed).toMatchObject({ minEngagement: 0.035, minFavoriteRate: 0.01, minPlayFan: 10, minDuration: 20, maxDuration: 300, copyright: 'original', minFans: 100, excludeOrg: true, maxAgeHours: 48, seenMode: 'show' })
     expect(watchInput(watch())).toMatchObject({ minEngagement: 0, minFavoriteRate: 0, minPlayFan: 0, minDuration: 0, maxDuration: 0, copyright: 'any', minFans: 0, excludeOrg: false, maxAgeHours: 0, seenMode: 'show' })
+    expect(watchInput(watch()).schedule).toBeNull()
+    expect(watchInput(watch({ schedule: { enabled: true, time: '18:30' } })).schedule).toEqual({ enabled: true, mode: 'daily', time: '18:30', intervalMinutes: 120 })
+    expect(watchInput(watch({ schedule: { enabled: true, mode: 'interval', intervalMinutes: 180 } })).schedule)
+      .toEqual({ enabled: true, mode: 'interval', time: '09:00', intervalMinutes: 180 })
+    expect(codeOf(() => watchInput(watch({ schedule: { enabled: true, time: '8:30' } })))).toBe('WATCH_INVALID')
+    expect(codeOf(() => watchInput(watch({ schedule: { enabled: 'yes', time: '08:30' } })))).toBe('WATCH_INVALID')
+    expect(codeOf(() => watchInput(watch({ schedule: { enabled: true, mode: 'interval', intervalMinutes: 45 } })))).toBe('WATCH_INVALID')
+    expect(codeOf(() => watchInput(watch({ schedule: { enabled: true, mode: 'weekly' } })))).toBe('WATCH_INVALID')
     expect(codeOf(() => watchInput(watch({ minEngagement: 101 })))).toBe('WATCH_INVALID')
     expect(codeOf(() => watchInput(watch({ minFavoriteRate: -1 })))).toBe('WATCH_INVALID')
     expect(codeOf(() => watchInput(watch({ copyright: 'remix' })))).toBe('WATCH_INVALID')
@@ -2392,4 +2468,192 @@ describe('watch metrics 0.6.0', () => {
     expect(state.body.board[0].heat.score).toBe(100)
     expect(boardStats([{ engagement: 0.1, velocity: null, fresh: true }], null)).toMatchObject({ matched: 1, fresh: 1, engagement: 0.1, velocity: null, previous: null })
   })
+})
+
+const spaceItem = (overrides = {}) => ({
+  bvid: 'BV1xx411c7mD', aid: 11, mid: 42, title: '赶集第三天，五块钱买了三斤西红柿', author: '赶集老王', play: 120000, comment: 30,
+  favorites: 500, video_review: 10, description: '', pic: '//i0.hdslb.com/bfs/archive/a.jpg',
+  created: (NOW - 3600_000) / 1000, length: '2:10', ...overrides
+})
+
+/** A host model that answers every topic call with `output`. */
+function topicModel(output) {
+  return {
+    ctx: {
+      llm: { prepareCall: async () => ({ config: { provider: 'p', model: 'm' }, stream: async function* () { yield { type: 'text-delta', text: output }; yield { type: 'finish', reason: { kind: 'stop' } } } }) },
+      agentDefaultModel: { currentSelection: () => ({ provider: 'p', model: 'm' }) }
+    }
+  }
+}
+
+describe('uploader watches', () => {
+  it('finds an uploader by name, scans only the time window and keeps the channel analysis', async () => {
+    const fake = fakeBili({
+      users: [{ mid: 42, uname: '赶集老王', upic: 'http://i0.hdslb.com/bfs/face/a.jpg', fans: 12000 }],
+      followers: { 42: 12000 },
+      space: [
+        [
+          spaceItem(),
+          spaceItem({ bvid: 'BV1yy411c7mE', aid: 12, title: '五块钱的赶集早饭', play: 90000, length: '4:40' }),
+          spaceItem({ bvid: 'BV1zz411c7mF', aid: 13, title: '农村大集，最贵的一斤肉', play: 50000, length: '1:30' })
+        ],
+        [spaceItem({ bvid: 'BV1aa411c7mG', aid: 14, title: '上个月的旧视频', play: 8000, created: (NOW - 30 * DAY_MS) / 1000 })]
+      ]
+    })
+    const { call, instance } = await server({ fetchImpl: fake.fetchImpl })
+    const found = await call(`/channel?name=${encodeURIComponent('赶集老王')}`)
+    expect(found.body).toEqual({ mid: 42, name: '赶集老王', face: 'https://i0.hdslb.com/bfs/face/a.jpg', fans: 12000 })
+
+    const created = await call('/watches', { method: 'POST', body: { kind: 'channel', channel: found.body, days: 7, pages: 2, minPlay: 0, maxFans: 0 } })
+    expect(created.status).toBe(200)
+    expect(created.body.watch).toMatchObject({ kind: 'channel', name: '赶集老王', keywords: [], channel: { mid: 42 }, schedule: null })
+    expect((await call(`/budget?watchId=${created.body.watch.id}`)).body).toMatchObject({ requests: 2, subtitles: 0 })
+
+    await call('/watches/run', { method: 'POST', body: { id: created.body.watch.id } })
+    await instance.runner.settled()
+    const state = await call('/state')
+    const scanned = state.body.state.watches[0]
+    expect(scanned.lastRun.matched).toHaveLength(3)
+    expect(scanned.lastRun.warnings).toEqual([])
+    expect(scanned.lastRun.source).toMatchObject({ via: 'api', identity: 'channel' })
+    expect(scanned.lastRun.analysis.buckets).toMatchObject({ split: 240, short: { count: 2 }, long: { count: 1 } })
+    expect(scanned.lastRun.analysis.formula.line).toContain('中位播放')
+    expect(state.body.board.map(video => video.bvid).sort()).toEqual(['BV1xx411c7mD', 'BV1yy411c7mE', 'BV1zz411c7mF'])
+    expect(state.body.board[0].keywords).toEqual(['赶集老王'])
+  })
+
+  it('rejects a channel watch without an uploader and a name that matches nothing', async () => {
+    const fake = fakeBili({ users: [] })
+    const { call, instance } = await server({ fetchImpl: fake.fetchImpl })
+    expect((await call('/watches', { method: 'POST', body: { kind: 'channel' } })).body.error.code).toBe('WATCH_CHANNEL_REQUIRED')
+    const missing = await call(`/channel?name=${encodeURIComponent('查无此人')}`)
+    expect(missing.status).toBe(404)
+    expect(missing.body.error.code).toBe('CHANNEL_NOT_FOUND')
+    expect((await instance.store.read()).watches).toEqual([])
+  })
+})
+
+describe('demand', () => {
+  it('classifies comment demand per watch and keeps the loudest quotes', async () => {
+    const fake = fakeBili({
+      items: [item()], followers: { 22: 1000 },
+      replies: [
+        { content: { message: '这个模型要多少钱？' }, like: 90 },
+        { content: { message: '太假了，一看就是摆拍' }, like: 12 },
+        { content: { message: '求教程' }, like: 30, replies: [{ content: { message: '哪里买的' }, like: 4 }] }
+      ]
+    })
+    const { call, instance } = await server({ fetchImpl: fake.fetchImpl })
+    const created = await call('/watches', { method: 'POST', body: watch({ minPlay: 0, maxFans: 0 }) })
+    await call('/watches/run', { method: 'POST', body: { id: created.body.watch.id } })
+    await instance.runner.settled()
+
+    const { body } = await call(`/demand?watchId=${created.body.watch.id}&limit=6`)
+    const byTag = Object.fromEntries(body.groups.map(group => [group.tag, group]))
+    expect(body.sample).toEqual({ videos: 1, comments: 4 })
+    expect(byTag.question.count).toBe(1)
+    expect(byTag.complaint.count).toBe(1)
+    expect(byTag.request.count).toBe(2)
+    expect(byTag.request.quotes.map(quote => quote.text)).toEqual(['求教程', '哪里买的'])
+    expect(byTag.request.quotes[0].bvid).toBe('BV1xx411c7mD')
+    expect(body.warnings).toEqual([])
+  })
+})
+
+describe('cross', () => {
+  const monidOk = { calls: [], async fetchImpl(url, init) {
+    monidOk.calls.push({ url, init })
+    return new Response(JSON.stringify({ runId: 'run-1', status: 'QUEUED' }), { headers: { 'content-type': 'application/json' } })
+  } }
+
+  it('verifies a key before storing it and can clear it again', async () => {
+    const live = { calls: [], async fetchImpl(url, init) {
+      live.calls.push({ url, init })
+      const rejected = init?.headers?.authorization !== 'Bearer monid_live_test_key_0123456789'
+      return new Response(JSON.stringify(rejected ? { error: { message: 'invalid api key' } } : { runId: 'run-1', status: 'QUEUED' }),
+        { status: rejected ? 401 : 200, headers: { 'content-type': 'application/json' } })
+    } }
+    const { call, credentials } = await server({ fetchImpl: live.fetchImpl })
+    const before = await call('/cross/status')
+    expect(before.body.monid).toBe(false)
+
+    expect((await call('/cross/key', { method: 'POST', body: { key: 'short' } })).body.error.code).toBe('CROSS_KEY_INVALID')
+    expect((await call('/cross/key', { method: 'POST', body: { key: 'bad_key_that_fails_1234' } })).body.error.code).toBe('CROSS_KEY_INVALID')
+    expect(credentials.records.size).toBe(0)
+
+    const saved = await call('/cross/key', { method: 'POST', body: { key: 'monid_live_test_key_0123456789' } })
+    expect(saved.status).toBe(200)
+    expect(saved.body).toMatchObject({ monid: true, saved: true })
+    expect(live.calls.at(-1).init.headers.authorization).toBe('Bearer monid_live_test_key_0123456789')
+    expect(JSON.parse(live.calls.at(-1).init.body)).toMatchObject({ provider: 'sft', endpoint: '/free/youtube/search' })
+    expect(credentials.records.get('dsh-video-workbench/monid')).toEqual({ kind: 'grant', payload: { key: 'monid_live_test_key_0123456789' } })
+
+    expect((await call('/cross/status')).body.monid).toBe(true)
+    const cleared = await call('/cross/key', { method: 'DELETE' })
+    expect(cleared.body.monid).toBe(false)
+    expect((await call('/cross/status')).body.monid).toBe(false)
+  })
+
+  it('needs a query and reports each platform beside the others', async () => {
+    const { call } = await server({ fetchImpl: monidOk.fetchImpl })
+    expect((await call('/cross?q=')).body.error.code).toBe('CROSS_QUERY_REQUIRED')
+    const reply = await call('/cross?q=farmers+market&platforms=tiktok,reddit&limit=4')
+    expect(reply.status).toBe(200)
+    expect(reply.body.groups.map(group => group.platform)).toEqual(['tiktok', 'reddit'])
+    expect(reply.body.groups.every(group => group.error === 'CROSS_KEY_REQUIRED')).toBe(true)
+  })
+})
+
+describe('topics', () => {
+  const output = JSON.stringify({
+    notes: '围绕赶集的真实数据',
+    topics: [{
+      title: '五块钱在集上能吃什么', why: '两条低粉视频首日就冲到每天 90 倍播放/粉丝。', format: '短视频',
+      evidence: [{ bvid: 'BV1xx411c7mD', metric: 'ratio', value: '90×', label: '播放/粉丝' }]
+    }]
+  })
+
+  it('drafts one topic from the board and persists it', async () => {
+    const fake = fakeBili({ items: [item()], followers: { 22: 1000 } })
+    const model = topicModel(output)
+    const { call, instance } = await server({ fetchImpl: fake.fetchImpl }, model.ctx)
+    const created = await call('/watches', { method: 'POST', body: watch({ minPlay: 0, maxFans: 0 }) })
+    await call('/watches/run', { method: 'POST', body: { id: created.body.watch.id } })
+    await instance.runner.settled()
+    expect((await call('/topics')).body.topics).toEqual([])
+
+    const drafted = await call('/topics', { method: 'POST', body: { watchId: created.body.watch.id, focus: '赶集、农村生活' } })
+    expect(drafted.status).toBe(200)
+    expect(drafted.body.set).toMatchObject({
+      watchId: created.body.watch.id, notes: '围绕赶集的真实数据',
+      digest: { videos: 1, used: ['BV1xx411c7mD'], demand: true }
+    })
+    expect(drafted.body.set.items[0]).toMatchObject({ format: '短视频', evidence: [{ metric: 'ratio', value: '90×' }] })
+
+    expect((await call('/topics')).body.topics).toHaveLength(1)
+    const reopened = await createStore(dirname(instance.store.file)).read()
+    expect(reopened.topics).toHaveLength(1)
+  })
+
+  it('refuses to draft without a board or a default model, and reports bad output', async () => {
+    const empty = await server({ fetchImpl: fakeBili().fetchImpl }, topicModel(output).ctx)
+    expect((await empty.call('/topics', { method: 'POST', body: {} })).body.error.code).toBe('TOPICS_EMPTY')
+
+    const fake = fakeBili({ items: [item()], followers: { 22: 1000 } })
+    const bare = await server({ fetchImpl: fake.fetchImpl })
+    const created = await bare.call('/watches', { method: 'POST', body: watch({ minPlay: 0, maxFans: 0 }) })
+    await bare.call('/watches/run', { method: 'POST', body: { id: created.body.watch.id } })
+    await bare.instance.runner.settled()
+    const noModel = await bare.call('/topics', { method: 'POST', body: {} })
+    expect(noModel.status).toBe(409)
+    expect(noModel.body.error.code).toBe('MODEL_REQUIRED')
+
+    const broken = await server({ fetchImpl: fake.fetchImpl }, topicModel('not json').ctx)
+    const watch2 = await broken.call('/watches', { method: 'POST', body: watch({ minPlay: 0, maxFans: 0 }) })
+    await broken.call('/watches/run', { method: 'POST', body: { id: watch2.body.watch.id } })
+    await broken.instance.runner.settled()
+    const invalid = await broken.call('/topics', { method: 'POST', body: {} })
+    expect(invalid.status).toBe(502)
+    expect(invalid.body.error.code).toBe('TOPICS_INVALID')
+  }, 20_000)
 })

@@ -3,12 +3,14 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, parse } from 'node:path'
 import { WorkbenchError } from './errors.js'
 
-export const LIMITS = { watches: 30, keywords: 8, tags: 12, exclude: 12, word: 40, name: 40, videos: 4000, runs: 60, downloads: 300, renders: 200, seen: 3000, history: 48 }
+export const LIMITS = { watches: 30, keywords: 8, tags: 12, exclude: 12, word: 40, name: 40, videos: 4000, runs: 60, downloads: 300, renders: 200, seen: 3000, history: 48, topics: 10, topicCenter: 12 }
 export const DAY_OPTIONS = [1, 3, 7, 14, 30]
 export const COOKIE_BROWSERS = ['none', 'chrome', 'edge', 'safari', 'firefox']
 export const TAG_MODES = ['any', 'all']
 export const COPYRIGHT_MODES = ['any', 'original', 'repost']
 export const SEEN_MODES = ['skip', 'show']
+export const SCHEDULE_MODES = ['daily', 'interval']
+export const WATCH_KINDS = ['keyword', 'channel']
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const FINISHED = new Set(['done', 'failed', 'cancelled', 'interrupted'])
 const RENDER_FINISHED = new Set(['done', 'failed', 'cancelled'])
@@ -16,7 +18,7 @@ const RENDER_FINISHED = new Set(['done', 'failed', 'cancelled'])
 const defaultSettings = () => ({ downloadDir: null, schedule: { enabled: false, time: '09:00' }, browserCookies: 'none', pageFallback: false })
 
 export function emptyState() {
-  return { version: 1, revision: 0, settings: defaultSettings(), watches: [], videos: {}, fans: {}, runs: [], downloads: [], renders: [], lastScheduledDate: null }
+  return { version: 1, revision: 0, settings: defaultSettings(), watches: [], videos: {}, fans: {}, runs: [], downloads: [], renders: [], topics: [], topicCenter: null, lastScheduledDate: null }
 }
 
 export function words(value, maximum) {
@@ -63,12 +65,40 @@ function choice(value, options, fallback) {
   return value
 }
 
+/** A per-watch scan plan; null inherits the profile-level daily default. */
+function watchSchedule(value) {
+  if (value === undefined || value === null) return null
+  if (typeof value !== 'object' || Array.isArray(value) || typeof value.enabled !== 'boolean') {
+    throw new WorkbenchError('Invalid scan schedule.', 400, 'WATCH_INVALID')
+  }
+  const mode = value.mode === undefined ? 'daily' : value.mode
+  if (!SCHEDULE_MODES.includes(mode)) throw new WorkbenchError('Invalid scan plan mode.', 400, 'WATCH_INVALID')
+  const time = value.time === undefined ? '09:00' : value.time
+  if (typeof time !== 'string' || !TIME.test(time)) throw new WorkbenchError('Invalid scan time.', 400, 'WATCH_INVALID')
+  const intervalMinutes = integer(value.intervalMinutes, 30, 1440, 120)
+  if (intervalMinutes % 30 !== 0) throw new WorkbenchError('The scan interval must be a multiple of 30 minutes.', 400, 'WATCH_INVALID')
+  return { enabled: value.enabled, mode, time, intervalMinutes }
+}
+
 /** Validated watch fields; identity and timestamps are owned by the store. */
+/** An uploader reference: `mid` is the only identity that survives a rename; the name is for display. */
+export function channelInput(value) {
+  if (value === undefined || value === null) return null
+  if (typeof value !== 'object' || Array.isArray(value)) throw new WorkbenchError('Invalid uploader.', 400, 'WATCH_INVALID')
+  const mid = integer(value.mid, 1, 1e12)
+  const name = typeof value.name === 'string' ? value.name.replace(/\s+/g, ' ').trim().slice(0, LIMITS.name) : ''
+  const face = typeof value.face === 'string' && /^https:\/\//.test(value.face) ? value.face.slice(0, 500) : null
+  return { mid, name, face }
+}
+
 export function watchInput(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new WorkbenchError('Invalid watch.', 400, 'WATCH_INVALID')
   if (value.name !== undefined && typeof value.name !== 'string') throw new WorkbenchError('Invalid watch name.', 400, 'WATCH_INVALID')
+  const kind = choice(value.kind, WATCH_KINDS, 'keyword')
+  const channel = channelInput(value.channel)
+  if (kind === 'channel' && !channel) throw new WorkbenchError('Choose an uploader.', 400, 'WATCH_CHANNEL_REQUIRED')
   const keywords = words(value.keywords, LIMITS.keywords)
-  if (!keywords.length) throw new WorkbenchError('Add at least one keyword.', 400, 'WATCH_KEYWORDS_REQUIRED')
+  if (!keywords.length && kind === 'keyword') throw new WorkbenchError('Add at least one keyword.', 400, 'WATCH_KEYWORDS_REQUIRED')
   const name = (value.name || '').replace(/\s+/g, ' ').trim()
   if (name.length > LIMITS.name || /[\0-\x1f\x7f]/.test(name)) throw new WorkbenchError('Invalid watch name.', 400, 'WATCH_INVALID')
   if (value.tagMode !== undefined && !TAG_MODES.includes(value.tagMode)) throw new WorkbenchError('Invalid tag mode.', 400, 'WATCH_INVALID')
@@ -81,7 +111,9 @@ export function watchInput(value) {
   const maxFans = integer(value.maxFans, 0, 1e10, 0)
   if (minFans && maxFans && maxFans < minFans) throw new WorkbenchError('The follower range is inverted.', 400, 'WATCH_INVALID')
   return {
-    name: name || keywords.join(' / ').slice(0, LIMITS.name),
+    kind,
+    channel: kind === 'channel' ? channel : null,
+    name: name || (kind === 'channel' ? channel.name : keywords.join(' / ')).slice(0, LIMITS.name) || (kind === 'channel' ? `UP ${channel.mid}` : ''),
     keywords,
     minPlay: integer(value.minPlay, 0, 1e10, 0),
     maxFans,
@@ -99,7 +131,8 @@ export function watchInput(value) {
     minFans,
     excludeOrg: value.excludeOrg === true,
     maxAgeHours: integer(value.maxAgeHours, 0, 720, 0),
-    seenMode: choice(value.seenMode, SEEN_MODES, 'show')
+    seenMode: choice(value.seenMode, SEEN_MODES, 'show'),
+    schedule: watchSchedule(value.schedule)
   }
 }
 
@@ -150,6 +183,22 @@ function sanitize(raw) {
   state.runs = Array.isArray(raw.runs) ? raw.runs : []
   state.downloads = Array.isArray(raw.downloads) ? raw.downloads.filter(item => item && typeof item.id === 'string' && typeof item.bvid === 'string') : []
   state.renders = Array.isArray(raw.renders) ? raw.renders.filter(item => item && typeof item.id === 'string' && typeof item.downloadId === 'string' && Array.isArray(item.effects)) : []
+  state.topics = Array.isArray(raw.topics) ? raw.topics.filter(item => item && typeof item.id === 'string' && Array.isArray(item.items)).slice(0, LIMITS.topics) : []
+  if (raw.topicCenter && typeof raw.topicCenter === 'object' && !Array.isArray(raw.topicCenter)) {
+    const value = raw.topicCenter
+    const topics = Array.isArray(value.topics) ? value.topics.flatMap(topic => {
+      if (!topic || typeof topic !== 'object' || typeof topic.id !== 'string' || typeof topic.title !== 'string') return []
+      return [{
+        ...topic,
+        tags: Array.isArray(topic.tags) ? topic.tags.slice(0, 3) : [],
+        representative: Array.isArray(topic.representative) ? topic.representative.slice(0, 16) : [],
+        angles: Array.isArray(topic.angles) ? topic.angles.slice(0, 4) : [],
+        questions: Array.isArray(topic.questions) ? topic.questions.slice(0, 4) : [],
+        related: Array.isArray(topic.related) ? topic.related.slice(0, 6) : []
+      }]
+    }).slice(0, LIMITS.topicCenter) : []
+    state.topicCenter = { ...value, scanning: false, topics }
+  }
   state.lastScheduledDate = typeof raw.lastScheduledDate === 'string' ? raw.lastScheduledDate : null
   return state
 }
@@ -167,6 +216,10 @@ export function prune(state) {
     state.renders = state.renders.filter(item => !(removable > 0 && RENDER_FINISHED.has(item.status) && removable--))
   }
   for (const watch of state.watches) if (Array.isArray(watch.seen)) watch.seen = watch.seen.slice(-LIMITS.seen)
+  if (state.topics.length > LIMITS.topics) state.topics = state.topics.slice(0, LIMITS.topics)
+  if (state.topicCenter && Array.isArray(state.topicCenter.topics) && state.topicCenter.topics.length > LIMITS.topicCenter) {
+    state.topicCenter.topics = state.topicCenter.topics.slice(0, LIMITS.topicCenter)
+  }
   for (const video of Object.values(state.videos)) {
     if (Array.isArray(video?.history) && video.history.length > LIMITS.history) video.history = video.history.slice(-LIMITS.history)
   }

@@ -3,7 +3,9 @@ import Schema from '@deepseek-ai/schemastery'
 import { PLATFORMS, createAccounts } from './lib/accounts.js'
 import { createBilibili } from './lib/bilibili.js'
 import { createDownloads, defaultDownloadDir } from './lib/downloads.js'
+import { createDemand } from './lib/demand.js'
 import { WorkbenchError } from './lib/errors.js'
+import { FREE_QUOTA, MAX_ITEMS, PLATFORMS as CROSS_PLATFORMS, createCross, MONID_RECORD, monidRecord } from './lib/cross.js'
 import { createLibrary } from './lib/library.js'
 import { createMedia } from './lib/media.js'
 import { DAY_MS, FANS_TTL_MS, boardStats, heatScores, videoMetrics } from './lib/radar.js'
@@ -13,6 +15,8 @@ import { createSchedule } from './lib/schedule.js'
 import { createStore, LIMITS, settingsPatch, watchInput } from './lib/store.js'
 import { createWhisperLocator } from './lib/asr.js'
 import { createSummaries } from './lib/summaries.js'
+import { createTopics } from './lib/topics.js'
+import { createTopicCenter } from './lib/topic-center.js'
 import { createToolLocator } from './lib/tools.js'
 
 export const name = 'dsh-video-workbench'
@@ -68,12 +72,14 @@ export function bvids(value, maximum = 50) {
 
 function publicWatches(state) {
   return state.watches.map(watch => ({
+    kind: watch.kind || 'keyword', channel: watch.channel || null,
     id: watch.id, name: watch.name, keywords: watch.keywords, minPlay: watch.minPlay, maxFans: watch.maxFans, days: watch.days,
     tags: watch.tags, tagMode: watch.tagMode || 'any', exclude: watch.exclude, pages: watch.pages, createdAt: watch.createdAt,
     minEngagement: watch.minEngagement ?? 0, minFavoriteRate: watch.minFavoriteRate ?? 0, minPlayFan: watch.minPlayFan ?? 0,
     minDuration: watch.minDuration ?? 0, maxDuration: watch.maxDuration ?? 0, copyright: watch.copyright || 'any',
     minFans: watch.minFans ?? 0, excludeOrg: watch.excludeOrg === true, maxAgeHours: watch.maxAgeHours ?? 0,
     seenMode: watch.seenMode || 'show',
+    schedule: watch.schedule || null,
     lastRun: watch.lastRun ? { ...watch.lastRun, matched: watch.lastRun.matched?.slice(0, 80) || [] } : null,
     lastAttempt: watch.lastAttempt || null
   }))
@@ -186,9 +192,22 @@ export function apply(ctx, config, network = {}) {
     store, root: config.root, tools: network.tools || tools,
     spawnImpl: network.spawn, logger: ctx.logger
   })
+  const demand = createDemand({ store, bili, clock })
+  const cross = createCross({
+    ctx, tools: network.tools || tools, fetchImpl: network.fetchImpl, spawnImpl: network.spawn,
+    clock, logger: ctx.logger, settings: async () => (await store.read()).settings
+  })
+  const topics = createTopics({
+    ctx, store, clock, demand, cross,
+    view: async watchId => board(await store.read(), watchId, summaries, clock())
+  })
+  const topicCenter = createTopicCenter({ ctx, store, cross, clock, logger: ctx.logger, complete: network.complete })
   const schedule = createSchedule({
     store, clock: network.clock, logger: ctx.logger,
-    trigger: watchIds => runner.enqueue(watchIds, 'schedule')
+    trigger: watchIds => runner.enqueue(watchIds, 'schedule'),
+    extra: async now => {
+      if (await topicCenter.due(now)) void topicCenter.refresh({}).catch(error => ctx.logger?.warn?.('video-workbench: topic-center schedule failed: %s', error?.message || error))
+    }
   })
 
   ctx.effect?.(() => {
@@ -308,6 +327,104 @@ export function apply(ctx, config, network = {}) {
   })
 
   route('/runs', ['GET'], async () => ({ runs: (await store.read()).runs.slice(-40).reverse() }))
+
+  /** Resolve an uploader name to a mid before saving an uploader watch. */
+  route('/channel', ['GET'], async (request, params) => {
+    const name = String(params.get('name') || '').slice(0, 40)
+    return bili.resolveUser(name)
+  })
+
+  /** Rough, honest estimate shown before a scan: request count and the slow steps only. */
+  route('/budget', ['GET'], async (request, params) => {
+    const state = await store.read()
+    const watch = params.get('watchId') ? state.watches.find(item => item.id === params.get('watchId')) : null
+    const channel = watch?.kind === 'channel'
+    const requests = watch ? (channel ? watch.pages : Math.max(1, watch.keywords.length) * watch.pages) : 0
+    /** Only search traffic is predictable up front; follower and stats calls depend on what the scan finds. */
+    return { requests, subtitles: 0, comments: 0, minutes: Math.max(1, Math.ceil(requests * 0.8 / 60)) }
+  })
+
+  route('/topics', ['GET', 'POST'], async request => {
+    if (request.method === 'GET') return { topics: await topics.list() }
+    const body = await readJson(request).catch(() => ({}))
+    const limit = Number(body?.limit)
+    const set = await topics.generate({
+      watchId: typeof body?.watchId === 'string' ? body.watchId : null,
+      limit: Number.isInteger(limit) && limit > 0 ? Math.min(40, limit) : 24,
+      focus: typeof body?.focus === 'string' ? body.focus : ''
+    })
+    return { set }
+  })
+
+  route('/topic-center', ['GET'], async () => ({
+    ...(await topicCenter.get()), platforms: CROSS_PLATFORMS, quota: FREE_QUOTA, estimate: { callsPerScan: 7 }
+  }))
+
+  route('/topic-center/refresh', ['POST'], async request => {
+    const body = await readJson(request).catch(() => ({}))
+    const platforms = Array.isArray(body?.platforms) ? body.platforms.filter(platform => CROSS_PLATFORMS.includes(platform)) : undefined
+    const targets = Array.isArray(body?.targets) ? body.targets.filter(target => typeof target === 'string').slice(0, 3) : undefined
+    const intervalMinutes = body?.intervalMinutes === undefined ? undefined : Math.min(1440, Math.max(60, Math.round(Number(body.intervalMinutes) / 30) * 30))
+    const snapshot = await topicCenter.refresh({
+      query: typeof body?.query === 'string' ? body.query : undefined,
+      platforms, targets, force: body?.force === true, intervalMinutes,
+      enabled: body?.enabled === undefined ? undefined : body.enabled === true
+    }, request.signal)
+    return { snapshot }
+  })
+
+  route('/topic-center/settings', ['POST'], async request => {
+    const body = await readJson(request).catch(() => ({}))
+    return { snapshot: await topicCenter.settings({
+      intervalMinutes: body?.intervalMinutes, enabled: body?.enabled,
+      sources: Array.isArray(body?.sources) ? body.sources.filter(platform => CROSS_PLATFORMS.includes(platform)) : undefined
+    }) }
+  })
+
+  route('/topic-center/detail', ['GET'], async (request, params) => {
+    const topic = await topicCenter.detail(params.get('id') || '')
+    if (!topic) throw new WorkbenchError('未找到这个选题。', 404, 'TOPIC_NOT_FOUND')
+    return { topic }
+  })
+
+  /** Comment demand for the current scope: rule-based buckets with the loudest quotes kept as evidence. */
+  route('/demand', ['GET'], async (request, params) => {
+    const limit = Number(params.get('limit'))
+    return demand.groups({
+      watchId: params.get('watchId') || null,
+      limit: Number.isInteger(limit) && limit > 0 ? Math.min(12, limit) : 6
+    })
+  })
+
+  /** Monid free tier powers YouTube, TikTok and Reddit; the key never leaves the host. */
+  route('/cross/status', ['GET'], async () => ({ ...(await cross.status()), platforms: CROSS_PLATFORMS }))
+
+  route('/cross/key', ['POST', 'DELETE'], async request => {
+    if (request.method === 'DELETE') {
+      await ctx.credentials.modifyRecord(MONID_RECORD, () => monidRecord(''))
+      return { ...(await cross.status(true)), platforms: CROSS_PLATFORMS }
+    }
+    const body = await readJson(request).catch(() => ({}))
+    const key = typeof body?.key === 'string' ? body.key.trim() : ''
+    if (!/^[A-Za-z0-9_-]{16,200}$/.test(key)) throw new WorkbenchError('That does not look like a Monid key.', 400, 'CROSS_KEY_INVALID')
+    /** Rejected keys are never written, so the settings badge cannot lie about being configured. */
+    await cross.verify(key)
+    await ctx.credentials.modifyRecord(MONID_RECORD, () => monidRecord(key))
+    /** The status cache would otherwise still report the old key for 30s. */
+    return { ...(await cross.status(true)), platforms: CROSS_PLATFORMS, saved: true }
+  })
+
+  route('/cross', ['GET'], async (request, params) => {
+    const platforms = String(params.get('platforms') || '').split(',').map(item => item.trim()).filter(item => CROSS_PLATFORMS.includes(item))
+    const limit = Number(params.get('limit'))
+    const subreddits = String(params.get('subreddits') || '').split(/[,，\s]+/).map(item => item.trim()).filter(Boolean).slice(0, 3)
+    return cross.search({
+      query: params.get('q') || '',
+      platforms: platforms.length ? platforms : CROSS_PLATFORMS,
+      subreddits,
+      limit: Number.isInteger(limit) && limit > 0 ? Math.min(MAX_ITEMS, limit) : MAX_ITEMS
+    })
+  })
 
   route('/settings', ['POST'], async request => {
     const patch = settingsPatch(await readJson(request))

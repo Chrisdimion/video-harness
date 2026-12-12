@@ -18,7 +18,7 @@ window.__ModuleLoader__.load({
         title: '视频工作台',
         description: '按关键词盯 B 站近期视频，按增速与播放/粉丝比挑选题，读字幕摘要，下载到素材库并剪辑。',
         'sidebar.opening': '正在打开视频工作台…',
-        nav: '工作台导航', 'tab.board': '看板', 'tab.library': '素材', 'tab.studio': '剪辑', inProgress: '进行中',
+        nav: '工作台导航', 'tab.board': '看板', 'tab.topics': '选题', 'tab.library': '素材', 'tab.studio': '剪辑', inProgress: '进行中',
         run: '扫描', running: '扫描中', stop: '停止', all: '全部监控', refresh: '刷新',
         addWatch: '新建监控', editWatch: '编辑监控', settings: '设置',
         keywords: '关键词', minPlay: '最低播放', maxFans: '粉丝上限', days: '时间范围', tags: '必须包含标签',
@@ -72,7 +72,11 @@ window.__ModuleLoader__.load({
         'recut.summary': '输出：{effects}', 'recut.none': '未选效果',
         renderClear: '清除已完成', renderQueuedToast: '已加入剪辑队列', downloadQueuedToast: '已加入下载 {count} 个',
         renderQueued: '排队', renderRunning: '处理中', renderDone: '完成', renderFailed: '失败', renderCancelled: '已取消',
-        dir: '下载位置', chooseDir: '选择文件夹', schedule: '每天自动扫描', time: '时间', browser: '浏览器 Cookie',
+        dir: '下载位置', chooseDir: '选择文件夹', time: '时间', browser: '浏览器 Cookie',
+        scanSchedule: '自动扫描（本监控）', scanScheduleHint: '每个监控单独设定；可选每天定时或按间隔扫描，关闭则只手动扫描。',
+        scheduleDaily: '每天定时', scheduleInterval: '按间隔', scanInterval: '扫描间隔', scanMode: '扫描方式',
+        everyMinutes: '每 {n} 分钟', everyHours: '每 {n} 小时',
+        scheduleInline: '扫描时间在监控里设',
         browserNone: '不使用', tools: '依赖', toolsOk: 'yt-dlp 与 ffmpeg 已就绪', toolsMissing: '缺少 {name}',
         lastRun: '上次扫描 {time}', never: '还没扫描过', freshBadge: '新增 {count}',
         partial: '部分结果：平台限流', partialStats: '部分指标未补全', partialRank: '排行榜未取到', failed: '失败：{code}', cancelled: '已取消',
@@ -112,8 +116,107 @@ window.__ModuleLoader__.load({
         sourceMissing: '文件不在了',
         'error.NETWORK': '连不上工作台服务，请确认插件已启用。',
         'error.WATCH_KEYWORDS_REQUIRED': '至少填一个关键词。',
+        'error.WATCH_CHANNEL_REQUIRED': '先查找并选中一个 UP 主。',
         'error.WATCH_INVALID': '检查一下数字和名称。',
         'error.BILIBILI_RATE_LIMITED': 'B 站限流了，过一会儿再试。',
+        topicsEmpty: '还没有选题',
+        topicsEmptyText: '先在看板里挑几条视频，再按需求挑一个方向生成选题。',
+        topicsSub: '样本 {videos} 条视频 · 需求评论 {comments} 条 · 生成于 {time}',
+        topicsNoTime: '样本 {videos} 条视频 · 需求评论 {comments} 条 · 还没生成',
+        focusPlaceholder: '想做的方向，可留空（最多 200 字）',
+        draftTopics: '生成选题',
+        drafting: '生成中…',
+        draftFailed: '这次没有生成出来，可以再试一次。',
+        draftNoModel: '先在 DSH 里设置默认模型，再生成选题。',
+        exportTopics: '导出',
+        exportDone: '已导出选题',
+        demandTitle: '观众需求',
+        demandSample: '{videos} 条视频 · {comments} 条评论',
+        demandEmpty: '这批视频还没有可用的评论需求。',
+        demandQuestion: '提问',
+        demandComplaint: '抱怨',
+        demandRequest: '请求',
+        demandMore: '求更多',
+        demandOther: '其他',
+        watchKind: '监控类型',
+        kindKeyword: '关键词',
+        kindChannel: 'UP 主',
+        channelPlaceholder: '输入 UP 主名字',
+        channelFind: '查找',
+        channelMissing: '没有找到这个 UP 主。',
+        channelFound: '@{name} · {fans} 粉丝',
+        channelChange: '重选',
+        channelPages: '投稿页数',
+        budget: '本次预计 {requests} 次请求 · 约 {minutes} 分钟',
+        topicEvidence: '依据',
+        topicFormat: '形式',
+        tcTitle: '选题中心',
+        tcSnapshotAt: '快照 {time} · 15 分钟内直接复用',
+        tcNoSnapshot: '还没有快照，扫一次就能填满',
+        tcPillLive: '已就绪', tcPillEmpty: '未扫描', tcBgScanning: '后台扫描中…',
+        tcScan: '出选题', tcScanOnce: '扫描一次', tcScanning: '扫描中…', tcRefresh: '刷新',
+        tcLoadFailed: '选题中心没有加载出来，可以再试一次。',
+        'error.TOPIC_QUERY_REQUIRED': '先写一句我的定位或主题，再出选题。',
+        'error.TOPIC_CENTER_FAILED': '这次没有扫成，过一会儿再试。',
+        tcSourcesLabel: '来源状态',
+        tcStatusLinked: '已接', tcStatusFree: '免费',
+        tcStatusKey: '需要 Monid Key', tcStatusError: '出错', tcStatusOff: '未扫描',
+        tcConfigure: '去配置', tcNeedKeyHint: '配好 Key 就能拉数据',
+        tcItems: '{n} 条', tcPlay: '播放', tcTopEmpty: '还没有抓到内容',
+        tcSourceOnHint: '点一下关掉这个来源', tcSourceOffHint: '点一下重新接上这个来源',
+        tcSourceOff: '已关掉 · 刷新时不会扫这一路',
+        tcLaneTimeout: '这一路超时了，再刷一次试试',
+        tcLaneQuota: '免费额度用完了，等一小时再刷',
+        tcLaneFailed: '这一路这次没拉到，不影响其他来源',
+        tcNoRelevant: '无相关内容', tcFetchedUnused: '拉到 {n} 条，都和定位无关，没进榜',
+        tcPositioning: '我的定位',
+        tcPositioningPlaceholder: 'AI 工具实测、Agent、开源',
+        tcNeedQuery: '先写一句定位，比如 农村赶集、乡村生活',
+        tcTargets: '对标账号', tcTargetsPlaceholder: '@X 账号 或 r/版块，逗号分隔',
+        tcFilterAll: '全部', tcFilterUp: '还在涨', tcFilterVideo: '适合视频',
+        tcFilterGoods: '商品可借势', tcFilterUntried: '没做过的',
+        tcFilterEmpty: '这个筛选下没有选题，换一个看看。',
+        tcSelectedLabel: '#{rank} 详情：{title}',
+        tcDetailEmpty: '点左边任意一条，看为什么值得做、怎么落。',
+        tcUntitled: '未命名选题',
+        tcStoppedAt: '数据停在 {day}', tcHeat: '热度',
+        tcRead: '{n} 浏览', tcSaved: '{n} 赞', tcPosters: '{n} 人在发',
+        tcWhyLabel: '为什么值得做：',
+        tcMakeShort: '做成小号帖', tcMakeLong: '写长文', tcCopyBiz: '复制给商务', tcCopyWechat: '复制微信前 10',
+        tcRepresentative: '代表帖（点击去原帖）',
+        tcAngles: '可以从这几个角度写', tcQuestions: '观众可能在追问',
+        tcCovers: '同题爆款封面墙', tcNoRep: '这条还没有代表帖。',
+        tcPlays: '播放 {n}', tcLikeRate: '赞率 {value}%',
+        tcQuota: '免费额度共享 {hour} 次/时 · {day} 次/天 · 每次扫描约 {calls} 次',
+        tcCopied: '已复制', tcCopyFailed: '复制没成功，检查一下剪贴板权限。',
+        tcInterval: '扫描间隔', tcEveryN: '每 {n} 分钟', tcOff: '关闭',
+        tcEvery60: '1 小时', tcEvery120: '2 小时', tcEvery360: '6 小时', tcEvery720: '12 小时', tcEvery1440: '24 小时',
+        tcNextScan: '下次扫描 · 约 {n} 分钟后', tcIntervalOff: '间隔扫描已关闭',
+        tcLegacyTitle: '用看板生成选题',
+        tcLike: '赞', tcComment: '评论', tcOpenLink: '打开原帖',
+        crossTitle: '跨平台对标', crossRefresh: '刷新对标', crossSearch: '搜 X / YouTube / TikTok / Reddit',
+        crossHint: '在 X、YouTube、TikTok、Reddit 上搜同一个方向；出选题时会自动带上这层对比。',
+        crossEmpty: '搜一个方向，看海外同题怎么做。', crossNoHit: '这个平台暂时没有结果。',
+        crossUnlock: '配置 Monid Key 后解锁 X、TikTok 和 Reddit；YouTube 现在就能用本机 yt-dlp 搜。',
+        crossFailed: '这次对标没有查到，可以再试一次。',
+        crossKeyNeeded: 'TikTok 和 Reddit 需要 Monid Key',
+        crossConfig: '去配置', crossBy: '来自 {name}', crossDuration: '{n} 秒',
+        monid: 'Monid 对标',
+        monidHint: '一个 Key 打通 X、YouTube、TikTok、Reddit 的免费搜索，用来做跨平台对标。',
+        monidFree: '免费额度：每小时 50 次、每天 200 次。',
+        monidKey: 'Monid Key',
+        monidKeyPlaceholder: '粘贴 Monid API Key',
+        monidSaved: '已保存', monidNotSet: '未配置', monidChecking: '检查中…',
+        monidSave: '保存 Key', monidClear: '清除', monidCleared: '已清除 Monid Key',
+        monidSignup: '注册免费账号', monidKeys: '获取 API Key',
+        monidOnlyKey: 'Key 只存在本机凭据库，不会写进监控状态或日志。',
+        monidOptional: '也可以先不填，YouTube 会用本机 yt-dlp 搜索。',
+        'error.CROSS_QUERY_REQUIRED': '先填一个要搜的方向。',
+        'error.CROSS_QUOTA': 'Monid 免费额度用完了，过一会儿再试。',
+        'error.CROSS_KEY_INVALID': '这个 Monid Key 没有通过校验，请检查后重填。',
+        'error.CROSS_KEY_REQUIRED': '这个平台需要先配置 Monid Key。',
+        'error.CROSS_TIMEOUT': 'Monid 这次没返回，稍后再试。',
+        'error.CROSS_FAILED': '这次对标没有查到，可以再试一次。',
         'error.BILIBILI_UNREACHABLE': '连不上 B 站。',
         'error.MODEL_REQUIRED': '先在 DSH 里设置默认模型。',
         'error.YTDLP_MISSING': '没找到 yt-dlp，请先安装。',
@@ -147,7 +250,7 @@ window.__ModuleLoader__.load({
         title: 'Video Workbench',
         description: 'Watch Bilibili by keyword, rank by growth and play-to-follower ratio, read subtitle-based summaries, then download and re-cut the videos you pick.',
         'sidebar.opening': 'Opening the video workbench…',
-        nav: 'Workbench navigation', 'tab.board': 'Board', 'tab.library': 'Library', 'tab.studio': 'Studio', inProgress: 'In progress',
+        nav: 'Workbench navigation', 'tab.board': 'Board', 'tab.topics': 'Topics', 'tab.library': 'Library', 'tab.studio': 'Studio', inProgress: 'In progress',
         run: 'Scan', running: 'Scanning', stop: 'Stop', all: 'All watches', refresh: 'Refresh',
         addWatch: 'New watch', editWatch: 'Edit watch', settings: 'Settings',
         keywords: 'Keywords', minPlay: 'Min plays', maxFans: 'Max followers', days: 'Time range', tags: 'Required tags',
@@ -201,7 +304,11 @@ window.__ModuleLoader__.load({
         'recut.summary': 'Output: {effects}', 'recut.none': 'No effects',
         renderClear: 'Clear finished', renderQueuedToast: 'Added to the re-cut queue', downloadQueuedToast: '{count} added to downloads',
         renderQueued: 'Queued', renderRunning: 'Rendering', renderDone: 'Done', renderFailed: 'Failed', renderCancelled: 'Cancelled',
-        dir: 'Download folder', chooseDir: 'Choose folder', schedule: 'Scan daily', time: 'Time', browser: 'Browser cookies',
+        dir: 'Download folder', chooseDir: 'Choose folder', time: 'Time', browser: 'Browser cookies',
+        scanSchedule: 'Scan this watch automatically', scanScheduleHint: 'Each watch has its own plan: a daily time or an interval. Turn it off to scan manually only.',
+        scheduleDaily: 'Daily at a time', scheduleInterval: 'Every interval', scanInterval: 'Scan interval', scanMode: 'Scan plan',
+        everyMinutes: 'Every {n} min', everyHours: 'Every {n} h',
+        scheduleInline: 'Set scan times per watch',
         browserNone: 'None', tools: 'Tools', toolsOk: 'yt-dlp and ffmpeg ready', toolsMissing: 'Missing {name}',
         lastRun: 'Scanned {time}', never: 'Never scanned', freshBadge: '{count} new',
         partial: 'Partial results: rate limited', partialStats: 'Some metrics incomplete', partialRank: 'Ranking unavailable', failed: 'Failed: {code}', cancelled: 'Cancelled',
@@ -241,8 +348,32 @@ window.__ModuleLoader__.load({
         sourceMissing: 'File missing',
         'error.NETWORK': 'Cannot reach the workbench service. Check that the plugin is enabled.',
         'error.WATCH_KEYWORDS_REQUIRED': 'Add at least one keyword.',
+        'error.WATCH_CHANNEL_REQUIRED': 'Find and select an uploader first.',
         'error.WATCH_INVALID': 'Check the numbers and the name.',
         'error.BILIBILI_RATE_LIMITED': 'Bilibili is rate limiting. Try again later.',
+        crossTitle: 'Cross-platform benchmark', crossRefresh: 'Refresh benchmark', crossSearch: 'Search X, YouTube, TikTok and Reddit',
+        crossHint: 'Search the same angle elsewhere; topic drafts pick this comparison up automatically.',
+        crossEmpty: 'Search an angle to see how it lands overseas.', crossNoHit: 'No results from this platform yet.',
+        crossUnlock: 'Add a Monid key to unlock X, TikTok and Reddit. YouTube already works through the local yt-dlp search.',
+        crossFailed: 'The benchmark could not be fetched. Try again.',
+        crossKeyNeeded: 'TikTok and Reddit need a Monid key',
+        crossConfig: 'Configure', crossBy: 'from {name}', crossDuration: '{n}s',
+        monid: 'Monid benchmark',
+        monidHint: 'One key covers free search on X, YouTube, TikTok and Reddit for cross-platform benchmarking.',
+        monidFree: 'Free tier: 50 calls an hour, 200 a day.',
+        monidKey: 'Monid key',
+        monidKeyPlaceholder: 'Paste your Monid API key',
+        monidSaved: 'Saved', monidNotSet: 'Not configured', monidChecking: 'Checking…',
+        monidSave: 'Save key', monidClear: 'Clear', monidCleared: 'Monid key removed',
+        monidSignup: 'Create a free account', monidKeys: 'Get an API key',
+        monidOnlyKey: 'The key stays in the local credential store, never in state or logs.',
+        monidOptional: 'Optional: YouTube falls back to the local yt-dlp search.',
+        'error.CROSS_QUERY_REQUIRED': 'Type something to benchmark.',
+        'error.CROSS_QUOTA': 'The Monid free tier is used up. Try again a little later.',
+        'error.CROSS_KEY_INVALID': 'That Monid key did not verify. Check it and save again.',
+        'error.CROSS_KEY_REQUIRED': 'This platform needs a Monid key first.',
+        'error.CROSS_TIMEOUT': 'Monid did not answer this time. Try again.',
+        'error.CROSS_FAILED': 'The benchmark could not be fetched. Try again.',
         'error.BILIBILI_UNREACHABLE': 'Bilibili is unreachable.',
         'error.MODEL_REQUIRED': 'Choose a default model in DSH first.',
         'error.YTDLP_MISSING': 'yt-dlp was not found. Install it first.',
@@ -270,7 +401,82 @@ window.__ModuleLoader__.load({
         'error.OUTPUT_DIR_UNAVAILABLE': 'The re-cut folder is not writable.',
         'error.INTERRUPTED': 'The last re-cut was interrupted. You can retry.',
         'error.RENDER_NOT_FOUND': 'This render no longer exists.',
-        'error.RENDER_FAILED': 'Re-cut failed. You can retry.'
+        'error.RENDER_FAILED': 'Re-cut failed. You can retry.',
+        topicsEmpty: 'No topics yet',
+        topicsEmptyText: 'Pick a few videos on the board, then draft topics around a direction.',
+        topicsSub: '{videos} sampled videos · {comments} demand comments · drafted {time}',
+        topicsNoTime: '{videos} sampled videos · {comments} demand comments · not drafted yet',
+        focusPlaceholder: 'Optional direction, up to 200 characters',
+        draftTopics: 'Generate from board',
+        drafting: 'Drafting…',
+        draftFailed: 'Nothing came back this time. Try again.',
+        draftNoModel: 'Choose a default model in DSH before drafting topics.',
+        exportTopics: 'Export',
+        exportDone: 'Topics exported',
+        demandTitle: 'Audience demand',
+        demandSample: '{videos} videos · {comments} comments',
+        demandEmpty: 'No comment demand in this sample yet.',
+        demandQuestion: 'Questions',
+        demandComplaint: 'Complaints',
+        demandRequest: 'Requests',
+        demandMore: 'More of this',
+        demandOther: 'Other',
+        watchKind: 'Watch type',
+        kindKeyword: 'Keyword',
+        kindChannel: 'Uploader',
+        channelPlaceholder: 'Uploader name',
+        channelFind: 'Find',
+        channelMissing: 'No uploader with that name.',
+        channelFound: '@{name} · {fans} followers',
+        channelChange: 'Change',
+        channelPages: 'Submission pages',
+        budget: 'About {requests} requests · ~{minutes} min',
+        topicEvidence: 'Evidence',
+        topicFormat: 'Format',
+        tcTitle: 'Topic center',
+        tcSnapshotAt: 'Snapshot {time} · reused within 15 min',
+        tcNoSnapshot: 'No snapshot yet — scan once to fill it.',
+        tcPillLive: 'Ready', tcPillEmpty: 'Not scanned', tcBgScanning: 'Scanning in background…',
+        tcScan: 'Draft topics', tcScanOnce: 'Scan once', tcScanning: 'Scanning…', tcRefresh: 'Refresh',
+        tcLoadFailed: 'The topic center did not load. Try again.',
+        'error.TOPIC_QUERY_REQUIRED': 'Add a positioning line or topic first, then draft.',
+        'error.TOPIC_CENTER_FAILED': 'This scan did not go through. Try again in a moment.',
+        tcSourcesLabel: 'Source status',
+        tcStatusLinked: 'Connected', tcStatusFree: 'Free',
+        tcStatusKey: 'Needs Monid key', tcStatusError: 'Error', tcStatusOff: 'Not scanned',
+        tcConfigure: 'Configure', tcNeedKeyHint: 'Add a key to pull data',
+        tcItems: '{n}', tcPlay: 'plays', tcTopEmpty: 'Nothing captured yet',
+        tcSourceOnHint: 'Click to turn this source off', tcSourceOffHint: 'Click to switch this source back on',
+        tcSourceOff: 'Off · skipped on the next scan',
+        tcLaneTimeout: 'This lane timed out; refresh to retry',
+        tcLaneQuota: 'Free quota is spent; try again in an hour',
+        tcLaneFailed: 'This lane failed; the other sources still work',
+        tcNoRelevant: 'Nothing relevant', tcFetchedUnused: '{n} fetched, none on topic — left out of the board',
+        tcPositioning: 'My positioning',
+        tcPositioningPlaceholder: 'AI tool teardowns, agents, open source',
+        tcNeedQuery: 'Add a positioning line, e.g. rural markets, country life',
+        tcTargets: 'Benchmark accounts', tcTargetsPlaceholder: '@handle or r/subreddit, comma separated',
+        tcFilterAll: 'All', tcFilterUp: 'Still rising', tcFilterVideo: 'Fits video',
+        tcFilterGoods: 'Product angle', tcFilterUntried: 'Untried',
+        tcFilterEmpty: 'No topic matches this filter. Try another one.',
+        tcSelectedLabel: '#{rank} details: {title}',
+        tcDetailEmpty: 'Pick a topic on the left to see why it works and how to ship it.',
+        tcUntitled: 'Untitled topic',
+        tcStoppedAt: 'Data as of {day}', tcHeat: 'Heat',
+        tcRead: '{n} views', tcSaved: '{n} likes', tcPosters: '{n} posting',
+        tcWhyLabel: 'Why it works: ',
+        tcMakeShort: 'Make a short post', tcMakeLong: 'Write long form', tcCopyBiz: 'Copy for business', tcCopyWechat: 'Copy top 10 for WeChat',
+        tcRepresentative: 'Representative posts (open source)',
+        tcAngles: 'Angles you can take', tcQuestions: 'What viewers are likely asking',
+        tcCovers: 'Hit covers on this topic', tcNoRep: 'No representative post yet.',
+        tcPlays: '{n} plays', tcLikeRate: '{value}% likes',
+        tcQuota: 'Shared free quota: {hour}/hour · {day}/day · about {calls} per scan',
+        tcCopied: 'Copied', tcCopyFailed: 'Copy failed — check clipboard permission.',
+        tcInterval: 'Scan interval', tcEveryN: 'Every {n} min', tcOff: 'Off',
+        tcEvery60: '1 hour', tcEvery120: '2 hours', tcEvery360: '6 hours', tcEvery720: '12 hours', tcEvery1440: '24 hours',
+        tcNextScan: 'Next scan · in about {n} min', tcIntervalOff: 'Interval scanning is off',
+        tcLegacyTitle: 'Draft from the board',
+        tcLike: 'likes', tcComment: 'comments', tcOpenLink: 'Open source post',
       }
     }
 
@@ -384,7 +590,9 @@ window.__ModuleLoader__.load({
       check: 'M5 12.5l4.5 4.5L19 7.5',
       chevron: 'M6 9.5l6 6 6-6',
       grid: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
-      trash: 'M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12M10 11v4M14 11v4'
+      trash: 'M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12M10 11v4M14 11v4',
+      copy: 'M9 9h10v10H9zM5 15V5h10',
+      doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h6M10 16h6'
     }
     const Icon = ({ name, size = 16 }) => h('svg', {
       width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
@@ -493,8 +701,8 @@ window.__ModuleLoader__.load({
     }
 
     /** Few-option enums read faster as a segmented control than a dropdown. */
-    function Seg({ label, value, options, onChange }) {
-      return h('div', { className: 'vw-seg', role: 'group', 'aria-label': label },
+    function Seg({ label, value, options, onChange, grid }) {
+      return h('div', { className: `vw-seg${grid ? ' vw-seg-grid' : ''}`, role: 'group', 'aria-label': label },
         options.map(([key, text]) => h('button', {
           key, type: 'button', 'aria-pressed': String(value) === String(key) ? 'true' : 'false',
           onClick: () => onChange(String(key))
@@ -524,25 +732,35 @@ window.__ModuleLoader__.load({
     function WatchForm({ t, watch, onSave, onDelete, onClose, busy }) {
       const [form, setForm] = useState(() => ({
         name: watch?.name || '', keywords: (watch?.keywords || []).join(', '), minPlay: watch?.minPlay ?? 10000,
+        kind: watch?.kind || 'keyword', channel: watch?.channel || null, channelQuery: watch?.channel?.name || '',
+        channelBusy: false, channelError: null,
         maxFans: watch?.maxFans ?? 50000, days: watch?.days ?? 7, tags: (watch?.tags || []).join(', '), tagMode: watch?.tagMode || 'any',
         exclude: (watch?.exclude || []).join(', '), pages: watch?.pages ?? 2,
         minEngagement: watch?.minEngagement ? watch.minEngagement * 100 : 0,
         minFavoriteRate: watch?.minFavoriteRate ? watch.minFavoriteRate * 100 : 0,
         minPlayFan: watch?.minPlayFan ?? 0, minDuration: watch?.minDuration ?? 0, maxDuration: watch?.maxDuration ?? 0,
         copyright: watch?.copyright || 'any', minFans: watch?.minFans ?? 0, excludeOrg: watch?.excludeOrg === true,
-        maxAgeHours: watch?.maxAgeHours ?? 0, seenMode: watch?.seenMode || 'show'
+        maxAgeHours: watch?.maxAgeHours ?? 0, seenMode: watch?.seenMode || 'show',
+        scheduleEnabled: watch?.schedule?.enabled === true,
+        scheduleMode: watch?.schedule?.mode ?? 'daily',
+        scheduleTime: watch?.schedule?.time ?? '09:00',
+        scheduleInterval: watch?.schedule?.intervalMinutes ?? 120
       }))
       const [open, setOpen] = useState({ basic: true, content: false, audience: false })
       const [error, setError] = useState(null)
       const update = (key, value) => setForm(current => ({ ...current, [key]: value }))
       const flip = key => setOpen(current => ({ ...current, [key]: !current[key] }))
+      const updatePlan = (key, value) => setForm(current => ({ ...current, [key]: value, scheduleEnabled: true }))
+      const enablePlan = () => setForm(current => current.scheduleEnabled ? current : { ...current, scheduleEnabled: true })
+      const byKind = form.kind !== 'channel'
       const counts = {
-        basic: [form.minPlay > 0, form.maxFans > 0, form.minFans > 0, form.tags.trim() !== '', form.exclude.trim() !== ''].filter(Boolean).length,
+        basic: [form.minPlay > 0, form.maxFans > 0, form.minFans > 0, byKind && form.tags.trim() !== '', byKind && form.exclude.trim() !== '', form.scheduleEnabled].filter(Boolean).length,
         content: [form.minEngagement > 0, form.minFavoriteRate > 0, form.minPlayFan > 0, form.minDuration > 0, form.maxDuration > 0, form.copyright !== 'any'].filter(Boolean).length,
         audience: [form.excludeOrg, form.maxAgeHours > 0, form.seenMode === 'skip'].filter(Boolean).length
       }
       const split = value => value.split(/[,，、\n]/).map(part => part.trim()).filter(Boolean)
       const number = (value, maximum = 1e10) => Math.max(0, Math.min(maximum, Math.round(Number(value) || 0)))
+      const intervalLabel = minutes => minutes % 60 === 0 ? t('everyHours', { n: minutes / 60 }) : t('everyMinutes', { n: minutes })
       return h(Dialog, { title: watch ? t('editWatch') : t('addWatch'), closeLabel: t('close'), onClose, tall: true, wide: true },
         h('form', { className: 'vw-form vw-form-tall', onSubmit: async event => {
           event.preventDefault()
@@ -552,26 +770,39 @@ window.__ModuleLoader__.load({
           const minFans = number(form.minFans)
           const maxFans = number(form.maxFans)
           if ((maxDuration && maxDuration < minDuration) || (minFans && maxFans && maxFans < minFans)) { setError('WATCH_INVALID'); return }
+          const keywords = split(form.keywords)
+          if (byKind && !keywords.length) { setError('WATCH_KEYWORDS_REQUIRED'); return }
+          if (!byKind && !form.channel) { setError('WATCH_CHANNEL_REQUIRED'); return }
           try {
             await onSave({
-              name: form.name, keywords: split(form.keywords), minPlay: number(form.minPlay),
-              maxFans, days: Number(form.days), tags: split(form.tags), tagMode: form.tagMode,
-              exclude: split(form.exclude), pages: Number(form.pages),
+              name: form.name, kind: form.kind, keywords, channel: form.kind === 'channel' ? form.channel : null,
+              minPlay: number(form.minPlay),
+              maxFans, days: Number(form.days), tags: byKind ? split(form.tags) : [], tagMode: form.tagMode,
+              exclude: byKind ? split(form.exclude) : [], pages: Number(form.pages),
               minEngagement: rateValue(form.minEngagement), minFavoriteRate: rateValue(form.minFavoriteRate),
               minPlayFan: number(form.minPlayFan, 100000), minDuration, maxDuration,
               copyright: form.copyright, minFans, excludeOrg: form.excludeOrg,
-              maxAgeHours: number(form.maxAgeHours, 720), seenMode: form.seenMode
+              maxAgeHours: number(form.maxAgeHours, 720), seenMode: form.seenMode,
+              schedule: {
+                enabled: form.scheduleEnabled, mode: form.scheduleMode,
+                time: form.scheduleTime, intervalMinutes: Number(form.scheduleInterval)
+              }
             })
           } catch (failure) { setError(failure.code) }
         } },
         h('div', { className: 'vw-form-scroll' },
           h(Fold, { title: t('watch.basic'), count: counts.basic, open: open.basic, onToggle: () => flip('basic') },
+            h(Field, { label: t('watchKind'), wide: true },
+              h(Seg, {
+                label: t('watchKind'), value: form.kind, onChange: value => update('kind', value),
+                options: [['keyword', t('kindKeyword')], ['channel', t('kindChannel')]]
+              })),
             h(Field, { label: t('name'), wide: true }, h('input', { value: form.name, maxLength: 40, onChange: event => update('name', event.target.value) })),
-            h(Field, { label: t('keywords'), wide: true }, h('textarea', {
+            byKind ? h(Field, { label: t('keywords'), wide: true }, h('textarea', {
               rows: 2, value: form.keywords, placeholder: t('kwPlaceholder'),
               ref: node => { if (node && !node.dataset.focused) { node.dataset.focused = '1'; node.focus({ preventScroll: true }) } },
               onChange: event => update('keywords', event.target.value)
-            })),
+            })) : null,
             h(Field, { label: t('minPlay') },
               h(Unit, { unit: t('unitTimes') }, h('input', { type: 'number', min: 0, step: 1000, value: form.minPlay, onChange: event => update('minPlay', event.target.value) }))),
             h(Field, { label: t('fansRange') },
@@ -584,19 +815,57 @@ window.__ModuleLoader__.load({
                 label: t('days'), value: form.days, onChange: value => update('days', value),
                 options: DAY_OPTIONS.map(day => [day, t('days7', { n: day })])
               })),
-            h(Field, { label: t('pages') },
+            h(Field, { label: t(form.kind === 'channel' ? 'channelPages' : 'pages') },
               h(Seg, {
-                label: t('pages'), value: form.pages, onChange: value => update('pages', value),
+                label: t(form.kind === 'channel' ? 'channelPages' : 'pages'), value: form.pages, onChange: value => update('pages', value),
                 options: [1, 2, 3, 4, 5].map(page => [page, String(page)])
               })),
-            h(Field, { label: t('tags'), wide: true },
+            h('div', { className: 'vw-span vw-schedule-field' },
+              h(SwitchRow, { t, label: t('scanSchedule'), checked: form.scheduleEnabled, onChange: value => update('scheduleEnabled', value) }),
+              h(Field, { label: t('scanMode') },
+                h(Seg, {
+                  label: t('scanMode'), value: form.scheduleMode, onChange: value => updatePlan('scheduleMode', value),
+                  options: [['daily', t('scheduleDaily')], ['interval', t('scheduleInterval')]]
+                })),
+              form.scheduleMode === 'daily'
+                ? h(Field, { label: t('time') },
+                  h('input', { type: 'time', value: form.scheduleTime, onFocus: enablePlan, onChange: event => updatePlan('scheduleTime', event.target.value) }))
+                : h(Field, { label: t('scanInterval') },
+                  h(Seg, {
+                    label: t('scanInterval'), value: Number(form.scheduleInterval), grid: true, onChange: value => updatePlan('scheduleInterval', value),
+                    options: [30, 60, 120, 180, 360, 720, 1440].map(minutes => [minutes, intervalLabel(minutes)])
+                  })),
+              h('p', { className: 'vw-note' }, t('scanScheduleHint'))),
+            byKind ? h(Field, { label: t('tags'), wide: true },
               h('div', { className: 'vw-inline' },
                 h('input', { value: form.tags, placeholder: t('tagPlaceholder'), onChange: event => update('tags', event.target.value) }),
                 h(Seg, {
                   label: t('tagMode'), value: form.tagMode, onChange: value => update('tagMode', value),
                   options: [['any', t('tagAny')], ['all', t('tagAll')]]
-                }))),
-            h(Field, { label: t('exclude'), wide: true }, h('input', { value: form.exclude, onChange: event => update('exclude', event.target.value) }))),
+                }))) : null,
+            byKind ? h(Field, { label: t('exclude'), wide: true }, h('input', { value: form.exclude, onChange: event => update('exclude', event.target.value) })) : null,
+            form.kind === 'channel' ? h('div', { className: 'vw-span vw-channel-field' },
+              form.channel
+                ? h('div', { className: 'vw-channel-picked' },
+                  h('b', null, t('channelFound', { name: form.channel.name, fans: Number(form.channel.fans || 0).toLocaleString('zh-CN') })),
+                  h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => setForm(current => ({ ...current, channel: null, channelQuery: '' })) }, t('channelChange')))
+                : h('div', { className: 'vw-inline' },
+                  h('input', {
+                    value: form.channelQuery, maxLength: 40, placeholder: t('channelPlaceholder'), 'aria-label': t('channelPlaceholder'),
+                    onChange: event => setForm(current => ({ ...current, channelQuery: event.target.value, channelError: null }))
+                  }),
+                  h('button', { type: 'button', className: 'vw-soft', disabled: form.channelBusy || !form.channelQuery.trim(), onClick: async () => {
+                    const query = form.channelQuery.trim()
+                    if (!query) return
+                    setForm(current => ({ ...current, channelBusy: true, channelError: null }))
+                    try {
+                      const channel = await request(`/channel?name=${encodeURIComponent(query)}`)
+                      setForm(current => ({ ...current, channel, channelBusy: false }))
+                    } catch (failure) {
+                      setForm(current => ({ ...current, channelBusy: false, channelError: failure?.code === 'CHANNEL_NOT_FOUND' ? 'CHANNEL_NOT_FOUND' : failure?.code || 'UNAVAILABLE' }))
+                    }
+                  } }, t('channelFind'))),
+              form.channelError ? h('p', { className: 'vw-note vw-warn', role: 'alert' }, form.channelError === 'CHANNEL_NOT_FOUND' ? t('channelMissing') : failureText(t, form.channelError, t('channelMissing'))) : null) : null),
           h(Fold, { title: t('watch.content'), count: counts.content, open: open.content, onToggle: () => flip('content') },
             h(UnitField, { label: t('minEngagement'), unit: t('unitPercent') }, h('input', { type: 'number', min: 0, max: 100, step: 0.5, value: form.minEngagement, onChange: event => update('minEngagement', event.target.value) })),
             h(UnitField, { label: t('minFavoriteRate'), unit: t('unitPercent') }, h('input', { type: 'number', min: 0, max: 100, step: 0.5, value: form.minFavoriteRate, onChange: event => update('minFavoriteRate', event.target.value) })),
@@ -624,10 +893,88 @@ window.__ModuleLoader__.load({
           h('button', { type: 'submit', className: 'vw-primary', disabled: busy }, t('save')))))
     }
 
+    const CROSS_LABELS = { x: 'X', youtube: 'YouTube', tiktok: 'TikTok', reddit: 'Reddit' }
+    const CROSS_LINKS = { signup: 'https://monid.ai', keys: 'https://app.monid.ai/access/api-keys' }
+
+    /** Shared 万/亿 formatting; `precise` keeps one decimal for reading/save totals. */
+    function crossNumber(value, { space = true, precise = false } = {}) {
+      if (!Number.isFinite(value) || value < 0) return ''
+      const gap = space ? ' ' : ''
+      if (value >= 100_000_000) return `${(value / 100_000_000).toFixed(1)}${gap}亿`
+      if (value >= 10_000) {
+        const digits = precise ? 1 : value >= 1_000_000 ? 0 : 1
+        const scaled = (value / 10_000).toFixed(digits)
+        return `${precise ? scaled.replace(/\.0$/, '') : scaled}${gap}万`
+      }
+      return String(Math.round(value))
+    }
+
+    /** Key entry lives in settings, but the benchmark panel can send people straight here. */
+    function MonidField({ t, id }) {
+      const [state, setState] = useState({ ready: false, monid: false, ytdlp: false })
+      const [key, setKey] = useState('')
+      const [status, setStatus] = useState(null)
+      const [error, setError] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const alive = useRef(true)
+      useEffect(() => {
+        alive.current = true
+        request('/cross/status')
+          .then(reply => { if (alive.current) setState({ ready: true, monid: Boolean(reply?.monid), ytdlp: Boolean(reply?.ytdlp), quota: reply?.quota }) })
+          .catch(() => { if (alive.current) setState(current => ({ ...current, ready: true })) })
+        return () => { alive.current = false }
+      }, [])
+      const save = async () => {
+        const trimmed = key.trim()
+        if (!trimmed) return
+        setBusy(true)
+        setError(null)
+        try {
+          const reply = await request('/cross/key', { method: 'POST', body: { key: trimmed } })
+          if (!alive.current) return
+          setState(current => ({ ...current, ready: true, monid: Boolean(reply?.monid) }))
+          setKey('')
+          setStatus('saved')
+        } catch (failure) { if (alive.current) setError(failure?.code || 'CROSS_KEY_INVALID') } finally { if (alive.current) setBusy(false) }
+      }
+      const clear = async () => {
+        setBusy(true)
+        setError(null)
+        try {
+          const reply = await request('/cross/key', { method: 'DELETE' })
+          if (!alive.current) return
+          setState(current => ({ ...current, monid: Boolean(reply?.monid) }))
+          setStatus('cleared')
+        } catch (failure) { if (alive.current) setError(failure?.code || 'CROSS_FAILED') } finally { if (alive.current) setBusy(false) }
+      }
+      const badge = !state.ready ? t('monidChecking') : state.monid ? t('monidSaved') : t('monidNotSet')
+      return h('section', { className: `vw-monid${state.monid ? ' vw-monid-on' : ''}`, 'aria-labelledby': id },
+        h('header', { className: 'vw-monid-head' },
+          h('h3', { id }, t('monid')),
+          h('span', { className: 'vw-tag', 'data-on': state.monid ? 'true' : 'false' }, badge),
+          h('span', { className: 'vw-grow' }),
+          h('a', { className: 'vw-monid-link', href: CROSS_LINKS.signup, target: '_blank', rel: 'noreferrer noopener' }, t('monidSignup'), h(Icon, { name: 'external', size: 12 })),
+          h('a', { className: 'vw-monid-link', href: CROSS_LINKS.keys, target: '_blank', rel: 'noreferrer noopener' }, t('monidKeys'), h(Icon, { name: 'external', size: 12 }))),
+        h('p', { className: 'vw-note' }, t('monidHint')),
+        h('div', { className: 'vw-monid-row' },
+          h('input', {
+            type: 'password', value: key, autoComplete: 'off', spellCheck: false, maxLength: 200,
+            placeholder: t('monidKeyPlaceholder'), 'aria-label': t('monidKey'),
+            onChange: event => { setKey(event.target.value); setStatus(null) },
+            onKeyDown: event => { if (event.key === 'Enter') { event.preventDefault(); void save() } }
+          }),
+          h('span', { className: 'vw-monid-actions' },
+            h('button', { type: 'button', className: 'vw-primary', disabled: busy || !key.trim(), onClick: save }, t('monidSave')),
+            state.monid ? h('button', { type: 'button', className: 'vw-ghost', disabled: busy, onClick: clear }, t('monidClear')) : null)),
+        h('p', { className: 'vw-note' }, `${t('monidOnlyKey')} ${t('monidOptional')}`),
+        h('p', { className: 'vw-note' }, t('monidFree')),
+        status === 'saved' ? h('p', { className: 'vw-note vw-ok', role: 'status' }, t('monidSaved')) : null,
+        status === 'cleared' ? h('p', { className: 'vw-note vw-ok', role: 'status' }, t('monidCleared')) : null,
+        error ? h('p', { className: 'vw-error', role: 'alert' }, failureText(t, error, t('monidSave'))) : null)
+    }
+
     function Settings({ t, ctx, data, onSave, onClose }) {
       const [dir, setDir] = useState(data.settings.downloadDir || '')
-      const [enabled, setEnabled] = useState(Boolean(data.settings.schedule.enabled))
-      const [time, setTime] = useState(data.settings.schedule.time || '09:00')
       const [browser, setBrowser] = useState(data.settings.browserCookies || 'none')
       const [pageFallback, setPageFallback] = useState(Boolean(data.settings.pageFallback))
       const [error, setError] = useState(null)
@@ -644,10 +991,6 @@ window.__ModuleLoader__.load({
           h(Field, { label: t('dir') }, h('div', { className: 'vw-path' },
             h('input', { value: dir, readOnly: true, onClick: choose }),
             h('button', { type: 'button', className: 'vw-soft', onClick: choose }, h(Icon, { name: 'folder', size: 14 }), t('chooseDir')))),
-          h('label', { className: 'vw-switch-row' }, h('span', null, t('schedule')),
-            h('input', { type: 'checkbox', role: 'switch', checked: enabled, onChange: event => setEnabled(event.target.checked) })),
-          h('div', { className: 'vw-row' },
-            h(Field, { label: t('time') }, h('input', { type: 'time', value: time, disabled: !enabled, onChange: event => setTime(event.target.value) }))),
           h(Field, { label: t('browser') }, h(Select, { value: browser, onChange: event => setBrowser(event.target.value) },
             BROWSERS.map(name => h('option', { key: name, value: name }, name === 'none' ? t('browserNone') : name)))),
           h('label', { className: 'vw-switch-row' }, h('span', null, t('pageFallback')),
@@ -655,6 +998,7 @@ window.__ModuleLoader__.load({
           h('p', { className: 'vw-note' }, tools.ytDlp && tools.ffmpeg
             ? t('toolsOk')
             : t('toolsMissing', { name: [!tools.ytDlp ? 'yt-dlp' : null, !tools.ffmpeg ? 'ffmpeg' : null].filter(Boolean).join(', ') })),
+          h(MonidField, { t, id: 'vw-monid-label' }),
           error ? h('p', { className: 'vw-error', role: 'alert' }, failureText(t, error, t('saveFailed'))) : null,
           h('footer', null,
             h('span', { className: 'vw-grow' }),
@@ -662,7 +1006,7 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'vw-primary', disabled: busy, onClick: async () => {
               setBusy(true)
               setError(null)
-              try { await onSave({ downloadDir: dir || null, schedule: { enabled, time }, browserCookies: browser, pageFallback }) } catch (failure) { setError(failure.code) } finally { setBusy(false) }
+              try { await onSave({ downloadDir: dir || null, browserCookies: browser, pageFallback }) } catch (failure) { setError(failure.code) } finally { setBusy(false) }
             } }, t('save')))))
     }
 
@@ -816,7 +1160,7 @@ window.__ModuleLoader__.load({
         h('button', { className: 'vw-ghost', onClick: () => onPick(group) }, t('creatorVideos')))))
     }
 
-    const TABS = ['board', 'library', 'studio']
+    const TABS = ['board', 'topics', 'library', 'studio']
     const SHEET_DEFAULT = 432
     const SHEET_MIN = 360
     const SHEET_MAX = 960
@@ -984,6 +1328,187 @@ window.__ModuleLoader__.load({
       return { view, load }
     }
 
+    /** Topics are draft-only, so they load lazily with the tab rather than on mount. */
+    function useTopics({ enabled }) {
+      const [state, setState] = useState({ sets: [], ready: false, error: null })
+      const alive = useRef(true)
+      const load = useCallback(async () => {
+        try {
+          const reply = await request('/topics')
+          if (alive.current) setState({ sets: topicList(reply), ready: true, error: null })
+        } catch (error) {
+          if (alive.current) setState(current => ({ ...current, ready: true, error: error.code }))
+        }
+      }, [])
+      useEffect(() => {
+        if (!enabled) return undefined
+        alive.current = true
+        void load()
+        return () => { alive.current = false }
+      }, [enabled, load])
+      const put = useCallback(set => setState(current => ({ ...current, sets: [set, ...current.sets].slice(0, 10), error: null })), [])
+      return { ...state, load, put, latest: state.sets[0] || null }
+    }
+
+    const TC_INTERVALS = [60, 120, 360, 720, 1440]
+    const TC_INTERVAL_OPTIONS = [...TC_INTERVALS, 0]
+
+    /** The service may answer `{ snapshot }` or the snapshot itself; anything else is "no snapshot". */
+    function topicSnapshot(reply) {
+      const value = reply && typeof reply === 'object' && reply.snapshot !== undefined ? reply.snapshot : reply
+      if (!value || typeof value !== 'object' || !Array.isArray(value.topics)) return null
+      if (!value.at && !value.topics.length) return null
+      return {
+        at: value.at || null,
+        source: value.source && typeof value.source === 'object' ? value.source : {},
+        platformStats: Array.isArray(value.platformStats) ? value.platformStats : [],
+        topics: value.topics,
+        platforms: Array.isArray(value.platforms) ? value.platforms : ['youtube', 'tiktok', 'reddit', 'x'],
+        sources: Array.isArray(value.sources) ? value.sources : null,
+        quota: value.quota && typeof value.quota === 'object' ? value.quota : null,
+        estimate: value.estimate && typeof value.estimate === 'object' ? value.estimate : null,
+        scanning: value.scanning === true,
+        intervalMinutes: Number.isFinite(value.intervalMinutes) ? value.intervalMinutes : null,
+        enabled: typeof value.enabled === 'boolean' ? value.enabled : null,
+        auto: value.auto && typeof value.auto === 'object' ? value.auto : null,
+        version: typeof value.version === 'string' || Number.isFinite(value.version) ? value.version : null
+      }
+    }
+
+    function topicInterval(snapshot) {
+      if (!snapshot) return null
+      const raw = snapshot.intervalMinutes ?? snapshot.auto?.intervalMinutes ?? snapshot.auto?.minutes ?? snapshot.settings?.intervalMinutes
+      if (raw === null || raw === undefined || raw === '') return null
+      const minutes = Number(raw)
+      if (!Number.isFinite(minutes) || minutes < 0) return null
+      return minutes
+    }
+
+    /** Select state: a disabled schedule reads as 0 (关闭) even when a minute value is stored. */
+    function topicIntervalState(snapshot) {
+      if (!snapshot) return null
+      if (snapshot.enabled === false) return 0
+      return topicInterval(snapshot)
+    }
+
+    /** TTL lives in the service: a plain GET reuses the 15-minute snapshot, only `force` rescans. */
+    function useTopicCenter({ enabled }) {
+      const [state, setState] = useState({ ready: false, loading: false, scanning: false, patching: false, error: null, snapshot: null, interval: 120 })
+      const alive = useRef(true)
+
+      const load = useCallback(async () => {
+        setState(current => ({ ...current, loading: true, error: null }))
+        try {
+          const reply = await request('/topic-center')
+          if (!alive.current) return
+          const snapshot = topicSnapshot(reply)
+          setState(current => ({
+            ...current, ready: true, loading: false, error: null,
+            snapshot: snapshot ?? current.snapshot, interval: topicIntervalState(snapshot) ?? current.interval
+          }))
+        } catch (error) {
+          if (!alive.current) return
+          setState(current => ({ ...current, ready: true, loading: false, error: error?.code || 'UNAVAILABLE' }))
+        }
+      }, [])
+
+      const refresh = useCallback(async ({ query, targets } = {}) => {
+        setState(current => ({ ...current, scanning: true, error: null }))
+        try {
+          const body = { force: true }
+          if (query) body.query = query
+          if (Array.isArray(targets) && targets.length) body.targets = targets
+          const reply = await request('/topic-center/refresh', { method: 'POST', body })
+          if (!alive.current) return
+          const snapshot = topicSnapshot(reply)
+          setState(current => ({
+            ...current, ready: true, scanning: false, error: snapshot ? null : current.error,
+            snapshot: snapshot ?? current.snapshot, interval: topicIntervalState(snapshot) ?? current.interval
+          }))
+        } catch (error) {
+          if (!alive.current) return
+          setState(current => ({ ...current, ready: true, scanning: false, error: error?.code || 'UNAVAILABLE' }))
+        }
+      }, [])
+
+      const patchInterval = useCallback(async minutes => {
+        const value = Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : 0
+        setState(current => ({ ...current, patching: true, interval: value, error: null }))
+        try {
+          const reply = await request('/topic-center/settings', { method: 'POST', body: { intervalMinutes: value, enabled: value > 0 } })
+          if (!alive.current) return
+          const snapshot = topicSnapshot(reply)
+          setState(current => ({
+            ...current, patching: false,
+            snapshot: snapshot ?? current.snapshot, interval: topicIntervalState(snapshot) ?? value
+          }))
+        } catch (error) {
+          if (!alive.current) return
+          setState(current => ({ ...current, patching: false, error: error?.code || 'UNAVAILABLE' }))
+        }
+      }, [])
+
+      /** Picking sources is a setting, never a scan: the next refresh uses whatever is ticked here. */
+      const patchSources = useCallback(async id => {
+        const current = state.snapshot?.sources
+        const base = Array.isArray(current) && current.length ? current : ['x', 'youtube', 'tiktok', 'reddit']
+        const next = base.includes(id) ? base.filter(item => item !== id) : [...base, id]
+        if (!next.length) return
+        setState(state_ => ({
+          ...state_,
+          patching: true,
+          error: null,
+          snapshot: state_.snapshot ? { ...state_.snapshot, sources: next } : state_.snapshot,
+          sources: next
+        }))
+        try {
+          const reply = await request('/topic-center/settings', { method: 'POST', body: { sources: next } })
+          if (!alive.current) return
+          const snapshot = topicSnapshot(reply)
+          setState(state_ => ({
+            ...state_, patching: false, snapshot: snapshot ?? state_.snapshot,
+            sources: (Array.isArray(snapshot?.sources) && snapshot.sources.length ? snapshot.sources : next)
+          }))
+        } catch (error) {
+          if (!alive.current) return
+          setState(state_ => ({ ...state_, patching: false, error: error?.code || 'UNAVAILABLE' }))
+        }
+      }, [state.snapshot?.sources])
+
+      useEffect(() => {
+        if (!enabled) return undefined
+        alive.current = true
+        void load()
+        return () => { alive.current = false }
+      }, [enabled, load])
+
+      /** A background scan keeps `snapshot.scanning` true; poll lightly until it flips or the tab hides. */
+      const background = Boolean(state.snapshot?.scanning)
+      useEffect(() => {
+        if (!enabled || !background) return undefined
+        let live = true
+        const tick = async () => {
+          if (!live || !alive.current || document.hidden) return
+          try {
+            const reply = await request('/topic-center')
+            if (!live || !alive.current) return
+            const snapshot = topicSnapshot(reply)
+            if (!snapshot) return
+            setState(current => ({
+              ...current, ready: true, snapshot,
+              interval: topicIntervalState(snapshot) ?? current.interval
+            }))
+          } catch {}
+        }
+        const timer = setInterval(() => { void tick() }, 8000)
+        const wake = () => { if (!document.hidden) void tick() }
+        document.addEventListener('visibilitychange', wake)
+        return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', wake) }
+      }, [enabled, background])
+
+      return { ...state, load, refresh, patchInterval, patchSources, sources: state.snapshot?.sources || null }
+    }
+
     function useRootWidth(ref) {
       const [width, setWidth] = useState(() => window.innerWidth || 1280)
       useEffect(() => {
@@ -1076,11 +1601,21 @@ window.__ModuleLoader__.load({
         action)
     }
 
-    function WatchRail({ t, watches, watchId, total, accounts, platforms, settings, tools, onPick, onEdit, onAdd, onAccounts }) {
+    function WatchRail({ t, watches, watchId, total, accounts, platforms, tools, onPick, onEdit, onAdd, onAccounts }) {
       const ruleText = watch => [
         t('ruleMinPlay', { value: compact(watch.minPlay || 0) }),
         watch.maxFans ? t('ruleMaxFans', { value: compact(watch.maxFans) }) : null,
-        t('days7', { n: watch.days })
+        t('days7', { n: watch.days }),
+        ...(() => {
+          const plan = watch.schedule
+          if (!plan?.enabled) return []
+          if (plan.mode === 'interval') {
+            return [plan.intervalMinutes % 60 === 0
+              ? t('everyHours', { n: plan.intervalMinutes / 60 })
+              : t('everyMinutes', { n: plan.intervalMinutes })]
+          }
+          return [t('scheduledOn', { time: plan.time })]
+        })()
       ].filter(Boolean)
       const footText = watch => {
         if (watch.lastRun) return h(React.Fragment, null, h('span', null, clock(watch.lastRun.at)), h('b', null, t('freshBadge', { count: watch.lastRun.fresh?.length ?? 0 })))
@@ -1089,7 +1624,6 @@ window.__ModuleLoader__.load({
         }
         return h('span', null, t('never'))
       }
-      const schedule = settings?.schedule?.enabled ? t('scheduledOn', { time: settings.schedule.time }) : t('scheduleOff')
       const missing = [!tools?.ytDlp ? 'yt-dlp' : null, !tools?.ffmpeg ? 'ffmpeg' : null].filter(Boolean)
       return h('aside', { className: 'vw-rail' },
         h('div', { className: 'vw-rail-head' },
@@ -1119,7 +1653,7 @@ window.__ModuleLoader__.load({
             : t('comingSoon')))
         }),
         h('div', { className: 'vw-rail-foot' },
-          h('p', null, schedule),
+          h('p', null, t('scheduleInline')),
           h('p', { className: missing.length ? 'vw-bad' : 'vw-ok-line' }, h('i', { 'aria-hidden': 'true' }), missing.length ? t('toolsMissing', { name: missing.join(', ') }) : t('toolsOk')),
           tools?.asr === false ? h('p', { className: 'vw-asr-line', title: t('asrMissingHint') }, h('i', { 'aria-hidden': 'true' }), t('asrMissing')) : null))
     }
@@ -1401,6 +1935,762 @@ window.__ModuleLoader__.load({
         failed && canRetry(item) ? h('div', { className: 'vw-asset-prog' },
           h('span', { className: 'vw-grow' }),
           h('button', { type: 'button', className: 'vw-ghost vw-asset-retry', onClick: () => onAction(item, 'retry') }, h(Icon, { name: 'refresh', size: 12 }), t('retry'))) : null)
+    }
+
+    const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ESCAPES[char])
+    const DEMAND_KEYS = { question: 'demandQuestion', complaint: 'demandComplaint', request: 'demandRequest', more: 'demandMore', other: 'demandOther' }
+    const demandLabel = (t, group) => group.label || t(DEMAND_KEYS[group.tag] || 'demandOther')
+    const topicList = data => (Array.isArray(data?.topics) ? data.topics : [])
+    const exportDate = now => {
+      const date = new Date(now)
+      return `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`
+    }
+
+    function buildTopicsHtml({ set, demand, watchName, now } = {}) {
+      const demandGroups = demand?.groups || []
+      const items = set?.items || []
+      const stamp = Number.isFinite(now) ? now : set?.at
+      const dateText = Number.isFinite(stamp) ? new Date(stamp).toLocaleString('zh-CN') : ''
+      const subtitle = [
+        watchName ? `监控：${watchName}` : null,
+        `样本 ${Number(set?.digest?.videos ?? demand?.sample?.videos ?? 0)} 条视频`,
+        `需求评论 ${Number(demand?.sample?.comments ?? 0)} 条`
+      ].filter(Boolean).map(escapeHtml).join(' · ')
+      const topics = items.length
+        ? items.map(item => {
+          const evidence = item.evidence?.length
+            ? `<table><thead><tr><th>指标</th><th>数值</th><th>视频</th></tr></thead><tbody>${item.evidence.map(ev =>
+              `<tr><td>${escapeHtml(ev.label)}</td><td>${escapeHtml(ev.value)}</td><td>${escapeHtml(ev.bvid)}</td></tr>`).join('')}</tbody></table>`
+            : ''
+          return `<article><h2>${escapeHtml(item.title)}</h2><p class="format">${escapeHtml(item.format)}</p><p>${escapeHtml(item.why)}</p>${evidence}</article>`
+        }).join('')
+        : '<p class="muted">没有选题。</p>'
+      const groups = demandGroups.filter(group => Number(group.count) > 0).map(group => {
+        const quotes = (group.quotes || []).map(quote =>
+          `<li><p>${escapeHtml(quote.text)}</p><small>♥ ${escapeHtml(Number(quote.like) || 0)} · ${escapeHtml(quote.title)}</small></li>`).join('')
+        return `<section><h3>${escapeHtml(group.label)} <span class="count">${escapeHtml(group.count)}</span></h3><ul>${quotes}</ul></section>`
+      }).join('')
+      const notes = set?.notes ? `<p class="notes">${escapeHtml(set.notes)}</p>` : ''
+      return `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>视频选题</title><style>
+body{margin:0;padding:40px 24px;background:#faf9f7;color:#1d1c1a;font:15px/1.65 -apple-system,"PingFang SC","Songti SC",sans-serif}
+main{max-width:760px;margin:0 auto}
+h1{margin:0 0 8px;font-size:28px;font-weight:400}
+.meta{color:#77736d;font-size:13px;margin:0 0 28px}
+article{padding:20px 0;border-top:1px solid #e4e0da}
+article h2{margin:0;font-size:19px;font-weight:500}
+.format{display:inline-block;margin:4px 0 10px;padding:1px 8px;border:1px solid #c9c4bc;border-radius:9px;color:#66625c;font-size:12px}
+article p{margin:0 0 10px}
+table{border-collapse:collapse;font-size:12.5px;color:#66625c}
+th,td{padding:3px 14px 3px 0;text-align:left;border-bottom:1px solid #eeeae4}
+th{font-weight:500;color:#8b867f}
+section h3{margin:28px 0 8px;font-size:15px}
+.count{margin-left:4px;color:#8b867f;font-weight:400}
+ul{margin:0;padding:0;list-style:none}
+li{padding:8px 0;border-bottom:1px solid #eeeae4}
+li p{margin:0}
+small{color:#8b867f}
+.muted{color:#8b867f}
+.notes{margin:0 0 24px;padding:8px 0 8px 14px;border-left:3px solid #4e6e9e;color:#4a4741}
+</style></head><body><main><h1>视频选题</h1><p class="meta">${escapeHtml(dateText)} · ${subtitle}</p>${notes}${topics}<h2 style="margin-top:36px">观众需求</h2>${groups || '<p class="muted">没有可用的评论需求。</p>'}</main></body></html>`
+    }
+
+    function downloadTopics({ set, demand, watchName }) {
+      const now = Date.now()
+      const html = buildTopicsHtml({ set, demand, watchName, now })
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `video-topics-${exportDate(now)}.html`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    }
+
+    function DemandPanel({ t, groups, sample, loading }) {
+      const shown = (groups || []).filter(group => Number(group.count) > 0 && (group.quotes || []).length)
+      return h('aside', { className: 'vw-demand' },
+        h('h2', { className: 'vw-demand-head' }, t('demandTitle')),
+        sample ? h('p', { className: 'vw-demand-sub' }, t('demandSample', { videos: sample.videos ?? 0, comments: sample.comments ?? 0 })) : null,
+        loading ? h('div', { className: 'vw-demand-loading', 'aria-hidden': 'true' }, h('i', null), h('i', null))
+          : shown.length ? shown.map(group => h('section', { key: group.tag, className: 'vw-demand-group', 'data-tag': group.tag },
+            h('div', { className: 'vw-demand-row' },
+              h('span', { className: 'vw-demand-label' }, demandLabel(t, group)),
+              h('em', { className: 'vw-demand-count' }, String(group.count))),
+            h('ul', { className: 'vw-demand-quotes' }, group.quotes.slice(0, 3).map((quote, index) => h('li', { key: index },
+              h('p', { className: 'vw-demand-text', title: quote.text }, quote.text),
+              h('small', null, `♥ ${Number(quote.like) || 0}`, h('span', { className: 'vw-demand-src', title: quote.title || '' }, quote.title || '')))))))
+          : h('p', { className: 'vw-demand-empty' }, t('demandEmpty')))
+    }
+
+    const CROSS_THUMB = /^https:\/\/[^\s]+$/
+
+    /** Reddit rows carry no image, and remote thumbnails can expire; both fall back to the same frame. */
+    function CrossThumb({ thumbnail }) {
+      const [broken, setBroken] = useState(false)
+      const show = thumbnail && CROSS_THUMB.test(thumbnail) && !broken
+      return h('span', { className: `vw-cross-thumb${show ? '' : ' vw-cross-thumb-empty'}`, 'data-thumb': show ? 'image' : 'empty' },
+        show
+          ? h('img', {
+            src: thumbnail, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer',
+            onError: () => setBroken(true)
+          })
+          : h(Icon, { name: 'play', size: 16 }),
+        h('i', { className: 'vw-cross-thumb-play', 'aria-hidden': 'true' }, h(Icon, { name: 'play', size: 9 })))
+    }
+
+    function CrossPanel({ t, seed, onConfig }) {
+      const [query, setQuery] = useState(seed || '')
+      const [state, setState] = useState({ loading: false, error: null, result: null })
+      const [access, setAccess] = useState({ ready: false, monid: false, ytdlp: false })
+      const alive = useRef(true)
+      useEffect(() => {
+        alive.current = true
+        request('/cross/status')
+          .then(reply => { if (alive.current) setAccess({ ready: true, monid: Boolean(reply?.monid), ytdlp: Boolean(reply?.ytdlp) }) })
+          .catch(() => { if (alive.current) setAccess(current => ({ ...current, ready: true })) })
+        return () => { alive.current = false }
+      }, [])
+      const search = async () => {
+        const clean = query.trim()
+        if (!clean) { setState({ loading: false, error: 'CROSS_QUERY_REQUIRED', result: null }); return }
+        setState(current => ({ ...current, loading: true, error: null }))
+        try {
+          const reply = await request(`/cross?q=${encodeURIComponent(clean.slice(0, 120))}&limit=8`)
+          if (alive.current) setState({ loading: false, error: null, result: reply })
+        } catch (failure) { if (alive.current) setState({ loading: false, error: failure?.code || 'CROSS_FAILED', result: null }) }
+      }
+      const groups = state.result?.groups || []
+      const blocked = groups.filter(group => group.error === 'CROSS_KEY_REQUIRED').map(group => group.platform)
+      const needsKey = state.result && !state.result.monid && blocked.length > 0
+      const rows = platform => {
+        const group = groups.find(entry => entry.platform === platform)
+        if (!group) return []
+        if (group.error === 'CROSS_QUERY_REQUIRED') return []
+        return Array.isArray(group.items) ? group.items.slice(0, 5) : []
+      }
+      const note = group => {
+        if (!group) return ''
+        if (group.error === 'CROSS_KEY_REQUIRED') return ''
+        return t('crossNoHit')
+      }
+      return h('section', { className: 'vw-cross', 'aria-label': t('crossTitle') },
+        h('header', { className: 'vw-cross-head' },
+          h('div', { className: 'vw-cross-title' },
+            h('h2', null, t('crossTitle')),
+            h('p', { className: 'vw-note' }, t('crossHint'))),
+          h('span', { className: 'vw-grow' }),
+          h('div', { className: 'vw-cross-form' },
+            h('label', { className: 'vw-searchbox vw-cross-search' }, h(Icon, { name: 'search', size: 14 }),
+              h('input', {
+                type: 'search', className: 'vw-search', maxLength: 120, value: query,
+                placeholder: t('crossSearch'), 'aria-label': t('crossSearch'),
+                onChange: event => setQuery(event.target.value),
+                onKeyDown: event => { if (event.key === 'Enter') { event.preventDefault(); void search() } }
+              })),
+            h('button', { type: 'button', className: 'vw-soft', disabled: state.loading, onClick: search },
+              h(Icon, { name: state.loading ? 'refresh' : 'radar', size: 14 }),
+              h('span', null, state.loading ? t('drafting') : t('crossRefresh')))),
+          onConfig ? h('button', { type: 'button', className: 'vw-icon vw-square', title: t('monid'), 'aria-label': t('monid'), onClick: onConfig }, h(Icon, { name: 'gear', size: 15 })) : null),
+        needsKey ? h('div', { className: 'vw-cross-lock', role: 'note' },
+          h(Icon, { name: 'link', size: 14 }),
+          h('span', null, t('crossUnlock')),
+          onConfig ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: onConfig }, t('crossConfig')) : null) : null,
+        state.error ? h('p', { className: 'vw-error', role: 'alert' }, failureText(t, state.error, t('crossFailed'))) : null,
+        h('div', { className: 'vw-cross-grid', 'data-state': state.loading ? 'loading' : groups.length ? 'ready' : 'idle' },
+          Object.keys(CROSS_LABELS).map(platform => {
+            const items = rows(platform)
+            const group = groups.find(entry => entry.platform === platform)
+            const list = items.length
+              ? h('ul', { className: 'vw-cross-list' }, items.map(item => h('li', { key: item.id || item.url },
+                h('a', { href: item.url, target: '_blank', rel: 'noreferrer noopener', title: item.title },
+                  h(CrossThumb, { thumbnail: item.thumbnail }),
+                  h('span', { className: 'vw-cross-text' },
+                    h('span', { className: 'vw-cross-item-title' }, item.title),
+                    h('span', { className: 'vw-cross-meta' },
+                      item.play !== null && item.play !== undefined ? h('em', null, `${crossNumber(item.play)} ${platform === 'reddit' ? '赞' : '播放'}`) : null,
+                      item.duration ? h('i', null, t('crossDuration', { n: item.duration })) : null,
+                      item.comments ? h('i', null, `💬 ${crossNumber(item.comments)}`) : null),
+                    item.author ? h('small', null, t('crossBy', { name: item.author })) : null)))))
+              : h('p', { className: 'vw-cross-empty' }, groups.length ? note(group) : t('crossEmpty'))
+            return h('section', { key: platform, className: 'vw-cross-col', 'data-platform': platform },
+              h('header', { className: 'vw-cross-col-head' },
+                h('b', null, CROSS_LABELS[platform]),
+                h('span', { className: 'vw-grow' }),
+                items.length ? h('small', null, String(items.length)) : null),
+              state.loading
+                ? h('div', { className: 'vw-cross-skel', 'aria-hidden': 'true' }, h('i', null), h('i', null), h('i', null))
+                : list)
+          })))
+    }
+
+    const TC_STRIP = [
+      { id: 'x', label: 'X' },
+      { id: 'youtube', label: 'YouTube' },
+      { id: 'tiktok', label: 'TikTok' },
+      { id: 'reddit', label: 'Reddit' }
+    ]
+    const TC_FILTERS = ['all', 'up', 'video', 'goods', 'untried']
+    const TC_DOTS = [['x', 'X'], ['youtube', 'Y'], ['tiktok', 'T'], ['reddit', 'R']]
+    const TC_MARK = { x: 'X', youtube: 'Y', tiktok: 'T', reddit: 'R' }
+    const TC_NAMES = { x: 'X', youtube: 'YouTube', tiktok: 'TikTok', reddit: 'Reddit' }
+    const tcPlatformName = (t, id) => {
+      const name = TC_NAMES[String(id || '').toLowerCase()]
+      if (!name) return String(id || '')
+      return name.startsWith('tc') ? t(name) : name
+    }
+    const tcNumber = value => crossNumber(value, { space: false, precise: true })
+    const tcCount = value => tcNumber(value) || '—'
+
+    function tcMs(value) {
+      if (typeof value === 'number' && Number.isFinite(value)) return value < 1e12 ? value * 1000 : value
+      if (!value) return null
+      const parsed = Date.parse(String(value))
+      return Number.isFinite(parsed) ? parsed : null
+    }
+
+    function tcDate(value) {
+      const ms = tcMs(value)
+      if (ms === null) return null
+      const date = new Date(ms)
+      if (Number.isNaN(date.getTime())) return null
+      return {
+        day: `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+        time: `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+      }
+    }
+
+    function tcHandle(item) {
+      if (item?.handle) return String(item.handle)
+      try {
+        const url = new URL(String(item?.url || ''))
+        const parts = url.pathname.split('/').filter(Boolean)
+        if (/(^|\.)(x|twitter)\.com$/.test(url.hostname)) return parts[0] ? `@${parts[0]}` : ''
+        if (url.hostname.endsWith('tiktok.com')) return parts[0] ? (parts[0].startsWith('@') ? parts[0] : `@${parts[0]}`) : ''
+        if (url.hostname.endsWith('reddit.com')) return parts.slice(0, 2).join('/')
+        if (url.hostname.endsWith('youtube.com') || url.hostname === 'youtu.be') return parts[0] || ''
+        return url.hostname.replace(/^www\./, '')
+      } catch { return '' }
+    }
+
+    function tcTotals(topic) {
+      const metrics = topic?.metrics && typeof topic.metrics === 'object' ? topic.metrics : {}
+      const reps = Array.isArray(topic?.representative) ? topic.representative : []
+      const sum = key => {
+        let total = 0
+        let seen = false
+        for (const item of reps) {
+          /** `Number(null)` is 0, which would turn "not reported" into a real zero. */
+          const raw = item?.[key]
+          if (raw === null || raw === undefined || raw === '') continue
+          const value = Number(raw)
+          if (Number.isFinite(value)) { total += value; seen = true }
+        }
+        return seen ? total : null
+      }
+      const pick = (...values) => values.find(value => Number.isFinite(value)) ?? null
+      return {
+        reads: pick(metrics.reads, topic?.reads, metrics.play, topic?.play, sum('play')),
+        likes: pick(metrics.likes, metrics.saves, metrics.favorites, topic?.likes, topic?.saves, sum('likes')),
+        posters: pick(metrics.posters, metrics.authors, topic?.posters, reps.length || null)
+      }
+    }
+
+    /** The busiest platform decides the placeholder mark; representative[0] covers topics without counts. */
+    function tcTopPlatform(topic) {
+      const coverage = topic?.coverage && typeof topic.coverage === 'object' ? topic.coverage : {}
+      let best = null
+      let bestCount = 0
+      for (const [id] of TC_DOTS) {
+        const count = Number(coverage[id])
+        if (Number.isFinite(count) && count > bestCount) { best = id; bestCount = count }
+      }
+      if (best) return best
+      const rep = Array.isArray(topic?.representative) ? topic.representative.find(item => item?.platform) : null
+      return rep ? String(rep.platform).toLowerCase() : null
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true }
+        const area = document.createElement('textarea')
+        area.value = text
+        area.setAttribute('readonly', '')
+        area.style.position = 'fixed'
+        area.style.opacity = '0'
+        document.body.appendChild(area)
+        area.select()
+        const done = document.execCommand?.('copy')
+        area.remove()
+        return Boolean(done)
+      } catch { return false }
+    }
+
+    function TopicSourceCard({ t, platform, stat, on, scanning, onSettings, onToggle }) {
+      const label = platform.label
+      const status = stat?.status === 'ok' || stat?.status === 'key' || stat?.status === 'error' ? stat.status : 'off'
+      const tone = status === 'ok' ? 'ok' : status === 'key' ? 'key' : status === 'error' ? 'error' : 'idle'
+      const chip = status === 'ok' ? (platform.id === 'x' ? t('tcStatusLinked') : t('tcStatusFree'))
+        : status === 'key' ? t('tcStatusKey')
+          : status === 'error' ? t('tcStatusError') : t('tcStatusOff')
+      /** An errored lane says why: a slow lane and a missing key are different problems. */
+      const reason = stat?.error === 'CROSS_TIMEOUT' ? t('tcLaneTimeout')
+        : stat?.error === 'CROSS_QUOTA' ? t('tcLaneQuota')
+          : stat?.error === 'CROSS_KEY_REQUIRED' ? t('tcNeedKeyHint')
+            : stat?.error ? t('tcLaneFailed') : ''
+      const total = stat?.count
+      const reddit = platform.id === 'reddit'
+      const volume = reddit
+        ? stat?.likes ?? stat?.plays ?? stat?.views
+        : stat?.plays ?? stat?.likes ?? stat?.views
+      const unit = stat?.unit === '赞' ? t('tcLike') : stat?.unit === '播放' ? t('tcPlay') : reddit ? t('tcLike') : t('tcPlay')
+      /** A lane that fetched rows but used none says so instead of showing the noise as a number. */
+      const idle = total === 0 && Number(stat?.fetched) > 0
+      const big = Number.isFinite(volume) ? `${tcNumber(volume)} ${unit}`
+        : idle ? t('tcNoRelevant')
+          : Number.isFinite(total) ? t('tcItems', { n: tcNumber(total) })
+            : '—'
+      const detail = idle ? t('tcFetchedUnused', { n: tcNumber(stat.fetched) })
+        : [
+          Number.isFinite(total) ? t('tcItems', { n: tcNumber(total) }) : null,
+          stat?.topTitle || null
+        ].filter(Boolean).join(' · ') || t('tcTopEmpty')
+      return h('article', {
+        className: 'vw-tc-src', 'data-platform': platform.id, 'data-status': status,
+        'data-on': on === false ? 'false' : 'true', 'data-busy': scanning ? 'true' : undefined
+      },
+        h('header', null,
+          h('b', null, label),
+          h('button', {
+            type: 'button', className: 'vw-tc-chip vw-tc-chip-btn', 'data-tone': tone,
+            'aria-pressed': on === false ? 'false' : 'true',
+            title: on === false ? t('tcSourceOffHint') : t('tcSourceOnHint'),
+            onClick: () => onToggle?.(platform.id)
+          }, chip)),
+        h('strong', null, big),
+        on === false ? h('small', null, t('tcSourceOff'))
+          : status === 'key' ? h('small', null, h('button', { type: 'button', className: 'vw-tc-link', onClick: onSettings }, t('tcConfigure')), ` · ${t('tcNeedKeyHint')}`)
+            : reason ? h('small', null, reason)
+              : h('small', { title: stat?.topTitle || undefined }, detail))
+    }
+
+    function TopicSources({ t, stats, sources, scanning, onSettings, onToggle }) {
+      const byPlatform = new Map((Array.isArray(stats) ? stats : []).map(stat => [stat?.platform, stat]))
+      const picked = Array.isArray(sources) && sources.length ? sources : ['x', 'youtube', 'tiktok', 'reddit']
+      return h('section', { className: 'vw-tc-sources', 'aria-label': t('tcSourcesLabel') },
+        TC_STRIP.map(platform => h(TopicSourceCard, {
+          key: platform.id, t, platform, stat: byPlatform.get(platform.id),
+          on: picked.includes(platform.id),
+          scanning, onSettings, onToggle
+        })))
+    }
+
+    function TopicScope({ t, brief, onBrief, canScan, scanning, onScan }) {
+      const ready = Boolean(brief.positioning.trim())
+      return h('section', { className: 'vw-tc-scope' },
+        h('label', { className: 'vw-tc-field' }, h('span', null, t('tcPositioning')),
+          h('input', {
+            type: 'text', maxLength: 120, value: brief.positioning, placeholder: t('tcPositioningPlaceholder'),
+            onChange: event => onBrief({ ...brief, positioning: event.target.value })
+          }),
+          !ready ? h('small', { className: 'vw-tc-hint' }, t('tcNeedQuery')) : null),
+        h('label', { className: 'vw-tc-field' }, h('span', null, t('tcTargets')),
+          h('input', {
+            type: 'text', maxLength: 200, value: brief.targets, placeholder: t('tcTargetsPlaceholder'),
+            onChange: event => onBrief({ ...brief, targets: event.target.value })
+          })),
+        h('div', { className: 'vw-tc-scope-action' },
+          h('button', {
+            type: 'button', className: 'vw-primary vw-tc-scan', disabled: !canScan || scanning,
+            title: !ready ? t('tcNeedQuery') : undefined, onClick: onScan
+          },
+            h(Icon, { name: scanning ? 'refresh' : 'spark', size: 14 }),
+            h('span', null, scanning ? t('tcScanning') : t('tcScan')))))
+    }
+
+    function TopicFilters({ t, value, onChange, label }) {
+      const key = id => `tcFilter${id[0].toUpperCase()}${id.slice(1)}`
+      return h('div', { className: 'vw-tc-filters' },
+        h('div', { className: 'vw-tc-chips', role: 'group' }, TC_FILTERS.map(id => h('button', {
+          key: id, type: 'button', className: 'vw-tc-chip-btn', 'aria-pressed': value === id ? 'true' : 'false',
+          onClick: () => onChange(id)
+        }, t(key(id))))),
+        h('span', { className: 'vw-tc-current', title: label || undefined }, label || t('tcDetailEmpty')))
+    }
+
+    function TopicRow({ t, topic, rank, max, selected, onSelect }) {
+      const tags = (Array.isArray(topic.tags) ? topic.tags : []).slice(0, 4)
+      const totals = tcTotals(topic)
+      const top = tcTopPlatform(topic)
+      const mark = TC_MARK[top] || '·'
+      const day = tcDate(topic.updatedAt)?.day
+      const heat = Number(topic.heat)
+      const ratio = Number.isFinite(heat) && max > 0 ? Math.max(5, Math.min(100, Math.round(heat / max * 100))) : 0
+      const metrics = [
+        Number.isFinite(totals.reads) ? t('tcRead', { n: tcNumber(totals.reads) }) : null,
+        Number.isFinite(totals.likes) ? t('tcSaved', { n: tcNumber(totals.likes) }) : null,
+        Number.isFinite(totals.posters) ? t('tcPosters', { n: String(totals.posters) }) : null
+      ].filter(Boolean)
+      return h('button', {
+        type: 'button', className: `vw-tc-row${selected ? ' vw-tc-row-on' : ''}`,
+        'aria-pressed': selected ? 'true' : 'false', onClick: onSelect
+      },
+        h('span', { className: 'vw-tc-rank' }, String(rank + 1).padStart(2, '0')),
+        h('span', { className: 'vw-tc-thumb', title: topic.title || undefined },
+          topic.cover ? h(CrossThumb, { thumbnail: topic.cover })
+            : h('span', { className: 'vw-tc-thumb-empty', 'aria-hidden': 'true' }, mark)),
+        h('span', { className: 'vw-tc-row-main' },
+          h('span', { className: 'vw-tc-row-title' }, topic.title || t('tcUntitled')),
+          selected ? h('span', { className: 'vw-tc-heatbar', 'aria-hidden': 'true' }, h('i', { style: { width: `${ratio}%` } })) : null,
+          tags.length ? h('span', { className: 'vw-tc-tags' }, tags.map((tag, index) => h('span', { key: index, className: 'vw-tc-tag' }, String(tag)))) : null,
+          day || topic.angle ? h('span', { className: 'vw-tc-meta' },
+            day ? h('span', null, t('tcStoppedAt', { day })) : null,
+            topic.angle ? h('span', null, String(topic.angle)) : null) : null,
+          metrics.length ? h('span', { className: 'vw-tc-meta' },
+            h('span', null, metrics.join(' / ')),
+            h('span', { className: 'vw-tc-dots', 'aria-hidden': 'true' }, TC_DOTS.map(([id, mark]) => h('i', {
+              key: id, className: 'vw-tc-dot', 'data-on': topic.coverage?.[id] ? 'true' : 'false', title: tcPlatformName(t, id)
+            }, mark)))) : null),
+        h('span', { className: 'vw-tc-heat' },
+          h('b', null, Number.isFinite(heat) ? tcNumber(heat) : '—'),
+          h('small', null, t('tcHeat'))))
+    }
+
+    function TopicDetail({ t, topic, rank, quota, calls, onCopy, onCopyWechat }) {
+      if (!topic) {
+        return h('aside', { className: 'vw-tc-detail vw-tc-detail-empty' }, h('p', { className: 'vw-tc-note' }, t('tcDetailEmpty')))
+      }
+      const reps = (Array.isArray(topic.representative) ? topic.representative : []).slice(0, 4)
+      const angles = (Array.isArray(topic.angles) ? topic.angles : []).map(String).filter(Boolean)
+      const questions = (Array.isArray(topic.questions) ? topic.questions : []).map(String).filter(Boolean)
+      const related = (Array.isArray(topic.related) ? topic.related : []).slice(0, 4)
+      const tags = (Array.isArray(topic.tags) ? topic.tags : []).slice(0, 4)
+      /** `ratio` is likes per play, so it reads as a rate; under 0.1% rounds to nothing useful and is hidden. */
+      const likeRate = value => {
+        const percent = value * 100
+        return percent >= 0.1 ? t('tcLikeRate', { value: percent >= 10 ? Math.round(percent) : percent.toFixed(1) }) : null
+      }
+      return h('aside', { className: 'vw-tc-detail', 'aria-label': topic.title || t('tcUntitled') },
+        h('header', { className: 'vw-tc-detail-head' },
+          h('span', { className: 'vw-tc-detail-kicker' }, `#${rank + 1}`),
+          h('h2', null, topic.title || t('tcUntitled')),
+          tags.length ? h('div', { className: 'vw-tc-tags' }, tags.map((tag, index) => h('span', { key: index, className: 'vw-tc-tag' }, String(tag)))) : null),
+        topic.why ? h('p', { className: 'vw-tc-why' }, h('b', null, t('tcWhyLabel')), topic.why) : null,
+        h('div', { className: 'vw-tc-actions' },
+          h('button', { type: 'button', className: 'vw-tc-act vw-tc-act-primary', onClick: () => onCopy('short') },
+            h(Icon, { name: 'doc', size: 13 }), t('tcMakeShort')),
+          h('button', { type: 'button', className: 'vw-tc-act', onClick: () => onCopy('long') },
+            h(Icon, { name: 'doc', size: 13 }), t('tcMakeLong')),
+          h('button', { type: 'button', className: 'vw-tc-act', onClick: () => onCopy('business') },
+            h(Icon, { name: 'copy', size: 13 }), t('tcCopyBiz')),
+          h('button', { type: 'button', className: 'vw-tc-act', onClick: () => onCopyWechat() },
+            h(Icon, { name: 'copy', size: 13 }), t('tcCopyWechat'))),
+        h('section', { className: 'vw-tc-sec' },
+          h('h3', null, t('tcRepresentative'), reps.length ? h('em', null, String(reps.length)) : null),
+          reps.length ? h('div', { className: 'vw-tc-reps' }, reps.map((item, index) => {
+            const platform = String(item?.platform || '').toLowerCase()
+            const isX = platform === 'x' || platform === 'twitter'
+            const published = tcDate(item?.publishedAt)?.day
+            const metrics = [
+              Number.isFinite(item?.play) ? t('tcPlays', { n: tcNumber(item.play) }) : null,
+              Number.isFinite(item?.likes) ? `${t('tcLike')} ${tcNumber(item.likes)}` : null,
+              Number.isFinite(item?.comments) ? `${t('tcComment')} ${tcNumber(item.comments)}` : null,
+              published
+            ].filter(Boolean)
+            const author = [item?.author, tcHandle(item)].filter(Boolean).join(' · ') || tcPlatformName(t, item?.platform)
+            return h('a', {
+              key: item?.url || index, className: 'vw-tc-rep', href: item?.url || undefined, target: '_blank',
+              rel: 'noreferrer noopener', title: item?.title || t('tcOpenLink'), 'data-nothumb': isX ? 'true' : 'false'
+            },
+              isX ? null : h(CrossThumb, { thumbnail: item?.thumbnail }),
+              h('span', { className: 'vw-tc-rep-body' },
+                h('span', { className: 'vw-tc-rep-title' }, item?.title || t('tcUntitled')),
+                author ? h('span', { className: 'vw-tc-rep-author' }, author) : null,
+                metrics.length ? h('span', { className: 'vw-tc-rep-meta' }, metrics.map((text, at) => h('i', { key: at }, text))) : null))
+          })) : h('p', { className: 'vw-tc-note' }, t('tcNoRep'))),
+        angles.length ? h('section', { className: 'vw-tc-sec' },
+          h('h3', null, t('tcAngles')),
+          h('ol', { className: 'vw-tc-angles' }, angles.map((text, index) => h('li', { key: index }, text)))) : null,
+        questions.length ? h('section', { className: 'vw-tc-sec' },
+          h('h3', null, t('tcQuestions')),
+          h('ul', { className: 'vw-tc-questions' }, questions.map((text, index) => h('li', { key: index }, text)))) : null,
+        related.length ? h('section', { className: 'vw-tc-sec' },
+          h('h3', null, t('tcCovers')),
+          h('div', { className: 'vw-tc-covers' }, related.map((item, index) => h('a', {
+            key: item?.url || index, className: 'vw-tc-cover', href: item?.url || undefined, target: '_blank',
+            rel: 'noreferrer noopener', title: item?.title || t('tcOpenLink')
+          },
+            h(CrossThumb, { thumbnail: item?.thumbnail }),
+            h('span', { className: 'vw-tc-cover-meta' },
+              h('b', null, tcCount(item?.play)),
+              Number.isFinite(item?.ratio) && item.ratio > 0 && likeRate(item.ratio) ? h('i', null, likeRate(item.ratio)) : null))))) : null,
+        h('p', { className: 'vw-tc-quota' }, t('tcQuota', {
+          hour: Number.isFinite(quota?.hour) ? quota.hour : 50,
+          day: Number.isFinite(quota?.day) ? quota.day : 200,
+          calls: Number.isFinite(calls) ? calls : 6
+        })))
+    }
+
+    function TopicsView({ t, data, latestSet, drafting, onDraft, watchId, onOpenVideo, onBoard, notify, onSettings }) {
+      const [focus, setFocus] = useState('')
+      const [error, setError] = useState(null)
+      const [demand, setDemand] = useState({ groups: [], sample: null, warnings: [] })
+      const [demandLoading, setDemandLoading] = useState(true)
+      const [legacyOpen, setLegacyOpen] = useState(true)
+      const [brief, setBrief] = useState({ positioning: '', targets: '' })
+      const [filter, setFilter] = useState('all')
+      const [selectedId, setSelectedId] = useState(null)
+      const [details, setDetails] = useState({})
+      const alive = useRef(true)
+      const briefTouched = useRef(false)
+      const targetsSeeded = useRef(false)
+      const center = useTopicCenter({ enabled: true })
+      const scope = watchId || latestSet?.watchId || ''
+      const loadDemand = useCallback(async () => {
+        setDemandLoading(true)
+        try {
+          const reply = await request(`/demand?watchId=${encodeURIComponent(scope)}&limit=6`)
+          if (alive.current) setDemand({ groups: reply?.groups || [], sample: reply?.sample || null, warnings: reply?.warnings || [] })
+        } catch { if (alive.current) setDemand({ groups: [], sample: null, warnings: [] }) } finally { if (alive.current) setDemandLoading(false) }
+      }, [scope])
+      useEffect(() => {
+        alive.current = true
+        void loadDemand()
+        return () => { alive.current = false }
+      }, [loadDemand])
+      const reloadLegacy = async () => { await data.reload(); await loadDemand() }
+      const draftLegacy = async () => {
+        setError(null)
+        try {
+          await onDraft({ watchId: scope || null, focus: focus.trim().slice(0, 200) })
+          await loadDemand()
+        } catch (failure) { setError(failure?.code || 'TOPICS_FAILED') }
+      }
+      const exportAll = () => {
+        if (!latestSet) return
+        downloadTopics({ set: latestSet, demand, watchName: data.watchName })
+        notify?.(t('exportDone'))
+      }
+      const board = data.board
+      const busy = drafting
+      const items = latestSet?.items || []
+      const snapshot = center.snapshot
+
+      useEffect(() => {
+        if (!center.ready) return
+        const query = String(snapshot?.source?.query || '').trim()
+        const seed = query || String(data.watchName || '').trim()
+        if (briefTouched.current || !seed) return
+        setBrief(current => current.positioning ? current : { ...current, positioning: seed })
+      }, [center.ready, snapshot, data.watchName])
+
+      useEffect(() => {
+        const targets = Array.isArray(snapshot?.source?.targets) ? snapshot.source.targets.filter(Boolean) : []
+        if (briefTouched.current || targetsSeeded.current || !targets.length) return
+        targetsSeeded.current = true
+        setBrief(current => current.targets ? current : { ...current, targets: targets.join('，') })
+      }, [snapshot])
+
+      const editBrief = next => { briefTouched.current = true; setBrief(next) }
+
+      const topics = Array.isArray(snapshot?.topics) ? snapshot.topics : []
+      const filtered = topics.filter(topic => {
+        if (filter === 'up') return topic?.trend === 'up'
+        if (filter === 'video') return topic?.fit === 'good'
+        if (filter === 'goods') return (Array.isArray(topic?.tags) ? topic.tags : []).some(tag => /商品|带货|借势|product|shop/i.test(String(tag)))
+        if (filter === 'untried') return !topic?.tried
+        return true
+      })
+      const maxHeat = topics.reduce((max, topic) => Math.max(max, Number(topic?.heat) || 0), 0)
+      const activeBase = filtered.find(topic => topic?.id === selectedId) || filtered[0] || null
+      const activeIndex = activeBase ? filtered.indexOf(activeBase) : -1
+      const active = activeBase ? { ...activeBase, ...(details[activeBase.id] || {}) } : null
+      const detailId = activeBase?.id || null
+      const detailWhy = Boolean(activeBase?.why)
+      const detailRef = useRef(null)
+
+      useEffect(() => {
+        if (!detailId || detailWhy || details[detailId] || detailRef.current === detailId) return undefined
+        detailRef.current = detailId
+        let live = true
+        request(`/topic-center/detail?id=${encodeURIComponent(detailId)}`)
+          .then(reply => {
+            if (!live || !reply?.topic) return
+            setDetails(current => ({ ...current, [detailId]: reply.topic }))
+          })
+          .catch(() => { if (live) detailRef.current = null })
+        return () => { live = false }
+      }, [detailId, detailWhy, details])
+
+      const scan = () => {
+        const targets = brief.targets.split(/[,，]/).map(value => value.trim()).filter(Boolean).slice(0, 3)
+        void center.refresh({ query: brief.positioning.trim(), targets })
+      }
+      const copy = async text => { notify?.((await copyText(text)) ? t('tcCopied') : t('tcCopyFailed')) }
+      const anglesOf = topic => (Array.isArray(topic?.angles) ? topic.angles : []).map(String).filter(Boolean)
+      const questionsOf = topic => (Array.isArray(topic?.questions) ? topic.questions : []).map(String).filter(Boolean)
+      const linksOf = topic => (Array.isArray(topic?.representative) ? topic.representative : []).map(item => item?.url).filter(Boolean)
+      const copyShort = topic => {
+        const angle = anglesOf(topic)[0]
+        const link = linksOf(topic)[0]
+        return copy([
+          topic?.title || '',
+          topic?.why || '',
+          angle ? `${t('tcAngles')}：${angle}` : '',
+          link
+        ].filter(Boolean).join('\n'))
+      }
+      const copyLong = topic => copy([
+        topic?.title || '',
+        topic?.why || '',
+        anglesOf(topic).length ? `${t('tcAngles')}\n${anglesOf(topic).map((text, index) => `${index + 1}. ${text}`).join('\n')}` : '',
+        questionsOf(topic).length ? `${t('tcQuestions')}\n${questionsOf(topic).map(text => `- ${text}`).join('\n')}` : '',
+        linksOf(topic).length ? linksOf(topic).join('\n') : ''
+      ].filter(Boolean).join('\n\n'))
+      const copyBusiness = topic => copy([
+        topic?.title || '',
+        topic?.why ? `${t('tcWhyLabel')}${topic.why}` : '',
+        anglesOf(topic).length ? `${t('tcAngles')}\n${anglesOf(topic).map((text, index) => `${index + 1}. ${text}`).join('\n')}` : '',
+        linksOf(topic).join('\n')
+      ].filter(Boolean).join('\n\n'))
+      const copyWechat = () => copy(topics.slice(0, 10)
+        .map((topic, index) => `${index + 1}. ${topic?.title || t('tcUntitled')}${topic?.why ? ` — ${topic.why}` : ''}`)
+        .join('\n'))
+      const stamp = tcDate(snapshot?.at)
+      const snapshotTime = stamp ? `${stamp.day} ${stamp.time}` : ''
+      const intervals = [...new Set([...TC_INTERVAL_OPTIONS, Number(center.interval) || 0])].sort((left, right) => left === 0 ? 1 : right === 0 ? -1 : left - right)
+      const intervalLabel = minutes => {
+        if (!minutes) return t('tcOff')
+        const key = `tcEvery${minutes}`
+        const text = t(key)
+        return text === key ? t('tcEveryN', { n: minutes }) : text
+      }
+      const nextIn = (() => {
+        if (!center.interval) return null
+        const at = tcMs(snapshot?.at)
+        if (at === null) return center.interval
+        return Math.max(1, Math.round(center.interval - (Date.now() - at) / 60000))
+      })()
+      const selectedLabel = active ? t('tcSelectedLabel', { rank: activeIndex + 1, title: active.title || t('tcUntitled') }) : ''
+
+      const canScan = Boolean(brief.positioning.trim())
+      const calls = Number.isFinite(snapshot?.estimate?.callsPerScan) ? snapshot.estimate.callsPerScan : 6
+      const detailPane = h('div', { className: 'vw-tc-body' },
+        h('div', { className: 'vw-tc-list' },
+          !topics.length ? h('p', { className: 'vw-tc-note' }, t('tcTopEmpty'))
+            : !filtered.length ? h('p', { className: 'vw-tc-note' }, t('tcFilterEmpty')) : null,
+          filtered.map((topic, index) => h(TopicRow, {
+            key: topic?.id || index, t, topic, rank: index, max: maxHeat,
+            selected: Boolean(activeBase && topic?.id === activeBase.id),
+            onSelect: () => setSelectedId(topic?.id || null)
+          }))),
+        h(TopicDetail, {
+          t, topic: active, rank: Math.max(0, activeIndex), quota: snapshot?.quota, calls,
+          onCopy: kind => {
+            if (!active) return
+            if (kind === 'short') void copyShort(active)
+            else if (kind === 'long') void copyLong(active)
+            else void copyBusiness(active)
+          },
+          onCopyWechat: () => { void copyWechat() }
+        }))
+
+      const centerPane = h('div', { className: 'vw-tc-center', 'data-state': center.ready ? (snapshot ? 'ready' : 'empty') : 'loading' },
+        h(TopicSources, {
+          t, stats: snapshot?.platformStats, sources: snapshot?.sources ?? center.sources,
+          scanning: Boolean(snapshot?.scanning), onSettings, onToggle: center.patchSources
+        }),
+        h(TopicScope, { t, brief, onBrief: editBrief, canScan, scanning: center.scanning, onScan: scan }),
+        !center.ready ? h(React.Fragment, null,
+          h('div', { className: 'vw-tc-skel', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5].map(index => h('i', { key: index }))),
+          h('div', { className: 'vw-tc-list', 'aria-hidden': 'true' }, [0, 1, 2].map(index => h('div', { key: index, className: 'vw-topic-skel' }, h('i', null), h('i', null), h('i', null)))))
+          : !snapshot
+            ? h('div', { className: 'vw-empty vw-tc-empty' },
+              h('span', { className: 'vw-empty-frame', 'aria-hidden': 'true' }, h(Icon, { name: 'radar', size: 22 })),
+              h('h2', null, t('topicsEmpty')),
+              h('p', null, t('topicsEmptyText')),
+              h('div', { className: 'vw-empty-actions' },
+                h('button', { type: 'button', className: 'vw-primary', disabled: !canScan || center.scanning, onClick: scan },
+                  h(Icon, { name: center.scanning ? 'refresh' : 'radar', size: 14 }),
+                  t(center.scanning ? 'tcScanning' : 'tcScanOnce')),
+                h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: onBoard }, h(Icon, { name: 'grid', size: 14 }), t('toBoard'))))
+            : h(React.Fragment, null,
+              h(TopicFilters, { t, value: filter, onChange: setFilter, label: selectedLabel }),
+              detailPane))
+
+      return h('div', { className: 'vw-topics' },
+        h('header', { className: 'vw-topics-head vw-tc-head' },
+          h('div', { className: 'vw-head-main' },
+            h('h1', null, t('tcTitle')),
+            h('p', { className: 'vw-sub vw-tc-sub' },
+              h('span', null, snapshot && snapshotTime ? t('tcSnapshotAt', { time: snapshotTime }) : t('tcNoSnapshot')),
+              h('i', { className: 'vw-tc-pill', 'data-state': snapshot?.scanning ? 'scanning' : undefined },
+                snapshot
+                  ? snapshot.scanning ? t('tcBgScanning') : snapshot.version ? `v${snapshot.version}` : t('tcPillLive')
+                  : t('tcPillEmpty')))),
+          h('div', { className: 'vw-tc-head-actions' },
+            h('label', { className: 'vw-tc-interval' },
+              h('span', null, t('tcInterval')),
+              h('select', {
+                value: String(center.interval), disabled: center.patching, 'aria-label': t('tcInterval'),
+                onChange: event => { void center.patchInterval(Number(event.target.value)) }
+              }, intervals.map(minutes => h('option', { key: minutes, value: String(minutes) }, intervalLabel(minutes))))),
+            h('button', { type: 'button', className: 'vw-ghost vw-outline', disabled: center.loading || center.scanning, onClick: () => { void center.load() } },
+              h(Icon, { name: 'refresh', size: 14 }), t('tcRefresh')),
+            h('p', { className: 'vw-tc-next' }, center.interval ? t('tcNextScan', { n: nextIn }) : t('tcIntervalOff')))),
+        center.error ? h('p', { className: 'vw-error', role: 'alert' }, failureText(t, center.error, t('tcLoadFailed'))) : null,
+        centerPane,
+        h('section', { className: 'vw-tc-legacy' },
+          h('button', {
+            type: 'button', className: 'vw-tc-legacy-head', 'aria-expanded': legacyOpen ? 'true' : 'false',
+            onClick: () => setLegacyOpen(open => !open)
+          },
+            h(Icon, { name: 'chevron', size: 14 }),
+            h('b', null, t('tcLegacyTitle')),
+            items.length ? h('span', { className: 'vw-tc-legacy-count' }, String(items.length)) : null),
+          legacyOpen ? h('div', { className: 'vw-tc-legacy-body' },
+            h('p', { className: 'vw-note vw-tc-legacy-note' }, t(latestSet?.at ? 'topicsSub' : 'topicsNoTime', {
+              videos: latestSet?.digest?.videos ?? demand.sample?.videos ?? 0,
+              comments: demand.sample?.comments ?? 0,
+              time: latestSet?.at ? clock(latestSet.at) : ''
+            })),
+            h('div', { className: 'vw-topics-tools' },
+              h('label', { className: 'vw-searchbox vw-topic-focus' }, h(Icon, { name: 'search', size: 15 }),
+                h('input', { className: 'vw-search', type: 'text', maxLength: 200, placeholder: t('focusPlaceholder'), 'aria-label': t('focusPlaceholder'), value: focus, onChange: event => setFocus(event.target.value) })),
+              h('button', { type: 'button', className: 'vw-primary', disabled: busy, onClick: draftLegacy }, h(Icon, { name: 'spark', size: 13 }), h('span', null, busy ? t('drafting') : t('draftTopics'))),
+              h('button', { type: 'button', className: 'vw-ghost vw-outline', disabled: !latestSet || !items.length, onClick: exportAll }, h(Icon, { name: 'download', size: 13 }), t('exportTopics')),
+              h('button', { type: 'button', className: 'vw-icon vw-square', disabled: busy, title: t('refresh'), 'aria-label': t('refresh'), onClick: reloadLegacy }, h(Icon, { name: 'refresh', size: 15 }))),
+            error ? h('p', { className: 'vw-error', role: 'alert' }, error === 'MODEL_REQUIRED' ? t('draftNoModel') : t('draftFailed')) : null,
+            h(CrossPanel, { t, seed: focus.trim() || data.watchName || '', onConfig: onSettings }),
+            h('div', { className: 'vw-topics-body' },
+              h('div', { className: 'vw-topic-list' },
+                !latestSet && !busy ? h('div', { className: 'vw-empty' },
+                  h('span', { className: 'vw-empty-frame', 'aria-hidden': 'true' }, h(Icon, { name: 'spark', size: 22 })),
+                  h('h2', null, t('topicsEmpty')), h('p', null, t('topicsEmptyText')),
+                  h('button', { type: 'button', className: 'vw-primary', onClick: onBoard }, h(Icon, { name: 'grid', size: 14 }), t('toBoard')))
+                  : busy && !latestSet ? [0, 1, 2, 3].map(index => h('div', { key: index, className: 'vw-topic-skel', 'aria-hidden': 'true' }, h('i', null), h('i', null), h('i', null)))
+                    : latestSet ? [
+                      latestSet.notes ? h('p', { key: 'notes', className: 'vw-topic-note' }, latestSet.notes) : null,
+                      ...items.map((item, index) => h('article', { key: index, className: 'vw-topic' },
+                        h('span', { className: 'vw-topic-no' }, String(index + 1).padStart(2, '0')),
+                        h('div', { className: 'vw-topic-body' },
+                          h('div', { className: 'vw-topic-title' },
+                            h('h3', null, item.title),
+                            h('span', { className: 'vw-topic-format' }, item.format)),
+                          h('p', { className: 'vw-topic-why' }, item.why),
+                          item.evidence?.length ? h('div', { className: 'vw-topic-evidence', role: 'group', 'aria-label': t('topicEvidence') },
+                            item.evidence.map((ev, at) => {
+                              const known = ev.bvid && board.some(video => video.bvid === ev.bvid)
+                              const label = `${ev.label} ${ev.value}`
+                              return known
+                                ? h('button', { key: at, type: 'button', className: 'vw-topic-ev vw-topic-ev-open', title: ev.bvid, onClick: () => onOpenVideo(ev.bvid) }, label)
+                                : h('span', { key: at, className: 'vw-topic-ev', title: ev.bvid || '' }, label)
+                            })) : null)))
+                      ]
+                      : null),
+              h(DemandPanel, { t, groups: demand.groups, sample: demand.sample, loading: demandLoading })))
+          : null))
     }
 
     function LibraryView({ t, lib, error, dir, onOpen, onAction, onClear, onStudio, onBoard }) {
@@ -2304,6 +3594,9 @@ window.__ModuleLoader__.load({
       const lib = library.view.data && Array.isArray(library.view.data.items) ? library.view.data : libraryFromState(data)
       const libError = Boolean(library.view.error && !library.view.data)
       const media = useMemo(() => new Map(lib.items.filter(item => item.mediaUrl).map(item => [`${item.kind}:${item.id}`, item.mediaUrl])), [lib])
+      const topics = useTopics({ enabled: tab === 'topics' })
+      const [drafting, setDrafting] = useState(false)
+      const [budget, setBudget] = useState(null)
 
       const watches = data?.state?.watches || []
       const activeWatch = watches.find(watch => watch.id === watchId) || null
@@ -2336,6 +3629,15 @@ window.__ModuleLoader__.load({
       })
       useEffect(() => { setTagFilter(new Map()); setCreator(null) }, [watchId])
       useEffect(() => { setSheetPlay(false) }, [sheet])
+      useEffect(() => {
+        setBudget(null)
+        if (!activeWatch || busy) return undefined
+        let alive = true
+        request(`/budget?watchId=${encodeURIComponent(activeWatch.id)}`)
+          .then(reply => { if (alive) setBudget(reply) })
+          .catch(() => {})
+        return () => { alive = false }
+      }, [activeWatch, busy])
 
       const accountView = data?.accounts
       const accounts = accountView?.accounts || []
@@ -2379,7 +3681,7 @@ window.__ModuleLoader__.load({
             return
           }
           if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
-          const index = ['1', '2', '3'].indexOf(event.key)
+          const index = TABS.map((_, slot) => String(slot + 1)).indexOf(event.key)
           if (index < 0 || now.modal || now.player || now.sheet) return
           const target = event.target
           if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return
@@ -2415,6 +3717,15 @@ window.__ModuleLoader__.load({
           await request('/watches/run', { method: 'POST', body: all ? { all: true } : { id } })
           await load(true)
         } catch (error) { fail(error) }
+      }
+      const draftTopics = async ({ watchId: scope, focus }) => {
+        setDrafting(true)
+        try {
+          const body = { watchId: scope || null }
+          if (focus) body.focus = focus
+          const reply = await request('/topics', { method: 'POST', body })
+          if (reply?.set) topics.put(reply.set)
+        } finally { setDrafting(false) }
       }
       const stop = async () => {
         const id = runners?.active?.watchId
@@ -2523,10 +3834,11 @@ window.__ModuleLoader__.load({
       const renderItems = lib.items.filter(item => item.kind === 'render')
       const counts = {
         board: (data?.board || []).length,
+        topics: topics.latest?.items?.length || 0,
         library: lib.stats.sources + lib.stats.renders,
         studio: renderItems.filter(isActive).length
       }
-      const pulses = { board: busy, library: downloading, studio: rendering }
+      const pulses = { board: busy, topics: drafting, library: downloading, studio: rendering }
 
       const scanAction = tab !== 'board' ? null
         : busy ? h('button', { className: 'vw-primary', onClick: stop, 'data-dsh-no-drag': '' }, h(Icon, { name: 'pause', size: 13 }), h('span', null, t('stop')))
@@ -2536,7 +3848,7 @@ window.__ModuleLoader__.load({
       const board = h('div', { className: 'vw-board' },
         h(WatchRail, {
           t, watches, watchId, total: (data?.board || []).length, accounts, platforms,
-          settings: data?.state?.settings, tools: data?.tools,
+          tools: data?.tools,
           onPick: setWatchId, onEdit: setEditor, onAdd: () => setEditor({}), onAccounts: () => setAccountsOpen(true)
         }),
         h('main', { className: 'vw-main' },
@@ -2558,6 +3870,9 @@ window.__ModuleLoader__.load({
             h('i', { style: { width: `${scanProgress}%` } })) : null,
           activeWatch?.lastRun?.warnings?.length
             ? h('p', { className: 'vw-note' }, [...new Set(activeWatch.lastRun.warnings.map(code => t(code === 'PAGE_COVERAGE' ? 'pageCoverage' : code === 'SEARCH_VERIFY' ? 'partialVerify' : code === 'STATS_PARTIAL' ? 'partialStats' : code === 'RANK_PARTIAL' ? 'partialRank' : 'partial')))].join(' · '))
+            : null,
+          activeWatch && !busy && budget && Number.isFinite(budget.requests)
+            ? h('p', { className: 'vw-note vw-budget' }, t('budget', { requests: budget.requests, subtitles: budget.subtitles ?? 0, minutes: budget.minutes ?? 0 }))
             : null,
           h('div', { className: 'vw-filters' },
             h('label', { className: 'vw-searchbox' },
@@ -2624,14 +3939,19 @@ window.__ModuleLoader__.load({
         }),
         h('div', { ref: viewRef, className: 'vw-view', 'data-view': tab },
           tab === 'board' ? board
-            : tab === 'library' ? h(LibraryView, {
-              t, lib, error: libError, dir: lib.dir || data?.state?.settings?.downloadDir || null,
-              onOpen: setPlayer, onAction: itemAction, onClear: clearDownloads, onStudio: goStudio, onBoard: () => goTab('board')
+            : tab === 'topics' ? h(TopicsView, {
+              t, drafting, onDraft: draftTopics, watchId, notify, onSettings: () => setSettings(true),
+              data: { board: data?.board || [], reload: topics.load, watchName: activeWatch?.name || null },
+              latestSet: topics.latest, onOpenVideo: setSheet, onBoard: () => goTab('board')
             })
-              : h(StudioView, {
-                t, sources, renders: renderItems, selectedId: studioId, onSelect: setStudioId,
-                onSubmit: startRender, onAction: itemAction, onClear: clearRenders, onBoard: () => goTab('board')
-              })),
+              : tab === 'library' ? h(LibraryView, {
+                t, lib, error: libError, dir: lib.dir || data?.state?.settings?.downloadDir || null,
+                onOpen: setPlayer, onAction: itemAction, onClear: clearDownloads, onStudio: goStudio, onBoard: () => goTab('board')
+              })
+                : h(StudioView, {
+                  t, sources, renders: renderItems, selectedId: studioId, onSelect: setStudioId,
+                  onSubmit: startRender, onAction: itemAction, onClear: clearRenders, onBoard: () => goTab('board')
+                })),
         tab === 'board' && chosen.length ? h('footer', { className: 'vw-selbar', 'data-dsh-no-drag': '' },
           h('b', null, t('selected', { count: chosen.length })),
           h('i', { className: 'vw-sep-v', 'aria-hidden': 'true' }),
@@ -2721,15 +4041,15 @@ window.__ModuleLoader__.load({
 .vw-empty p{max-width:46ch;color:var(--vw-ink-3);font-size:13px;line-height:21px}
 .vw-empty-text{margin:auto;padding:64px 20px;color:var(--vw-ink-3);font-size:13px;text-align:center}
 .vw-toast{position:absolute;z-index:22;left:50%;bottom:84px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:999px;background:var(--vw-primary);color:var(--vw-on-primary);box-shadow:var(--dsw-elevation-prominent);font-size:13px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;animation:vw-rise .35s var(--vw-ease) both}
-.vw-scrim{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--dsw-alias-bg-mask-1);animation:vw-fade .18s both}
-.vw-dialog{width:min(480px,100%);max-height:100%;display:flex;flex-direction:column;overflow:auto;border-radius:22px;background:var(--vw-card);box-shadow:var(--dsw-elevation-prominent);animation:vw-pop .35s var(--vw-ease) both;container-type:inline-size}
+.vw-scrim{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:max(20px,var(--dsh-frame-top-clearance,48px)) 20px 20px;background:var(--dsw-alias-bg-mask-1);animation:vw-fade .18s both}
+.vw-dialog{width:min(480px,100%);max-height:100%;-webkit-app-region:no-drag;display:flex;flex-direction:column;overflow:auto;border-radius:22px;background:var(--vw-card);box-shadow:var(--dsw-elevation-prominent);animation:vw-pop .35s var(--vw-ease) both;container-type:inline-size}
 .vw-dialog.vw-tall{max-height:min(100%,calc(100vh - 40px));overflow:hidden}
 .vw-wide{width:min(560px,100%)}
 .vw-dialog>header{flex:none;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;border-bottom:1px solid var(--vw-line)}
 .vw-dialog h2{flex:1;font-size:18px;line-height:1.4;font-weight:600;letter-spacing:-.01em}
 .vw-form{display:flex;flex-direction:column;gap:12px;padding:16px 18px 18px}
 .vw-form-tall{flex:1;min-height:0;gap:0;overflow:hidden;padding:0 18px 16px}
-.vw-form-scroll{display:flex;flex-direction:column;gap:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px 14px;margin:0 -2px;scrollbar-width:thin}
+.vw-form-scroll{display:flex;flex-direction:column;gap:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:4px 2px 14px;margin:0 -2px;scrollbar-width:thin}
 .vw-form-tall>footer{flex:none;padding-top:14px;margin-top:2px;border-top:1px solid var(--vw-line)}
 .vw-dialog footer .vw-primary{height:34px;border-radius:999px;padding:0 20px}
 .vw-dialog footer .vw-ghost{height:34px;border-radius:999px;padding:0 14px}
@@ -2745,15 +4065,18 @@ window.__ModuleLoader__.load({
 .vw-fold:not(.vw-fold-open) .vw-fold-head svg{transform:rotate(-90deg)}
 .vw-fold-head b{flex:1;font-weight:600;font-size:13.5px;min-width:0}
 .vw-fold-count{min-width:0;height:auto;padding:0 2px;border-radius:0;background:none;color:var(--vw-accent);font-size:11px;line-height:1;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
-.vw-fold-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px 16px;align-items:start}
+.vw-fold-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px 16px;align-items:start;min-width:0;max-width:100%}
 .vw-span{grid-column:1/-1}
+.vw-schedule-field{display:grid;gap:10px;min-width:0;max-width:100%;padding:9px 0 2px;border-top:1px dashed var(--vw-line)}
 .vw-pair{display:flex;align-items:center;gap:8px;min-width:0}
 .vw-pair>.vw-unit{flex:1;min-width:0}
 .vw-dash{flex:none;color:var(--vw-ink-4);font-size:12px}
 .vw-inline{display:flex;align-items:center;gap:10px;min-width:0}
 .vw-inline>input{flex:1;min-width:0}
-.vw-seg{display:inline-flex;align-items:center;gap:2px;flex:none;max-width:100%;height:34px;padding:3px;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 1px var(--vw-line)}
-.vw-seg button{height:28px;min-width:30px;padding:0 8px;border-radius:7px;color:var(--vw-ink-3);font-size:12px;line-height:28px;white-space:nowrap;transition:background .15s,color .15s}
+.vw-seg{display:flex;flex-wrap:wrap;align-items:center;gap:2px;align-self:flex-start;width:fit-content;max-width:100%;min-width:0;padding:3px;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 1px var(--vw-line)}
+.vw-seg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;width:100%;align-self:stretch}
+.vw-seg-grid button{min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
+.vw-seg button{height:28px;min-width:30px;padding:0 10px;border-radius:7px;color:var(--vw-ink-3);font-size:12px;line-height:28px;white-space:nowrap;transition:background .15s,color .15s}
 .vw-seg button:hover{color:var(--vw-ink)}
 .vw-seg button[aria-pressed=true]{background:var(--vw-layer-3);color:var(--vw-ink);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
 @container (max-width:520px){.vw-fold-body{grid-template-columns:minmax(0,1fr)}.vw-span{grid-column:auto}}
@@ -2763,7 +4086,7 @@ window.__ModuleLoader__.load({
 .vw-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
 .vw-row:has(>.vw-narrow){grid-template-columns:minmax(0,1fr) 124px}
 .vw-row>.vw-field{min-width:0}
-.vw-field{display:grid;gap:6px;min-width:0}
+.vw-field{display:grid;gap:6px;min-width:0;max-width:100%}
 .vw-field>span{color:var(--vw-ink-2);font-size:12.5px;line-height:18px;font-weight:500}
 .vw-form input:not([type=checkbox]),.vw-form textarea{width:100%;height:34px;padding:0 11px;border:0;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 1px var(--vw-line);color:var(--vw-ink);font-size:13px;outline:0;transition:box-shadow .18s var(--vw-ease),background .18s}
 .vw-form textarea{height:auto;min-height:64px;padding:8px 11px;line-height:20px;resize:none}
@@ -2891,6 +4214,7 @@ body.vw-resizing .vw-view{transition:none}
 .vw-asr-line i{background:var(--vw-line-strong)}
 
 .vw-main{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 26px 72px 24px;border-left:.5px solid var(--vw-line);overflow:auto;scrollbar-width:thin}
+.vw-main>*{flex-shrink:0}
 .vw-head{display:flex;align-items:flex-end;gap:24px;padding:6px 0 18px}
 .vw-head-main{flex:1;min-width:0}
 .vw-overline{display:flex;align-items:center;gap:7px;font-size:10.5px;line-height:16px;color:var(--vw-ink-4);letter-spacing:.09em;white-space:nowrap;overflow:hidden}
@@ -2911,7 +4235,7 @@ body.vw-resizing .vw-view{transition:none}
 .vw-searchbox:focus-within{box-shadow:inset 0 0 0 1px var(--vw-ink-3)}
 .vw-search{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--vw-ink);font-size:12.5px}
 .vw-search::placeholder{color:var(--vw-ink-4)}
-.vw-seg{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-seg{display:flex;flex-wrap:wrap;gap:2px;align-self:flex-start;width:fit-content;max-width:100%;min-width:0;padding:3px;border-radius:11px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line)}
 .vw-seg button{height:28px;padding:0 11px;border-radius:8px;color:var(--vw-ink-3);font-size:12px;transition:background .16s,color .16s}
 .vw-seg button:hover{color:var(--vw-ink)}
 .vw-seg button[aria-pressed=true]{background:var(--vw-layer-3);color:var(--vw-ink);box-shadow:var(--dsw-elevation-soft)}
@@ -2928,9 +4252,9 @@ body.vw-resizing .vw-view{transition:none}
 .vw-switchy input:checked+i::after,.vw-fx[data-on=true] .vw-switch::after{transform:translateX(12px);background:var(--vw-on-primary)}
 .vw-switchy input:focus-visible+i{outline:2px solid var(--vw-accent);outline-offset:2px}
 .vw-square{width:36px;height:36px;border-radius:11px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line-strong);color:var(--vw-ink-3)}
-.vw-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:15px;min-height:26px}
-.vw-chips-label{margin-right:2px;font-size:10px;line-height:16px;color:var(--vw-ink-4);letter-spacing:.05em}
-.vw-root .vw-chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;box-shadow:inset 0 0 0 .5px var(--vw-line-strong);color:var(--vw-ink-3);font-size:11.5px;line-height:24px;transition:background .15s,color .15s,box-shadow .15s}
+.vw-chips{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex:none;margin-bottom:15px;min-height:26px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.vw-chips-label{flex:none;white-space:nowrap;margin-right:2px;font-size:10px;line-height:16px;color:var(--vw-ink-4);letter-spacing:.05em}
+.vw-root .vw-chip{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;box-shadow:inset 0 0 0 .5px var(--vw-line-strong);color:var(--vw-ink-3);font-size:11.5px;line-height:24px;transition:background .15s,color .15s,box-shadow .15s}
 .vw-root .vw-chip span{font-size:10.5px;opacity:.5;font-variant-numeric:tabular-nums}
 .vw-root .vw-chip:hover{background:var(--vw-hover);color:var(--vw-ink)}
 .vw-root .vw-chip[data-state=include]{background:var(--vw-primary);color:var(--vw-on-primary);box-shadow:none}
@@ -3160,6 +4484,244 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-rail-x b{font-size:10.5px;line-height:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vw-rail-x span{font-size:9px;line-height:13px;color:var(--vw-ink-4);font-variant-numeric:tabular-nums}
 
+.vw-topics{display:grid;gap:14px;min-height:100%;padding:6px 26px 32px;align-content:start}
+.vw-topics-head{display:flex;align-items:flex-end;gap:24px;padding:0 0 4px}
+.vw-topics-head h1{margin-top:5px;font-size:30px;line-height:38px;font-weight:300;letter-spacing:-.02em}
+.vw-topics-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.vw-topics-tools .vw-topic-focus{flex:1 1 260px;max-width:none}
+.vw-topics-tools .vw-topic-focus input{font-size:13px}
+.vw-topics-tools .vw-ghost{height:32px;font-size:12px}
+.vw-topics-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.vw-cross{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-radius:16px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-cross-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.vw-cross-title{display:grid;gap:2px;min-width:0}
+.vw-cross-title h2{font-size:13.5px;line-height:20px;font-weight:500}
+.vw-cross-form{display:flex;align-items:center;gap:8px;flex:1 1 340px;min-width:0}
+.vw-cross-search{flex:1 1 auto;max-width:none;min-width:0;height:34px}
+.vw-cross-search input{font-size:12.5px}
+.vw-cross-lock{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:var(--vw-layer-1);color:var(--vw-ink-3);font-size:11.5px;line-height:17px}
+.vw-cross-lock svg{flex:none;color:var(--vw-ink-4)}
+.vw-cross-lock button{height:26px;padding:0 10px;font-size:11.5px}
+.vw-cross-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.vw-cross-col{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px 12px;border-radius:12px;background:var(--vw-layer-1)}
+.vw-cross-col-head{display:flex;align-items:center;gap:8px;color:var(--vw-ink-2);font-size:11.5px;line-height:17px;letter-spacing:.02em}
+.vw-cross-col-head small{flex:none;color:var(--vw-ink-4);font-size:10.5px;font-variant-numeric:tabular-nums}
+.vw-cross-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.vw-cross-list a{display:grid;grid-template-columns:78px minmax(0,1fr);gap:9px;align-items:start;min-width:0;padding:3px;border-radius:9px;color:inherit;transition:background .16s var(--vw-ease)}
+.vw-cross-list a:hover{background:var(--vw-hover)}
+.vw-cross-text{display:grid;gap:3px;min-width:0}
+.vw-cross-thumb{position:relative;display:flex;align-items:center;justify-content:center;width:78px;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:var(--vw-active);color:color-mix(in srgb,var(--vw-ink-4) 78%,transparent)}
+.vw-cross-thumb img{width:100%;height:100%;object-fit:cover}
+.vw-cross-thumb-empty{background:radial-gradient(120% 120% at 20% 0%,color-mix(in srgb,var(--vw-accent) 18%,transparent),transparent 72%),var(--vw-active)}
+.vw-cross-thumb-play{position:absolute;right:4px;bottom:4px;display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:color-mix(in srgb,var(--vw-media) 58%,transparent);color:var(--vw-on-media);opacity:0;transition:opacity .16s var(--vw-ease)}
+.vw-cross-thumb-empty .vw-cross-thumb-play{display:none}
+.vw-cross-list a:hover .vw-cross-thumb-play{opacity:1}
+.vw-cross-list a:hover .vw-cross-item-title{color:var(--vw-accent)}
+.vw-cross-item-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--vw-ink);font-size:12px;line-height:17px;word-break:break-word;transition:color .16s var(--vw-ease)}
+.vw-cross-meta{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;font-variant-numeric:tabular-nums}
+.vw-cross-meta em{font-style:normal;color:var(--vw-ink-2)}
+.vw-cross-meta i{font-style:normal}
+.vw-cross-list small{overflow:hidden;color:var(--vw-ink-4);font-size:10px;line-height:14px;text-overflow:ellipsis;white-space:nowrap}
+.vw-cross-empty{margin:2px 0 0;color:var(--vw-ink-4);font-size:11px;line-height:17px}
+.vw-cross-skel{display:flex;flex-direction:column;gap:8px}
+.vw-cross-skel i{height:11px;border-radius:4px;background:linear-gradient(90deg,var(--vw-hover) 25%,var(--vw-active) 50%,var(--vw-hover) 75%);background-size:200% 100%;animation:vw-shimmer 1.5s linear infinite}
+.vw-cross-skel i:nth-child(2){width:76%}
+.vw-cross-skel i:nth-child(3){width:52%}
+.vw-monid{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px;border-radius:12px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-monid-on{box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--vw-ok) 45%,transparent)}
+.vw-monid-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vw-monid-head h3{font-size:12.5px;line-height:18px;font-weight:500}
+.vw-monid-link{display:inline-flex;align-items:center;gap:4px;color:var(--vw-accent);font-size:11px;line-height:16px}
+.vw-monid-link:hover{text-decoration:underline}
+.vw-monid-row{display:flex;align-items:center;gap:8px;min-width:0}
+.vw-monid-row input{flex:1 1 auto;min-width:0;font-family:var(--dsw-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:12px;letter-spacing:.01em}
+.vw-monid-actions{display:flex;align-items:center;gap:8px;flex:none}
+.vw-monid-actions button{height:34px;padding:0 12px;font-size:12px}
+.vw-tag{flex:none;padding:1px 7px;border-radius:999px;background:var(--vw-hover);color:var(--vw-ink-3);font-size:10.5px;line-height:16px;letter-spacing:.02em}
+.vw-tag[data-on=true]{background:color-mix(in srgb,var(--vw-ok) 14%,transparent);color:var(--vw-ok)}
+.vw-topic-list{display:flex;flex-direction:column;gap:12px;min-width:0}
+.vw-topic-note{margin:0;padding:8px 0 8px 14px;border-left:2px solid var(--vw-accent);color:var(--vw-ink-2);font-size:12.5px;line-height:20px}
+.vw-topic{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:16px 18px 15px 12px;border-radius:14px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);transition:box-shadow .16s}
+.vw-topic:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-topic-no{padding-top:2px;color:var(--vw-ink-4);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:20px;font-variant-numeric:tabular-nums;letter-spacing:.04em;text-align:right}
+.vw-topic-body{display:flex;flex-direction:column;gap:7px;min-width:0}
+.vw-topic-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.vw-topic-title h3{flex:1 1 auto;min-width:0;font-size:15.5px;line-height:24px;font-weight:500;letter-spacing:-.01em}
+.vw-topic-format{flex:none;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--vw-accent) 10%,transparent);color:var(--vw-accent);font-size:10.5px;line-height:19px;white-space:nowrap}
+.vw-topic-why{color:var(--vw-ink-2);font-size:12.5px;line-height:20px}
+.vw-topic-evidence{display:flex;flex-wrap:wrap;gap:5px;margin-top:1px}
+.vw-topic-ev{display:inline-flex;align-items:center;padding:0 8px;border-radius:7px;background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:10.5px;line-height:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vw-topic-ev-open:hover{background:var(--vw-active);color:var(--vw-ink);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-topic-skel{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:14px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-topic-skel i{height:11px;border-radius:4px;background:linear-gradient(90deg,var(--vw-hover) 25%,var(--vw-active) 50%,var(--vw-hover) 75%);background-size:200% 100%;animation:vw-shimmer 1.5s linear infinite}
+.vw-topic-skel i:nth-child(1){width:46%;height:14px}
+.vw-topic-skel i:nth-child(2){width:92%}
+.vw-topic-skel i:nth-child(3){width:64%}
+.vw-demand{position:sticky;top:8px;display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px 16px 16px;border-radius:14px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-demand-head{font-size:13.5px;line-height:20px;font-weight:500}
+.vw-demand-sub{margin-top:-8px;color:var(--vw-ink-4);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums}
+.vw-demand-group{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:.5px solid var(--vw-line)}
+.vw-demand-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.vw-demand-label{color:var(--vw-ink-2);font-size:11.5px;line-height:17px;letter-spacing:.03em}
+.vw-demand-count{flex:none;color:var(--vw-ink-4);font-style:normal;font-size:10.5px;font-variant-numeric:tabular-nums}
+.vw-demand-quotes{display:flex;flex-direction:column;gap:8px}
+.vw-demand-quotes li{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vw-demand-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--vw-ink);font-size:12px;line-height:18px;word-break:break-word}
+.vw-demand-quotes small{display:flex;gap:6px;min-width:0;color:var(--vw-ink-4);font-size:10px;line-height:15px;font-variant-numeric:tabular-nums}
+.vw-demand-src{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-demand-empty{padding:14px 0 4px;color:var(--vw-ink-4);font-size:11.5px;line-height:18px}
+.vw-demand-loading{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.vw-demand-loading i{height:11px;border-radius:4px;background:linear-gradient(90deg,var(--vw-hover) 25%,var(--vw-active) 50%,var(--vw-hover) 75%);background-size:200% 100%;animation:vw-shimmer 1.5s linear infinite}
+.vw-demand-loading i:nth-child(2){width:68%}
+.vw-tc-center{display:flex;flex-direction:column;gap:12px;min-width:0}
+.vw-tc-head{align-items:flex-start;gap:20px}
+.vw-tc-sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vw-tc-pill{flex:none;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--vw-accent) 10%,transparent);color:var(--vw-accent);font-size:10.5px;line-height:19px;font-style:normal;letter-spacing:.02em}
+.vw-tc-pill[data-state=scanning]{background:color-mix(in srgb,var(--vw-hot) 12%,transparent);color:var(--vw-hot)}
+.vw-tc-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;min-width:0}
+.vw-tc-interval{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 10px;border-radius:var(--vw-r-md);background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:11.5px;white-space:nowrap}
+.vw-tc-interval select{height:24px;max-width:104px;padding:0 4px;border:0;border-radius:6px;background:var(--vw-hover);color:var(--vw-ink);font-size:11.5px;outline:0}
+.vw-tc-interval select:focus-visible{outline:2px solid var(--vw-accent);outline-offset:1px}
+.vw-tc-next{flex:1 1 100%;margin:0;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;text-align:right;font-variant-numeric:tabular-nums}
+.vw-tc-scan{height:32px;padding:0 16px;font-size:13px}
+.vw-tc-sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:0}
+.vw-tc-src{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 11px 11px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-tc-src header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.vw-tc-src b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vw-ink-2);font-size:12px;line-height:17px;font-weight:600}
+.vw-tc-chip{flex:none;max-width:100%;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--vw-ok) 12%,transparent);color:var(--vw-ok);font-size:9.5px;line-height:16px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-tc-chip[data-tone=idle]{background:var(--vw-hover);color:var(--vw-ink-4)}
+.vw-tc-chip[data-tone=key]{background:color-mix(in srgb,var(--vw-hot) 14%,transparent);color:var(--vw-hot)}
+.vw-tc-chip[data-tone=error]{background:color-mix(in srgb,var(--vw-error) 12%,transparent);color:var(--vw-error)}
+.vw-tc-src strong{overflow:hidden;color:var(--vw-ink);font-size:19px;line-height:25px;font-weight:500;letter-spacing:-.02em;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vw-tc-src small{overflow:hidden;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;text-overflow:ellipsis;white-space:nowrap}
+/* A source card is a switch: the chip is the button, the rest of the card stays quiet. */
+.vw-tc-chip-btn{height:auto;border:0;cursor:pointer;font-family:inherit;letter-spacing:0;transition:opacity .15s ease}
+.vw-tc-chip-btn:hover{opacity:.72}
+.vw-tc-chip-btn:focus-visible{outline:2px solid var(--vw-accent);outline-offset:2px}
+.vw-tc-src[data-on=false]{box-shadow:inset 0 0 0 .5px var(--vw-line);opacity:.66}
+.vw-tc-src[data-on=false] .vw-tc-chip{background:var(--vw-hover);color:var(--vw-ink-4)}
+.vw-tc-src[data-on=false] strong{color:var(--vw-ink-4)}
+.vw-tc-src[data-busy=true] strong{animation:vw-tc-pulse 1.4s ease-in-out infinite}
+@keyframes vw-tc-pulse{50%{opacity:.45}}
+.vw-tc-link{height:auto;padding:0;color:var(--vw-accent);font-size:10.5px;line-height:15px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.vw-tc-scope{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:start;gap:10px 12px;min-width:0;padding:11px 12px 12px;border-radius:14px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-tc-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vw-tc-field>span{color:var(--vw-ink-4);font-size:10.5px;line-height:15px;letter-spacing:.04em}
+.vw-tc-field input{width:100%;height:32px;padding:0 10px;border:0;border-radius:9px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink);font-size:12.5px;outline:0}
+.vw-tc-field input:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-tc-field input:focus{box-shadow:inset 0 0 0 1px var(--vw-accent)}
+.vw-tc-hint{color:var(--vw-hot);font-size:10px;line-height:14px}
+.vw-tc-scope-action{display:flex;align-items:flex-end;justify-content:flex-end;min-width:0;padding-top:19px}
+.vw-tc-scope-action .vw-tc-scan{white-space:nowrap}
+.vw-tc-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.vw-tc-chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.vw-tc-chip-btn{height:27px;padding:0 11px;border-radius:999px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:11.5px;line-height:27px;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+.vw-tc-chip-btn:hover{color:var(--vw-ink);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-tc-chip-btn[aria-pressed=true]{background:var(--vw-primary);box-shadow:none;color:var(--vw-on-primary)}
+.vw-tc-current{flex:1 1 220px;min-width:0;overflow:hidden;color:var(--vw-ink-4);font-size:11px;line-height:16px;text-align:right;text-overflow:ellipsis;white-space:nowrap}
+.vw-tc-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,380px);gap:14px;align-items:start;min-width:0}
+.vw-tc-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.vw-tc-row{display:grid;grid-template-columns:26px 88px minmax(0,1fr) auto;gap:10px;width:100%;padding:11px 14px 11px 10px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);color:inherit;text-align:left;transition:background .16s,box-shadow .16s}
+.vw-tc-row:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-tc-row-on{background:color-mix(in srgb,var(--vw-accent) 6%,var(--vw-card));box-shadow:inset 2px 0 0 var(--vw-accent),inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-tc-rank{color:var(--vw-ink-4);font-family:var(--vw-serif);font-size:20px;line-height:24px;font-style:italic;text-align:center;font-variant-numeric:tabular-nums}
+.vw-tc-row-on .vw-tc-rank{color:var(--vw-accent)}
+.vw-tc-thumb{position:relative;display:block;align-self:center;width:88px;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:var(--vw-active)}
+.vw-tc-thumb .vw-cross-thumb{width:100%;height:100%;border-radius:0}
+.vw-tc-thumb-empty{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:radial-gradient(120% 120% at 20% 0%,color-mix(in srgb,var(--vw-accent) 18%,transparent),transparent 72%),var(--vw-active);color:var(--vw-ink-3);font-family:var(--vw-serif);font-size:16px;font-style:italic}
+.vw-tc-row-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vw-tc-row-title{color:var(--vw-ink);font-size:14px;line-height:21px;font-weight:500;letter-spacing:-.01em;word-break:break-word}
+.vw-tc-heatbar{display:block;height:3px;border-radius:999px;background:var(--vw-active);overflow:hidden}
+.vw-tc-heatbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--vw-accent),var(--vw-hot));transition:width .3s var(--vw-ease)}
+.vw-tc-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.vw-tc-tag{max-width:100%;padding:0 7px;border-radius:6px;background:var(--vw-hover);color:var(--vw-ink-3);font-size:10px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-tc-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;font-variant-numeric:tabular-nums}
+.vw-tc-dots{display:inline-flex;align-items:center;gap:3px}
+.vw-tc-dot{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;background:var(--vw-hover);color:var(--vw-ink-4);font-size:8.5px;line-height:1;font-style:normal}
+.vw-tc-dot[data-on=true]{background:color-mix(in srgb,var(--vw-accent) 14%,transparent);color:var(--vw-accent)}
+.vw-tc-heat{display:flex;flex-direction:column;align-items:flex-end;gap:0;min-width:52px}
+.vw-tc-heat b{color:var(--vw-ink);font-size:17px;line-height:21px;font-weight:500;font-variant-numeric:tabular-nums}
+.vw-tc-heat small{color:var(--vw-ink-4);font-size:9.5px;line-height:13px}
+.vw-tc-detail{position:sticky;top:8px;display:flex;flex-direction:column;gap:12px;min-width:0;max-height:calc(100vh - 128px);overflow:auto;padding:14px 15px 12px;border-radius:14px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);scrollbar-width:thin}
+.vw-tc-detail-empty{justify-content:center}
+.vw-tc-detail-head{display:flex;flex-direction:column;gap:5px;min-width:0}
+.vw-tc-detail-kicker{color:var(--vw-accent);font-family:var(--vw-serif);font-size:12px;line-height:16px;font-style:italic}
+.vw-tc-detail-head h2{color:var(--vw-ink);font-size:16px;line-height:23px;font-weight:500;letter-spacing:-.01em;word-break:break-word}
+.vw-tc-why{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--vw-accent) 7%,transparent);color:var(--vw-ink-2);font-size:12px;line-height:19px}
+.vw-tc-why b{margin-right:2px;color:var(--vw-accent);font-weight:500}
+.vw-tc-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.vw-tc-act{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;min-width:0;padding:0 8px;border-radius:8px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:box-shadow .15s,color .15s,background .15s}
+.vw-tc-act svg{flex:none}
+.vw-tc-act:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong);color:var(--vw-ink)}
+.vw-tc-act-primary{background:var(--vw-primary);box-shadow:none;color:var(--vw-on-primary)}
+.vw-tc-act-primary:hover{background:var(--vw-primary-hover);color:var(--vw-on-primary)}
+.vw-tc-act:disabled{opacity:.55;cursor:default}
+.vw-tc-sec{display:flex;flex-direction:column;gap:7px;min-width:0}
+.vw-tc-sec>h3{display:flex;align-items:center;gap:6px;color:var(--vw-ink-2);font-size:11.5px;line-height:17px;font-weight:500;letter-spacing:.02em}
+.vw-tc-sec>h3 em{color:var(--vw-ink-4);font-size:10px;font-style:normal;font-variant-numeric:tabular-nums}
+.vw-tc-sec>h3::after{content:"";flex:1 1 auto;height:.5px;background:var(--vw-line)}
+.vw-tc-reps{display:flex;flex-direction:column;gap:6px;min-width:0}
+.vw-tc-rep{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:start;min-width:0;padding:5px;border-radius:8px;color:inherit;transition:background .16s}
+.vw-tc-rep:hover{background:var(--vw-hover)}
+.vw-tc-rep[data-nothumb=true]{grid-template-columns:minmax(0,1fr);padding-left:8px;border-left:2px solid var(--vw-line)}
+.vw-tc-rep[data-nothumb=true]:hover{border-left-color:var(--vw-accent)}
+.vw-tc-rep .vw-cross-thumb{width:56px;border-radius:6px}
+.vw-tc-rep-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vw-tc-rep-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--vw-ink);font-size:11.5px;line-height:16px;word-break:break-word}
+.vw-tc-rep-author{overflow:hidden;color:var(--vw-ink-3);font-size:10px;line-height:14px;text-overflow:ellipsis;white-space:nowrap}
+.vw-tc-rep-meta{display:flex;gap:7px;flex-wrap:wrap;color:var(--vw-ink-4);font-size:10px;line-height:14px;font-variant-numeric:tabular-nums}
+.vw-tc-rep-meta i{font-style:normal}
+.vw-tc-angles{display:flex;flex-direction:column;gap:4px;padding-left:17px;list-style:decimal;color:var(--vw-ink-2);font-size:11.5px;line-height:17px}
+.vw-tc-angles li{padding-left:1px;word-break:break-word}
+.vw-tc-angles li::marker{color:var(--vw-accent);font-family:var(--vw-serif);font-style:italic}
+.vw-tc-questions{display:flex;flex-direction:column;gap:5px;min-width:0}
+.vw-tc-questions li{position:relative;padding-left:12px;color:var(--vw-ink-2);font-size:11.5px;line-height:17px;word-break:break-word}
+.vw-tc-questions li::before{content:"?";position:absolute;left:0;top:0;color:var(--vw-ink-4);font-family:var(--vw-serif);font-size:11px}
+.vw-tc-covers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.vw-tc-cover{display:flex;flex-direction:column;gap:3px;min-width:0;padding:4px;border-radius:8px;color:inherit;transition:background .16s}
+.vw-tc-cover:hover{background:var(--vw-hover)}
+.vw-tc-cover .vw-cross-thumb{width:100%;aspect-ratio:16/9;border-radius:6px}
+.vw-tc-cover-meta{display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:var(--vw-ink-4);font-size:9.5px;line-height:13px;font-variant-numeric:tabular-nums}
+.vw-tc-cover-meta b{color:var(--vw-ink-2);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-tc-cover-meta i{flex:none;font-style:normal}
+.vw-tc-quota{margin:0;padding-top:8px;border-top:.5px solid var(--vw-line);color:var(--vw-ink-4);font-size:10px;line-height:15px}
+.vw-tc-note{margin:0;padding:10px 12px;border-radius:10px;background:var(--vw-hover);color:var(--vw-ink-3);font-size:11.5px;line-height:18px}
+.vw-tc-skel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.vw-tc-skel i{height:66px;border-radius:12px;background:linear-gradient(90deg,var(--vw-hover) 25%,var(--vw-active) 50%,var(--vw-hover) 75%);background-size:200% 100%;animation:vw-shimmer 1.5s linear infinite}
+.vw-tc-legacy{display:flex;flex-direction:column;gap:10px;min-width:0;padding-top:2px}
+.vw-tc-legacy-head{display:flex;align-items:center;gap:8px;width:100%;height:40px;padding:0 12px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink);font-size:13px;text-align:left;transition:box-shadow .16s}
+.vw-tc-legacy-head:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-tc-legacy-head svg{flex:none;color:var(--vw-ink-4);transition:transform .2s var(--vw-ease)}
+.vw-tc-legacy-head[aria-expanded=true] svg{transform:rotate(180deg)}
+.vw-tc-legacy-count{padding:0 6px;border-radius:999px;background:var(--vw-hover);color:var(--vw-accent);font-size:10.5px;line-height:18px;font-variant-numeric:tabular-nums}
+.vw-tc-legacy-body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.vw-tc-legacy-note{padding-left:2px}
+@container vw (max-width:1180px){.vw-tc-sources{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container vw (max-width:900px){
+.vw-tc-head{flex-direction:column;align-items:stretch;gap:10px}
+.vw-tc-head-actions{margin-left:0}
+.vw-tc-next{text-align:left}
+.vw-tc-scope{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.vw-tc-scope-action{grid-column:1/-1;padding-top:0}
+.vw-tc-body{grid-template-columns:minmax(0,1fr)}
+.vw-tc-detail{position:static;max-height:none}
+}
+@container vw (max-width:620px){
+.vw-tc-sources,.vw-tc-scope{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vw-tc-skel{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vw-tc-scope-action .vw-tc-scan{width:100%}
+.vw-tc-current{flex-basis:100%;text-align:left}
+.vw-tc-actions{grid-template-columns:minmax(0,1fr)}
+.vw-tc-row{grid-template-columns:24px 64px minmax(0,1fr)}
+.vw-tc-thumb{width:64px}
+.vw-tc-heat{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:flex-end;gap:6px}
+.vw-tc-covers{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.vw-channel-field{display:flex;flex-direction:column;gap:6px}
+.vw-channel-picked{display:flex;align-items:center;gap:10px;height:34px;padding:0 6px 0 11px;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-channel-picked b{flex:1;min-width:0;font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-channel-picked .vw-ghost{height:26px;padding:0 8px;font-size:11px}
+
 .vw-player-scrim{position:absolute;inset:0;z-index:44;display:flex;align-items:center;justify-content:center;padding:22px;background:var(--dsw-alias-bg-mask-1);backdrop-filter:blur(3px);animation:vw-fade .28s both}
 .vw-player{width:min(1080px,100%);max-height:100%;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--vw-layer-1) 97%,transparent);backdrop-filter:blur(26px) saturate(140%);box-shadow:inset 0 0 0 .5px var(--vw-line-strong),var(--dsw-elevation-prominent);animation:vw-pop-up .32s var(--vw-ease) both;outline:none}
 .vw-player-head{display:flex;align-items:center;gap:10px;flex:none;height:44px;padding:0 8px 0 14px}
@@ -3342,6 +4904,10 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 .vw-stats{width:100%;gap:22px}
 .vw-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
 .vw-library{display:block;padding:0 16px 28px}
+.vw-topics{padding:0 16px 28px}
+.vw-topics-body{grid-template-columns:minmax(0,1fr)}
+.vw-cross-grid{grid-template-columns:minmax(0,1fr)}
+.vw-demand{position:static}
 .vw-lib-rail{display:none}
 .vw-lib-tools .vw-searchbox{flex-basis:100%;max-width:none}
 .vw-asset-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
@@ -3371,6 +4937,10 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 .vw-head h1{font-size:23px;line-height:30px}
 .vw-stats dd{font-size:20px;line-height:24px}
 .vw-searchbox{max-width:none;order:-1;flex-basis:100%}
+.vw-cross-head{flex-direction:column;align-items:stretch}
+.vw-cross-form{flex-basis:auto}
+.vw-monid-row{flex-wrap:wrap}
+.vw-monid-actions{width:100%}
 .vw-switchy span{display:none}
 .vw-creator{grid-template-columns:minmax(0,1fr) auto auto;gap:10px}
 .vw-creator-top,.vw-creator-best{display:none}
@@ -3419,6 +4989,6 @@ body:not([data-ds-dark-theme]) .vw-ambient i{opacity:.55}
       }, SidebarIcon))
     }
 
-    return { apply, inject: ['desktopWorkbenches', 'locale', 'slots', 'uiWorkspace', 'layout'] }
+    return { apply, buildTopicsHtml, inject: ['desktopWorkbenches', 'locale', 'slots', 'uiWorkspace', 'layout'] }
   }
 })

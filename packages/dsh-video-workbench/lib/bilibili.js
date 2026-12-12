@@ -401,6 +401,38 @@ export function createBilibili({ fetchImpl = globalThis.fetch, clock = Date.now,
     return card
   }
 
+  /**
+   * One page of an uploader's videos, newest first. `ps` is fixed at 30 by the endpoint; `count` is the uploader's
+   * total video count so callers can plan pagination.
+   */
+  async function spaceVideos(mid, page = 1, signal) {
+    if (!Number.isFinite(mid) || mid <= 0) throw new WorkbenchError('Invalid uploader.', 400, 'VIDEOS_INVALID')
+    const { data } = await signedGet('/x/space/wbi/arc/search', { mid, ps: 30, pn: Math.max(1, Math.floor(page)), order: 'pubdate', platform: 'web' }, signal)
+    const list = Array.isArray(data?.list?.vlist) ? data.list.vlist : []
+    const items = list.map(item => normalizeSearchItem({
+      bvid: item.bvid, title: item.title, author: item.author, mid: item.mid, play: item.play, video_review: item.video_review,
+      review: item.comment, favorites: item.favorites, description: item.description, pic: item.pic, pubdate: item.created,
+      duration: item.length, aid: item.aid
+    })).filter(Boolean)
+    return { items, count: count(data?.page?.count), page: count(data?.page?.pn) || page }
+  }
+
+  /** Uploader search by name; the first `bili_user` hit wins because it is the exact-name match in practice. */
+  async function resolveUser(name, signal) {
+    const keyword = String(name || '').trim()
+    if (!keyword) throw new WorkbenchError('Enter an uploader name or id.', 400, 'CHANNEL_INVALID')
+    const { data } = await signedGet('/x/web-interface/wbi/search/type', { search_type: 'bili_user', keyword, page: 1 }, signal)
+    const list = Array.isArray(data?.result) ? data.result : []
+    const hit = list.find(item => Number.isFinite(item?.mid) && item?.mid > 0)
+    if (!hit) throw new WorkbenchError('No uploader matched that name.', 404, 'CHANNEL_NOT_FOUND')
+    return {
+      mid: count(hit.mid),
+      name: plainText(hit.uname, 40) || keyword,
+      face: typeof hit.upic === 'string' && /^https?:\/\//.test(hit.upic) ? hit.upic.replace(/^http:/, 'https:') : null,
+      fans: maybeCount(hit.fans)
+    }
+  }
+
   return {
     async identity(signal) {
       const current = await currentSession(signal)
@@ -427,6 +459,8 @@ export function createBilibili({ fetchImpl = globalThis.fetch, clock = Date.now,
     async fans(mid, signal) {
       return (await uploaderCard(mid, signal)).follower
     },
+    spaceVideos,
+    resolveUser,
     /** Follower count and verification from one card call; relation/stat would need a second request for the badge. */
     uploader: uploaderCard,
     /** Batch video counts (coin, share, favourite, copyright); missing items are simply absent from the map. */

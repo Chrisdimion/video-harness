@@ -64,7 +64,10 @@ export function createRunner({ store, bili, clock = Date.now, pause = politePaus
     const watch = state.watches.find(item => item.id === job.watchId)
     if (!watch) return
     const timer = setTimeout(() => controller.abort(new WorkbenchError('The scan took too long.', 504, 'RUN_TIMEOUT')), RUN_TIMEOUT_MS)
-    active.progress = { phase: 'search', done: 0, total: watch.keywords.length * watch.pages }
+    active.progress = {
+      phase: 'search', done: 0,
+      total: watch.kind === 'channel' ? watch.pages : watch.keywords.length * watch.pages
+    }
     const record = { id: randomUUID(), watchId: job.watchId, trigger: job.trigger, startedAt: active.startedAt }
     let result = null
     let failure = null

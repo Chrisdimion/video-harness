@@ -276,21 +276,21 @@ describe('video workbench client', () => {
     expect(container.querySelector('.vw-studio')).not.toBeNull()
   })
 
-  it('switches tabs with ⌘ or Ctrl + 1/2/3, but not while typing or with the sheet open', async () => {
+  it('switches tabs with ⌘ or Ctrl + 1–4, but not while typing or with the sheet open', async () => {
     const { container } = await setup()
-    await press({ key: '2', metaKey: true })
+    await press({ key: '3', metaKey: true })
     expect(navTab(container, 'library').getAttribute('aria-current')).toBe('page')
-    await press({ key: '3', ctrlKey: true })
+    await press({ key: '4', ctrlKey: true })
     expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
     await press({ key: '1', metaKey: true })
     expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
     const search = container.querySelector('.vw-search')
     search.focus()
-    await press({ key: '2', metaKey: true }, search)
+    await press({ key: '3', metaKey: true }, search)
     expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
     search.blur()
     await openSheet(container, 'BV1xx411c7mD')
-    await press({ key: '3', metaKey: true })
+    await press({ key: '4', metaKey: true })
     expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
   })
 
@@ -1423,9 +1423,135 @@ describe('video workbench client', () => {
     await act(async () => { fallback.click() })
     await act(async () => { [...dialog.querySelectorAll('button')].find(node => node.textContent === '保存').click() })
     expect(calls.find(entry => entry.url.endsWith('/settings')).body).toEqual({
-      downloadDir: '/Users/me/Downloads/视频工作台', schedule: { enabled: false, time: '09:00' }, browserCookies: 'none', pageFallback: true
+      downloadDir: '/Users/me/Downloads/视频工作台', browserCookies: 'none', pageFallback: true
     })
     expect(container.querySelector('.vw-dialog')).toBeNull()
+  })
+
+  it('leaves scan timing to each watch instead of the settings dialog', async () => {
+    const { container } = await setup(route({ '/settings': () => ({ body: { settings: statePayload.state.settings } }) }))
+    await act(async () => { container.querySelector('.vw-toolbar button[aria-label="设置"]').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    expect(dialog.textContent).not.toContain('默认自动扫描')
+    expect(dialog.querySelector('input[type="time"]')).toBeNull()
+    expect([...dialog.querySelectorAll('.vw-switch-row')].map(node => node.textContent)).toEqual(['未登录时，接口要求验证就改读搜索页'])
+    expect(container.querySelector('.vw-rail-foot').textContent).toContain('扫描时间在监控里设')
+  })
+
+  it('saves and clears the Monid key from settings', async () => {
+    let stored = false
+    const { calls, container } = await setup(route({
+      '/cross/status': () => ({ body: { monid: stored, ytdlp: true, quota: { hour: 50, day: 200 } } }),
+      '/cross/key': entry => {
+        if (entry.method === 'DELETE') stored = false
+        else { expect(entry.body).toEqual({ key: 'monid_live_abc12345' }); stored = true }
+        return { body: { monid: stored, ytdlp: true, quota: { hour: 50, day: 200 } } }
+      }
+    }))
+    await act(async () => { container.querySelector('.vw-toolbar button[aria-label="设置"]').click() })
+    let dialog = container.querySelector('.vw-dialog')
+    const monid = dialog.querySelector('.vw-monid')
+    expect(monid.querySelector('.vw-tag').textContent).toBe('未配置')
+    expect(monid.querySelector('a[href="https://app.monid.ai/access/api-keys"]')).not.toBeNull()
+    const input = monid.querySelector('input[type=password]')
+    expect(input.getAttribute('autocomplete')).toBe('off')
+    const saveButton = () => [...dialog.querySelectorAll('button')].find(node => node.textContent === '保存 Key')
+    expect(saveButton().disabled).toBe(true)
+    await act(async () => { setValue(input, ' monid_live_abc12345 ') })
+    await act(async () => { saveButton().click() })
+    expect(calls.some(entry => entry.url.endsWith('/cross/key') && entry.method === 'POST')).toBe(true)
+    dialog = container.querySelector('.vw-dialog')
+    expect(dialog.querySelector('.vw-monid .vw-tag').textContent).toBe('已保存')
+    expect(dialog.querySelector('.vw-monid input[type=password]').value).toBe('')
+    await act(async () => { [...dialog.querySelectorAll('button')].find(node => node.textContent === '清除').click() })
+    expect(calls.some(entry => entry.url.endsWith('/cross/key') && entry.method === 'DELETE')).toBe(true)
+    expect(container.querySelector('.vw-dialog .vw-monid .vw-tag').textContent).toBe('未配置')
+  })
+
+  it('benchmarks X, YouTube, TikTok and Reddit from the topics tab', async () => {
+    const { calls, container } = await setup(route({
+      '/demand': () => ({ body: { groups: [], sample: { videos: 2, comments: 0 }, warnings: [] } }),
+      '/cross/status': () => ({ body: { monid: true, ytdlp: true, quota: { hour: 50, day: 200 } } }),
+      '/cross': () => ({ body: {
+        at: 1, query: '赶集', monid: true,
+        groups: [
+          { platform: 'x', items: [{ platform: 'x', id: 'x1', title: 'market day thread', author: '@farmer', play: 3200, likes: 90, url: 'https://x.com/farmer/status/1' }] },
+          { platform: 'youtube', items: [{ platform: 'youtube', id: 'a', title: 'small town market day', author: 'KC', play: 12800, duration: 301, thumbnail: 'https://i.ytimg.com/vi/abc12345678/hqdefault.jpg', url: 'https://www.youtube.com/watch?v=abc12345678' }] },
+          { platform: 'tiktok', items: [{ platform: 'tiktok', id: 'b', title: 'market haul', author: '@mkt', play: 425897, comments: 150, thumbnail: 'https://p16-sign-va.tiktokcdn.com/obj/thumb.jpeg', url: 'https://www.tiktok.com/@mkt/video/1' }] },
+          { platform: 'reddit', items: [{ platform: 'reddit', id: 'c', title: 'Small books', author: 'r/Homesteading', play: 157, comments: 17, url: 'https://www.reddit.com/r/Homesteading/comments/1x/' }] }
+        ]
+      } })
+    }))
+    await act(async () => { navTab(container, 'topics').click() })
+    const panel = container.querySelector('.vw-cross')
+    expect(panel).not.toBeNull()
+    expect([...panel.querySelectorAll('.vw-cross-col b')].map(node => node.textContent)).toEqual(['X', 'YouTube', 'TikTok', 'Reddit'])
+    expect(panel.querySelector('.vw-cross-lock')).toBeNull()
+    const input = panel.querySelector('input[type=search]')
+    await act(async () => { setValue(input, '赶集') })
+    const searchButton = [...panel.querySelectorAll('button')].find(node => node.textContent.includes('刷新对标'))
+    await act(async () => { searchButton.click() })
+    expect(calls.find(entry => entry.url.includes('/cross?q=')).url).toContain(`q=${encodeURIComponent('赶集')}`)
+    const [xCol, ...cols] = [...container.querySelectorAll('.vw-cross-col')]
+    expect(xCol.querySelector('.vw-cross-item-title').textContent).toBe('market day thread')
+    expect(xCol.querySelector('.vw-cross-meta').textContent).toContain('3200 播放')
+    expect(cols[0].querySelector('.vw-cross-item-title').textContent).toBe('small town market day')
+    expect(cols[0].querySelector('.vw-cross-meta').textContent).toContain('1.3 万')
+    expect(cols[0].querySelector('a').getAttribute('target')).toBe('_blank')
+    const cover = cols[0].querySelector('.vw-cross-thumb img')
+    expect(cover.getAttribute('src')).toBe('https://i.ytimg.com/vi/abc12345678/hqdefault.jpg')
+    expect(cover.getAttribute('referrerpolicy')).toBe('no-referrer')
+    expect(cols[1].querySelector('.vw-cross-thumb img')).not.toBeNull()
+    const placeholder = cols[2].querySelector('.vw-cross-thumb')
+    expect(placeholder.getAttribute('data-thumb')).toBe('empty')
+    expect(placeholder.querySelector('img')).toBeNull()
+    expect(cols[1].textContent).toContain('42.6 万')
+    expect(cols[2].textContent).toContain('157 赞')
+    expect(cols[2].textContent).toContain('来自 r/Homesteading')
+    await act(async () => { panel.querySelector('button[aria-label="Monid 对标"]').click() })
+    expect(container.querySelector('.vw-dialog .vw-monid')).not.toBeNull()
+  })
+
+  it('falls back to the placeholder when a benchmark thumbnail will not load', async () => {
+    const { container } = await setup(route({
+      '/demand': () => ({ body: { groups: [], sample: { videos: 1, comments: 0 }, warnings: [] } }),
+      '/cross/status': () => ({ body: { monid: true, ytdlp: true, quota: { hour: 50, day: 200 } } }),
+      '/cross': () => ({ body: {
+        at: 1, query: '赶集', monid: true,
+        groups: [{ platform: 'youtube', items: [{ platform: 'youtube', id: 'a', title: 'market day', author: 'KC', play: 900, thumbnail: 'https://i.ytimg.com/vi/gone/hqdefault.jpg', url: 'https://www.youtube.com/watch?v=abc12345678' }] }]
+      } })
+    }))
+    await act(async () => { navTab(container, 'topics').click() })
+    const panel = container.querySelector('.vw-cross')
+    await act(async () => { setValue(panel.querySelector('input[type=search]'), '赶集') })
+    await act(async () => { [...panel.querySelectorAll('button')].find(node => node.textContent.includes('刷新对标')).click() })
+    const thumb = () => container.querySelector('.vw-cross-thumb')
+    expect(thumb().getAttribute('data-thumb')).toBe('image')
+    await act(async () => { thumb().querySelector('img').dispatchEvent(new window.Event('error', { bubbles: false })) })
+    expect(thumb().getAttribute('data-thumb')).toBe('empty')
+    expect(thumb().querySelector('img')).toBeNull()
+  })
+
+  it('offers a key shortcut when TikTok and Reddit are locked', async () => {
+    const { container } = await setup(route({
+      '/demand': () => ({ body: { groups: [], sample: { videos: 1, comments: 0 }, warnings: [] } }),
+      '/cross/status': () => ({ body: { monid: false, ytdlp: true } }),
+      '/cross': () => ({ body: { at: 1, query: '赶集', monid: false, groups: [
+        { platform: 'x', items: [], error: 'CROSS_KEY_REQUIRED' },
+        { platform: 'youtube', items: [{ platform: 'youtube', id: 'a', title: 'local hit', author: 'ch', play: 900, url: 'https://www.youtube.com/watch?v=abc12345678' }] },
+        { platform: 'tiktok', items: [], error: 'CROSS_KEY_REQUIRED' },
+        { platform: 'reddit', items: [], error: 'CROSS_KEY_REQUIRED' }
+      ] } })
+    }))
+    await act(async () => { navTab(container, 'topics').click() })
+    const panel = container.querySelector('.vw-cross')
+    await act(async () => { setValue(panel.querySelector('input[type=search]'), '赶集') })
+    await act(async () => { [...panel.querySelectorAll('button')].find(node => node.textContent.includes('刷新对标')).click() })
+    const lock = container.querySelector('.vw-cross-lock')
+    expect(lock.textContent).toContain('解锁 X、TikTok 和 Reddit')
+    expect(container.querySelector('.vw-cross-col[data-platform=youtube]').textContent).toContain('local hit')
+    await act(async () => { [...lock.querySelectorAll('button')].find(node => node.textContent === '去配置').click() })
+    expect(container.querySelector('.vw-dialog .vw-monid')).not.toBeNull()
   })
 
   it('keeps keyboard focus inside a dialog and returns it on close', async () => {
@@ -1561,7 +1687,8 @@ describe('video workbench client', () => {
     expect(segment('搜索页数', '3').getAttribute('aria-pressed')).toBe('true')
 
     await act(async () => { dialog.querySelectorAll('.vw-fold-head')[2].click() })
-    const row = dialog.querySelector('.vw-switch-row')
+    const audience = [...dialog.querySelectorAll('.vw-fold')].find(node => node.textContent.includes('受众与时效'))
+    const row = audience.querySelector('.vw-switch-row')
     const input = row.querySelector('input')
     expect(input.getAttribute('role')).toBe('switch')
     expect(getComputedStyle(input).width).toBe('38px')
@@ -1573,6 +1700,63 @@ describe('video workbench client', () => {
 
     await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
     expect(calls.find(entry => entry.url.endsWith('/watches/update')).body).toMatchObject({ days: 14, pages: 3, excludeOrg: true })
+  })
+
+  it('saves a per-watch daily scan plan', async () => {
+    const { calls, container } = await setup(route({ '/watches/update': () => ({ body: { watch: watched } }) }))
+    await act(async () => { container.querySelector('.vw-watch-gear').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    const plan = dialog.querySelector('.vw-schedule-field')
+    const input = plan.querySelector('input[role="switch"]')
+    expect(input.checked).toBe(false)
+    await act(async () => { input.click() })
+    await act(async () => { setValue(plan.querySelector('input[type="time"]'), '18:30') })
+    await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    expect(calls.find(entry => entry.url.endsWith('/watches/update')).body).toMatchObject({
+      schedule: { enabled: true, time: '18:30' }
+    })
+  })
+
+  it('saves an interval scan plan', async () => {
+    const { calls, container } = await setup(route({ '/watches/update': () => ({ body: { watch: watched } }) }))
+    await act(async () => { container.querySelector('.vw-watch-gear').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    const plan = dialog.querySelector('.vw-schedule-field')
+    await act(async () => { plan.querySelector('input[role="switch"]').click() })
+    const button = text => [...plan.querySelectorAll('button')].find(node => node.textContent === text)
+    await act(async () => { button('按间隔').click() })
+    const grid = plan.querySelector('.vw-seg-grid')
+    expect(grid).not.toBeNull()
+    expect(grid.querySelectorAll('button')).toHaveLength(7)
+    await act(async () => { button('每 2 小时').click() })
+    await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    expect(calls.find(entry => entry.url.endsWith('/watches/update')).body).toMatchObject({
+      schedule: { enabled: true, mode: 'interval', intervalMinutes: 120 }
+    })
+  })
+
+  it('turns the scan plan on when its time or interval is touched', async () => {
+    const { calls, container } = await setup(route({ '/watches/update': () => ({ body: { watch: watched } }) }))
+    await act(async () => { container.querySelector('.vw-watch-gear').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    const plan = () => dialog.querySelector('.vw-schedule-field')
+    const switchInput = () => plan().querySelector('input[role="switch"]')
+    const timeInput = plan().querySelector('input[type="time"]')
+    expect(switchInput().checked).toBe(false)
+    expect(timeInput.disabled).toBe(false)
+    await act(async () => { timeInput.focus() })
+    expect(switchInput().checked).toBe(true)
+    await act(async () => { switchInput().click() })
+    expect(switchInput().checked).toBe(false)
+    await act(async () => { setValue(plan().querySelector('input[type="time"]'), '20:15') })
+    expect(switchInput().checked).toBe(true)
+    await act(async () => { switchInput().click() })
+    await act(async () => { [...plan().querySelectorAll('button')].find(node => node.textContent === '按间隔').click() })
+    expect(switchInput().checked).toBe(true)
+    await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    expect(calls.find(entry => entry.url.endsWith('/watches/update')).body).toMatchObject({
+      schedule: { enabled: true, mode: 'interval' }
+    })
   })
 
   it('keeps the save bar out of the scroll area and blocks an inverted range', async () => {
@@ -1659,6 +1843,215 @@ describe('video workbench client', () => {
     expect(stat('最高增速').querySelector('dd .vw-delta').textContent).toBe('−800')
   })
 
+  const topicSet = (overrides = {}) => ({
+    id: 't1', at: 1765000000000, watchId: null, notes: '',
+    digest: { videos: 12, used: ['BV1xx411c7mD'], demand: true },
+    items: [
+      {
+        title: 'AI 短片为什么在 24 小时里跑出来', why: '两条低粉视频都在首日冲到 90 倍播放/粉丝。', format: '短视频',
+        evidence: [
+          { bvid: 'BV1xx411c7mD', metric: 'ratio', value: '90×', label: '播放/粉丝' },
+          { bvid: 'BV9zz411c7mZ', metric: 'play', value: '12万', label: '播放' }
+        ]
+      },
+      {
+        title: '一条视频讲清 AI 剪辑的取舍', why: '评论里反复问工具链和耗时。', format: '图文',
+        evidence: [{ bvid: 'BV1yy411c7mE', metric: 'comment', value: '500', label: '评论' }]
+      }
+    ],
+    ...overrides
+  })
+  const demandPayload = {
+    groups: [
+      { tag: 'question', label: '提问', count: 7, quotes: [{ text: '这个模型要多少钱？', like: 32, bvid: 'BV1xx411c7mD', title: '低粉爆款' }] },
+      { tag: 'request', label: '请求', count: 3, quotes: [{ text: '能不能出一期完整版', like: 8, bvid: 'BV1yy411c7mE', title: '普通视频' }] },
+      { tag: 'more', label: '求更多', count: 0, quotes: [] }
+    ],
+    sample: { videos: 12, comments: 64 }
+  }
+  const topicRoutes = (extra = {}) => route({
+    '/topics': entry => entry.method === 'POST' ? { body: { set: topicSet() } } : { body: { topics: [] } },
+    '/demand': () => ({ body: demandPayload }),
+    '/budget': () => ({ body: { requests: 4, subtitles: 3, comments: 60, minutes: 2 } }),
+    '/channel': () => ({ body: { mid: 42, name: '测试UP', face: '', fans: 12345 } }),
+    '/watches/update': () => ({ body: { watch: watched } }),
+    ...extra
+  })
+
+  it('adds a fourth topics tab and opens it from the nav', async () => {
+    const { container } = await setup(topicRoutes())
+    const tabs = [...container.querySelectorAll('.vw-nav [data-tab]')]
+    expect(tabs.map(node => node.getAttribute('data-tab'))).toEqual(['board', 'topics', 'library', 'studio'])
+    expect(navTab(container, 'topics').textContent).toBe('选题')
+    expect(navTab(container, 'topics').getAttribute('title')).toMatch(/⌘|Ctrl\+/)
+    await openTab(container, 'topics')
+    expect(navTab(container, 'topics').getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('.vw-topics')).not.toBeNull()
+    expect(container.querySelector('.vw-topics .vw-empty')).not.toBeNull()
+  })
+
+  it('shows the empty topics state when the service has no sets yet', async () => {
+    const { container } = await setup(topicRoutes())
+    await openTab(container, 'topics')
+    expect(container.querySelector('.vw-topics .vw-empty h2').textContent).toBe('还没有选题')
+    expect(container.querySelector('.vw-topics .vw-empty p').textContent).toContain('看板')
+    expect(navTab(container, 'topics').querySelector('.vw-n')).toBeNull()
+  })
+
+  it('offers only the four free lanes in the topic center', async () => {
+    const centerPayload = {
+      snapshot: {
+        at: 1765000000000, source: {}, scanning: false, intervalMinutes: 120, enabled: true,
+        topics: [], platforms: ['youtube', 'tiktok', 'reddit', 'x'], sources: ['x', 'youtube', 'tiktok', 'reddit'],
+        platformStats: [
+          { platform: 'x', status: 'ok', count: 3, plays: 1200, topTitle: 'X 同题' },
+          { platform: 'youtube', status: 'ok', count: 4, plays: 9000, topTitle: 'YouTube 同题' },
+          { platform: 'tiktok', status: 'ok', count: 2, plays: 4000 },
+          { platform: 'reddit', status: 'ok', count: 1, likes: 55 }
+        ]
+      }
+    }
+    const { container } = await setup(topicRoutes({ '/topic-center': () => ({ body: centerPayload }) }))
+    await openTab(container, 'topics')
+    const cards = [...container.querySelectorAll('.vw-tc-src')]
+    expect(cards.map(card => card.getAttribute('data-platform'))).toEqual(['x', 'youtube', 'tiktok', 'reddit'])
+    expect(cards.map(card => card.querySelector('b').textContent)).toEqual(['X', 'YouTube', 'TikTok', 'Reddit'])
+    expect(cards.map(card => card.getAttribute('data-status'))).toEqual(['ok', 'ok', 'ok', 'ok'])
+    expect(cards[0].querySelector('.vw-tc-chip').textContent).toBe('已接')
+    expect(cards[1].querySelector('.vw-tc-chip').textContent).toBe('免费')
+    expect(container.textContent).not.toContain('小红书')
+    expect(container.textContent).not.toContain('待接')
+  })
+
+  it('labels representative plays and shows the cover like rate as a percentage', async () => {
+    const post = { platform: 'tiktok', title: '赶集碰拳', author: 'farm', url: 'https://www.tiktok.com/@farm/video/1', thumbnail: '', play: 2401000, likes: 49000, comments: 570 }
+    const centerPayload = {
+      snapshot: {
+        at: 1765000000000, source: {}, scanning: false, intervalMinutes: 120, enabled: true,
+        platforms: ['youtube', 'tiktok', 'reddit', 'x'], sources: ['x', 'youtube', 'tiktok', 'reddit'], platformStats: [],
+        topics: [{
+          id: 't1', title: '赶集碰拳', heat: 900, why: '有量', tags: [], representative: [post],
+          related: [{ ...post, ratio: 49000 / 2401000 }, { ...post, url: 'https://www.tiktok.com/@farm/video/2', ratio: 0.0004 }]
+        }]
+      }
+    }
+    const { container } = await setup(topicRoutes({ '/topic-center': () => ({ body: centerPayload }) }))
+    await openTab(container, 'topics')
+    const meta = [...container.querySelectorAll('.vw-tc-rep-meta i')].map(node => node.textContent)
+    expect(meta[0]).toBe('播放 240.1万')
+    expect(container.textContent).not.toContain('tcPlays')
+    const covers = [...container.querySelectorAll('.vw-tc-cover-meta')]
+    expect(covers[0].querySelector('i').textContent).toBe('赞率 2.0%')
+    expect(covers[1].querySelector('i')).toBeNull()
+    expect(container.textContent).not.toContain('0.0×')
+  })
+
+  it('drafts two topics, with format and evidence chips, and wires known evidence to the sheet', async () => {
+    const { calls, container } = await setup(topicRoutes())
+    await openTab(container, 'topics')
+    await act(async () => { setValue(container.querySelector('.vw-topic-focus input'), 'AI 短片') })
+    const draft = [...container.querySelectorAll('.vw-topics-tools button')].find(node => node.textContent.includes('生成选题'))
+    await act(async () => { draft.click(); await Promise.resolve() })
+    const posted = calls.find(entry => entry.url.endsWith('/topics') && entry.method === 'POST')
+    expect(posted.body).toEqual({ watchId: null, focus: 'AI 短片' })
+    const cards = [...container.querySelectorAll('.vw-topic')]
+    expect(cards).toHaveLength(2)
+    expect(cards[0].querySelector('h3').textContent).toBe('AI 短片为什么在 24 小时里跑出来')
+    expect(cards[0].querySelector('.vw-topic-format').textContent).toBe('短视频')
+    expect(cards[1].querySelector('.vw-topic-format').textContent).toBe('图文')
+    const chips = [...cards[0].querySelectorAll('.vw-topic-ev')]
+    expect(chips.map(chip => chip.textContent)).toEqual(['播放/粉丝 90×', '播放 12万'])
+    expect(chips[0].getAttribute('title')).toBe('BV1xx411c7mD')
+    expect(chips[0].tagName).toBe('BUTTON')
+    expect(chips[1].tagName).toBe('SPAN')
+    expect(navTab(container, 'topics').querySelector('.vw-n').textContent).toBe('2')
+    await act(async () => { chips[0].click() })
+    expect(container.querySelector('.vw-sheet')?.getAttribute('data-bvid')).toBe('BV1xx411c7mD')
+  })
+
+  it('maps MODEL_REQUIRED to the model hint and other failures to the retry text', async () => {
+    let status = 409
+    const { container } = await setup(topicRoutes({ '/topics': entry => entry.method === 'POST' ? { status, body: { error: { code: status === 409 ? 'MODEL_REQUIRED' : 'TOPICS_FAILED' } } } : { body: { topics: [] } } }))
+    await openTab(container, 'topics')
+    const draft = [...container.querySelectorAll('.vw-topics-tools button')].find(node => node.textContent.includes('生成选题'))
+    await act(async () => { draft.click(); await Promise.resolve() })
+    expect(container.querySelector('.vw-topics .vw-error').textContent).toBe('先在 DSH 里设置默认模型，再生成选题。')
+    status = 502
+    await act(async () => { draft.click(); await Promise.resolve() })
+    expect(container.querySelector('.vw-topics .vw-error').textContent).toBe('这次没有生成出来，可以再试一次。')
+  })
+
+  it('lists only demand groups with comments, with their counts and quotes', async () => {
+    const { container } = await setup(topicRoutes())
+    await openTab(container, 'topics')
+    const demand = container.querySelector('.vw-demand')
+    expect(demand.querySelector('.vw-demand-head').textContent).toBe('观众需求')
+    expect(demand.querySelector('.vw-demand-sub').textContent).toBe('12 条视频 · 64 条评论')
+    const groups = [...demand.querySelectorAll('.vw-demand-group')]
+    expect(groups.map(group => group.getAttribute('data-tag'))).toEqual(['question', 'request'])
+    expect(groups.map(group => group.querySelector('.vw-demand-count').textContent)).toEqual(['7', '3'])
+    expect(groups[0].querySelector('.vw-demand-text').textContent).toBe('这个模型要多少钱？')
+    expect(groups[0].querySelector('small').textContent).toContain('♥ 32')
+    expect(demand.textContent).not.toContain('求更多')
+  })
+
+  it('switches a watch to a channel, finds the uploader and saves it by mid', async () => {
+    const { calls, container } = await setup(topicRoutes())
+    await act(async () => { container.querySelector('.vw-watch-gear').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    const field = label => [...dialog.querySelectorAll('.vw-field')].find(node => node.firstElementChild?.textContent === label)
+    const kind = [...field('监控类型').querySelectorAll('button')].find(node => node.textContent === 'UP 主')
+    await act(async () => { kind.click() })
+    expect(kind.getAttribute('aria-pressed')).toBe('true')
+    expect(field('关键词')).toBeUndefined()
+    expect(field('必须包含标签')).toBeUndefined()
+    expect(field('排除词')).toBeUndefined()
+    expect(field('投稿页数')).not.toBeUndefined()
+    const query = dialog.querySelector('.vw-channel-field input')
+    expect(query.getAttribute('placeholder')).toBe('输入 UP 主名字')
+    await act(async () => { setValue(query, '测试UP') })
+    const find = [...dialog.querySelectorAll('.vw-channel-field button')].find(node => node.textContent === '查找')
+    await act(async () => { find.click(); await Promise.resolve() })
+    expect(calls.find(entry => entry.url.includes('/channel?name='))?.url).toContain(encodeURIComponent('测试UP'))
+    expect(dialog.querySelector('.vw-channel-picked b').textContent).toBe('@测试UP · 12,345 粉丝')
+    await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    const posted = calls.find(entry => entry.url.endsWith('/watches/update'))
+    expect(posted.body).toMatchObject({ id: 'w1', kind: 'channel', channel: { mid: 42, name: '测试UP' } })
+    expect(posted.body.channel).toMatchObject({ mid: 42, fans: 12345 })
+  })
+
+  it('shows the scan budget under the filters, and stays quiet when it fails', async () => {
+    const { container } = await setup(topicRoutes())
+    await act(async () => { container.querySelector('.vw-watch-card[data-watch="w1"] .vw-watch-main').click() })
+    expect(container.querySelector('.vw-main .vw-budget').textContent).toBe('本次预计 4 次请求 · 约 2 分钟')
+    const failed = await setup(topicRoutes({ '/budget': () => ({ status: 500, body: { error: { code: 'UNAVAILABLE' } } }) }))
+    await act(async () => { failed.container.querySelector('.vw-watch-card[data-watch="w1"] .vw-watch-main').click() })
+    expect(failed.container.querySelector('.vw-budget')).toBeNull()
+    expect(failed.container.querySelector('.vw-main .vw-error')).toBeNull()
+  })
+
+  it('builds a standalone, escaped topics export', async () => {
+    const plugin = await loadClient()
+    const set = topicSet({
+      notes: '<b>x</b>',
+      items: [{
+        title: '<script>alert(1)</script>', why: 'a & b "quoted"', format: '串帖',
+        evidence: [{ bvid: 'BV1xx411c7mD', metric: 'play', value: "1'000", label: '播放' }]
+      }]
+    })
+    const html = plugin.buildTopicsHtml({ set, demand: demandPayload, watchName: '<i>AI</i>', now: 1765000000000 })
+    expect(html.startsWith('<!doctype html><html lang="zh">')).toBe(true)
+    expect(html).toContain('<style>')
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    expect(html).toContain('&lt;b&gt;x&lt;/b&gt;')
+    expect(html).toContain('a &amp; b &quot;quoted&quot;')
+    expect(html).toContain('1&#39;000')
+    expect(html).not.toContain('<script>')
+    expect(html).not.toContain('undefined')
+    expect(html).toContain('观众需求')
+    expect(html).toContain('这个模型要多少钱？')
+  })
+
   it('renders English copy', async () => {
     installFetch(route())
     const plugin = await loadClient()
@@ -1666,7 +2059,7 @@ describe('video workbench client', () => {
     await act(async () => { plugin.apply(host.ctx) })
     const container = await mount(host)
     await act(async () => {})
-    expect([...container.querySelectorAll('.vw-nav button')].map(node => node.firstChild.textContent)).toEqual(['Board', 'Library', 'Studio'])
+    expect([...container.querySelectorAll('.vw-nav button')].map(node => node.firstChild.textContent)).toEqual(['Board', 'Topics', 'Library', 'Studio'])
     await openTab(container, 'studio')
     expect(container.querySelector('.vw-start').textContent).toBe('Start re-cut')
   })
