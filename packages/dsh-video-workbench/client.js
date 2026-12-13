@@ -189,13 +189,16 @@ window.__ModuleLoader__.load({
         tcLoadFailed: '选题中心没有加载出来，可以再试一次。',
         'error.TOPIC_QUERY_REQUIRED': '先写一句我的定位或主题，再出选题。',
         'error.TOPIC_CENTER_FAILED': '这次没有扫成，过一会儿再试。',
-        tcSourcesLabel: '来源状态',
-        tcStatusLinked: '已接', tcStatusFree: '免费',
-        tcStatusKey: '需要 Monid Key', tcStatusError: '出错', tcStatusOff: '未扫描',
+        tcLaneLabel: '来源',
+        tcLaneSettings: '来源设置',
+        tcLaneOff: '已关闭', tcLaneNeedKey: '需要 Key',
+        tcLaneTimeoutShort: '超时', tcLaneQuotaShort: '额度用完', tcLaneFailedShort: '失败',
+        tcLaneKeepOne: '至少保留一个来源',
+        tcLaneSettingsHint: '这里只改设置，下次扫描才生效。',
+        tcLaneVolume: '本路合计 {n} {unit}',
+        tcStatusOff: '未扫描',
         tcConfigure: '去配置', tcNeedKeyHint: '配好 Key 就能拉数据',
         tcItems: '{n} 条', tcPlay: '播放', tcTopEmpty: '还没有抓到内容',
-        tcSourceOnHint: '点一下关掉这个来源', tcSourceOffHint: '点一下重新接上这个来源',
-        tcSourceOff: '已关掉 · 刷新时不会扫这一路',
         tcLaneTimeout: '这一路超时了，再刷一次试试',
         tcLaneQuota: '免费额度用完了，等一小时再刷',
         tcLaneFailed: '这一路这次没拉到，不影响其他来源',
@@ -560,13 +563,16 @@ window.__ModuleLoader__.load({
         tcLoadFailed: 'The topic center did not load. Try again.',
         'error.TOPIC_QUERY_REQUIRED': 'Add a positioning line or topic first, then draft.',
         'error.TOPIC_CENTER_FAILED': 'This scan did not go through. Try again in a moment.',
-        tcSourcesLabel: 'Source status',
-        tcStatusLinked: 'Connected', tcStatusFree: 'Free',
-        tcStatusKey: 'Needs Monid key', tcStatusError: 'Error', tcStatusOff: 'Not scanned',
+        tcLaneLabel: 'Sources',
+        tcLaneSettings: 'Sources',
+        tcLaneOff: 'Off', tcLaneNeedKey: 'Needs key',
+        tcLaneTimeoutShort: 'Timed out', tcLaneQuotaShort: 'Quota spent', tcLaneFailedShort: 'Failed',
+        tcLaneKeepOne: 'Keep at least one source on',
+        tcLaneSettingsHint: 'These only change settings; the next scan uses them.',
+        tcLaneVolume: '{n} {unit} on this lane',
+        tcStatusOff: 'Not scanned',
         tcConfigure: 'Configure', tcNeedKeyHint: 'Add a key to pull data',
         tcItems: '{n}', tcPlay: 'plays', tcTopEmpty: 'Nothing captured yet',
-        tcSourceOnHint: 'Click to turn this source off', tcSourceOffHint: 'Click to switch this source back on',
-        tcSourceOff: 'Off · skipped on the next scan',
         tcLaneTimeout: 'This lane timed out; refresh to retry',
         tcLaneQuota: 'Free quota is spent; try again in an hour',
         tcLaneFailed: 'This lane failed; the other sources still work',
@@ -1710,8 +1716,8 @@ window.__ModuleLoader__.load({
 
       /** Picking sources is a setting, never a scan: the next refresh uses whatever is ticked here. */
       const patchSources = useCallback(async id => {
-        const current = state.snapshot?.sources
-        const base = Array.isArray(current) && current.length ? current : ['x', 'youtube', 'tiktok', 'reddit']
+        const base = tcSourceList(state.snapshot?.sources)
+        if (base.length <= 1 && base.includes(id)) return
         const next = base.includes(id) ? base.filter(item => item !== id) : [...base, id]
         if (!next.length) return
         setState(state_ => ({
@@ -1731,7 +1737,12 @@ window.__ModuleLoader__.load({
           }))
         } catch (error) {
           if (!alive.current) return
-          setState(state_ => ({ ...state_, patching: false, error: error?.code || 'UNAVAILABLE' }))
+          /** The optimistic tick is reverted so the panel never disagrees with the server. */
+          setState(state_ => ({
+            ...state_, patching: false, error: error?.code || 'UNAVAILABLE',
+            snapshot: state_.snapshot ? { ...state_.snapshot, sources: base } : state_.snapshot,
+            sources: base
+          }))
         }
       }, [state.snapshot?.sources])
 
@@ -2496,67 +2507,82 @@ small{color:#8b867f}
       } catch { return false }
     }
 
-    function TopicSourceCard({ t, platform, stat, on, scanning, onSettings, onToggle }) {
-      const label = platform.label
-      const status = stat?.status === 'ok' || stat?.status === 'key' || stat?.status === 'error' ? stat.status : 'off'
-      const tone = status === 'ok' ? 'ok' : status === 'key' ? 'key' : status === 'error' ? 'error' : 'idle'
-      const chip = status === 'ok' ? (platform.id === 'x' ? t('tcStatusLinked') : t('tcStatusFree'))
-        : status === 'key' ? t('tcStatusKey')
-          : status === 'error' ? t('tcStatusError') : t('tcStatusOff')
-      /** An errored lane says why: a slow lane and a missing key are different problems. */
-      const reason = stat?.error === 'CROSS_TIMEOUT' ? t('tcLaneTimeout')
-        : stat?.error === 'CROSS_QUOTA' ? t('tcLaneQuota')
-          : stat?.error === 'CROSS_KEY_REQUIRED' ? t('tcNeedKeyHint')
-            : stat?.error ? t('tcLaneFailed') : ''
-      const total = stat?.count
-      const reddit = platform.id === 'reddit'
-      const volume = reddit
-        ? stat?.likes ?? stat?.plays ?? stat?.views
-        : stat?.plays ?? stat?.likes ?? stat?.views
-      const unit = stat?.unit === '赞' ? t('tcLike') : stat?.unit === '播放' ? t('tcPlay') : reddit ? t('tcLike') : t('tcPlay')
-      /** A lane that fetched rows but used none says so instead of showing the noise as a number. */
-      const idle = total === 0 && Number(stat?.fetched) > 0
-      const big = Number.isFinite(volume) ? `${tcNumber(volume)} ${unit}`
-        : idle ? t('tcNoRelevant')
-          : Number.isFinite(total) ? t('tcItems', { n: tcNumber(total) })
-            : '—'
-      const detail = idle ? t('tcFetchedUnused', { n: tcNumber(stat.fetched) })
-        : [
-          Number.isFinite(total) ? t('tcItems', { n: tcNumber(total) }) : null,
-          stat?.topTitle || null
-        ].filter(Boolean).join(' · ') || t('tcTopEmpty')
-      /** Compact lane pill: platform, state, and one number. Details move to the tooltip. */
-      return h('article', {
-        className: 'vw-tc-src', 'data-platform': platform.id, 'data-status': status,
-        'data-on': on === false ? 'false' : 'true', 'data-busy': scanning ? 'true' : undefined
-      },
-        h('header', null,
-          h('b', null, label),
-          h('button', {
-            type: 'button', className: 'vw-tc-chip vw-tc-chip-btn', 'data-tone': tone,
-            'aria-pressed': on === false ? 'false' : 'true',
-            title: on === false ? t('tcSourceOffHint') : t('tcSourceOnHint'),
-            onClick: () => onToggle?.(platform.id)
-          }, chip)),
-        h('strong', { title: stat?.topTitle || undefined }, big),
-        h('small', { title: [detail, reason, on === false ? t('tcSourceOff') : ''].filter(Boolean).join(' · ') || undefined },
-          on === false ? t('tcSourceOff')
-            : status === 'key' ? h('button', { type: 'button', className: 'vw-tc-link', onClick: onSettings }, t('tcConfigure'))
-              : reason || detail))
+    const TC_DEFAULT_SOURCES = ['x', 'youtube', 'tiktok', 'reddit']
+    const tcSourceList = sources => Array.isArray(sources) && sources.length ? sources : TC_DEFAULT_SOURCES
+
+    /**
+     * One lane, one line. `state` is what the line says; the count is only interesting when the lane ran.
+     * A lane that is off is a setting, a lane that needs a key is a setup problem, and an empty lane is data.
+     */
+    function topicLaneState(t, platform, stat, on) {
+      if (on === false) return { state: 'off', text: t('tcLaneOff'), detail: t('tcLaneOff') }
+      if (!stat) return { state: 'idle', text: t('tcStatusOff'), detail: '' }
+      const failed = stat.error === 'CROSS_TIMEOUT' ? { text: t('tcLaneTimeoutShort'), detail: t('tcLaneTimeout') }
+        : stat.error === 'CROSS_QUOTA' ? { text: t('tcLaneQuotaShort'), detail: t('tcLaneQuota') }
+          : stat.error === 'CROSS_KEY_REQUIRED' ? { text: t('tcLaneNeedKey'), detail: t('tcLaneNeedKey') }
+            : stat.error ? { text: t('tcLaneFailedShort'), detail: t('tcLaneFailed') } : null
+      if (failed) return { state: stat.error === 'CROSS_KEY_REQUIRED' ? 'key' : 'error', ...failed }
+      const count = Number(stat.count)
+      const fetched = Number(stat.fetched)
+      if (Number.isFinite(count) && count > 0) {
+        const volume = platform.id === 'reddit' ? stat.likes ?? stat.plays : stat.plays ?? stat.likes
+        const unit = stat.unit === '赞' ? t('tcLike') : t('tcPlay')
+        return {
+          state: 'ok', text: t('tcItems', { n: tcNumber(count) }),
+          detail: [
+            Number.isFinite(volume) ? t('tcLaneVolume', { n: tcNumber(volume), unit }) : null,
+            stat.topTitle || null
+          ].filter(Boolean).join(' · ')
+        }
+      }
+      if (Number.isFinite(fetched) && fetched > 0) return { state: 'empty', text: t('tcNoRelevant'), detail: t('tcFetchedUnused', { n: tcNumber(fetched) }) }
+      return { state: 'empty', text: t('tcNoRelevant'), detail: t('tcTopEmpty') }
     }
 
-    function TopicSources({ t, stats, sources, scanning, onSettings, onToggle }) {
+    /** The board's provenance: which lanes fed it and how much each brought. Settings live one tap away. */
+    function TopicLaneSummary({ t, stats, sources, open, onOpen }) {
       const byPlatform = new Map((Array.isArray(stats) ? stats : []).map(stat => [stat?.platform, stat]))
-      const picked = Array.isArray(sources) && sources.length ? sources : ['x', 'youtube', 'tiktok', 'reddit']
-      /** One strip instead of four cards: the lane list is a setting, not the page's subject. */
-      return h('section', { className: 'vw-tc-lanes', 'aria-label': t('tcSourcesLabel') },
-        h('span', { className: 'vw-tc-lanes-label' }, t('tcSourcesLabel')),
-        h('div', { className: 'vw-tc-sources' },
-          TC_STRIP.map(platform => h(TopicSourceCard, {
-            key: platform.id, t, platform, stat: byPlatform.get(platform.id),
-            on: picked.includes(platform.id),
-            scanning, onSettings, onToggle
-          }))))
+      const picked = tcSourceList(sources)
+      return h('div', { className: 'vw-tc-lanes' },
+        h('span', { className: 'vw-tc-lanes-label', title: t('tcBoardHint') }, t('tcLaneLabel')),
+        h('ul', { className: 'vw-tc-lane-list' }, TC_STRIP.map(platform => {
+          const lane = topicLaneState(t, platform, byPlatform.get(platform.id), picked.includes(platform.id))
+          return h('li', {
+            key: platform.id, className: 'vw-tc-lane', 'data-platform': platform.id, 'data-state': lane.state,
+            title: lane.detail || undefined
+          },
+            h('b', null, platform.label),
+            lane.text ? h('span', null, lane.text) : null)
+        })),
+        h('button', {
+          type: 'button', className: 'vw-tc-lane-toggle', 'aria-expanded': open ? 'true' : 'false',
+          'aria-controls': 'vw-tc-lane-panel', onClick: onOpen
+        }, h(Icon, { name: 'gear', size: 12 }), t('tcLaneSettings')))
+    }
+
+    function TopicLaneSettings({ t, stats, sources, onSettings, onToggle, keepOne }) {
+      const byPlatform = new Map((Array.isArray(stats) ? stats : []).map(stat => [stat?.platform, stat]))
+      const picked = tcSourceList(sources)
+      return h('div', { className: 'vw-tc-lane-panel', id: 'vw-tc-lane-panel' },
+        TC_STRIP.map(platform => {
+          const on = picked.includes(platform.id)
+          const lane = topicLaneState(t, platform, byPlatform.get(platform.id), on)
+          return h('label', {
+            key: platform.id, className: 'vw-tc-lane-opt', 'data-state': lane.state,
+            title: lane.detail || undefined
+          },
+            h('input', {
+              type: 'checkbox', checked: on, disabled: on && keepOne,
+              onChange: () => onToggle?.(platform.id)
+            }),
+            h('b', null, platform.label),
+            h('span', { className: 'vw-tc-lane-opt-state' }, lane.text || t('tcStatusOff')),
+            lane.state === 'key' ? h('button', {
+              type: 'button', className: 'vw-tc-link', onClick: event => { event.preventDefault(); onSettings?.() }
+            }, t('tcConfigure')) : null)
+        }),
+        h('p', { className: 'vw-tc-lane-panel-foot' },
+          keepOne ? t('tcLaneKeepOne') : t('tcLaneSettingsHint')))
     }
 
     function TopicScope({ t, brief, onBrief, canScan, scanning, onScan, calls }) {
@@ -2596,15 +2622,15 @@ small{color:#8b867f}
           h('small', { className: 'vw-tc-aside' }, t('tcBriefNote'))) : null)
     }
 
-    function TopicFilters({ t, value, onChange, label }) {
+    function TopicFilters({ t, value, onChange }) {
       const key = id => `tcFilter${id[0].toUpperCase()}${id.slice(1)}`
       return h('div', { className: 'vw-tc-filters' },
         h('div', { className: 'vw-tc-step' }, h('i', null, '2'), h('span', null, t('tcStep2'))),
-        h('div', { className: 'vw-tc-chips', role: 'group' }, TC_FILTERS.map(id => h('button', {
+        h('div', { className: 'vw-tc-chips', role: 'group', 'aria-label': t('tcStep2') }, TC_FILTERS.map(id => h('button', {
           key: id, type: 'button', className: 'vw-tc-chip-btn', 'aria-pressed': value === id ? 'true' : 'false',
           onClick: () => onChange(id)
-        }, t(key(id))))),
-        h('span', { className: 'vw-tc-current', title: label || undefined }, label || t('tcPickHint')))
+        }, t(key(id)))))
+      )
     }
 
     function TopicRow({ t, topic, rank, max, selected, onSelect }) {
@@ -2737,6 +2763,7 @@ small{color:#8b867f}
       const [filter, setFilter] = useState('all')
       const [selectedId, setSelectedId] = useState(null)
       const [details, setDetails] = useState({})
+      const [laneOpen, setLaneOpen] = useState(false)
       const alive = useRef(true)
       const briefTouched = useRef(false)
       const targetsSeeded = useRef(false)
@@ -2903,11 +2930,10 @@ small{color:#8b867f}
           onCopyWechat: () => { void copyWechat() }
         }))
 
+      const pickedSources = tcSourceList(snapshot?.sources ?? center.sources)
+      const keepOne = pickedSources.length <= 1
+
       const centerPane = h('div', { className: 'vw-tc-center', 'data-state': center.ready ? (snapshot ? 'ready' : 'empty') : 'loading' },
-        h(TopicSources, {
-          t, stats: snapshot?.platformStats, sources: snapshot?.sources ?? center.sources,
-          scanning: Boolean(snapshot?.scanning), onSettings, onToggle: center.patchSources
-        }),
         h(TopicScope, { t, brief, onBrief: editBrief, canScan, scanning: center.scanning, onScan: scan, calls }),
         !center.ready ? h(React.Fragment, null,
           h('div', { className: 'vw-tc-skel', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5].map(index => h('i', { key: index }))),
@@ -2924,8 +2950,17 @@ small{color:#8b867f}
                 h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: onBoard }, h(Icon, { name: 'grid', size: 14 }), t('toBoard'))))
             : h(React.Fragment, null,
               h('div', { className: 'vw-tc-board-head' },
-                h(TopicFilters, { t, value: filter, onChange: setFilter, label: selectedLabel }),
-                h('span', { className: 'vw-tc-board-hint' }, t('tcBoardHint'))),
+                h(TopicFilters, { t, value: filter, onChange: setFilter }),
+                h('div', { className: 'vw-tc-board-meta' },
+                  h(TopicLaneSummary, {
+                    t, stats: snapshot.platformStats, sources: pickedSources,
+                    open: laneOpen, onOpen: () => setLaneOpen(open => !open)
+                  }),
+                  h('span', { className: 'vw-tc-current', title: selectedLabel || undefined }, selectedLabel || t('tcPickHint')))),
+              laneOpen ? h(TopicLaneSettings, {
+                t, stats: snapshot.platformStats, sources: pickedSources,
+                keepOne, onSettings, onToggle: center.patchSources
+              }) : null,
               detailPane))
 
       return h('div', { className: 'vw-topics' },
@@ -5507,28 +5542,33 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-stamp{display:inline-flex;align-items:center;gap:8px;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .vw-tc-stamp em{font-style:normal;color:var(--vw-ink-4);opacity:.8}
 .vw-tc-scan{height:32px;padding:0 16px;font-size:13px}
-.vw-tc-lanes{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 8px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-tc-lanes{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .vw-tc-lanes-label{flex:none;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;letter-spacing:.04em}
-.vw-tc-sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1 1 auto;min-width:0}
-.vw-tc-src{display:flex;align-items:baseline;gap:6px;min-width:0;padding:5px 8px;border-radius:8px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line)}
-.vw-tc-src header{display:flex;align-items:center;gap:4px;flex:none;min-width:0}
-.vw-tc-src b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vw-ink-2);font-size:11px;line-height:16px;font-weight:600}
-.vw-tc-chip{flex:none;max-width:100%;padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--vw-ok) 12%,transparent);color:var(--vw-ok);font-size:9px;line-height:14px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vw-tc-chip[data-tone=idle]{background:var(--vw-hover);color:var(--vw-ink-4)}
-.vw-tc-chip[data-tone=key]{background:color-mix(in srgb,var(--vw-hot) 14%,transparent);color:var(--vw-hot)}
-.vw-tc-chip[data-tone=error]{background:color-mix(in srgb,var(--vw-error) 12%,transparent);color:var(--vw-error)}
-.vw-tc-src strong{flex:none;overflow:hidden;color:var(--vw-ink);font-size:11.5px;line-height:16px;font-weight:500;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
-.vw-tc-src small{flex:1 1 auto;min-width:0;overflow:hidden;color:var(--vw-ink-4);font-size:10px;line-height:15px;text-overflow:ellipsis;white-space:nowrap}
-.vw-tc-src small .vw-tc-link{font-size:10px;line-height:15px}
-/* A source card is a switch: the chip is the button, the rest of the card stays quiet. */
-.vw-tc-chip-btn{height:auto;border:0;cursor:pointer;font-family:inherit;letter-spacing:0;transition:opacity .15s ease}
-.vw-tc-chip-btn:hover{opacity:.72}
-.vw-tc-chip-btn:focus-visible{outline:2px solid var(--vw-accent);outline-offset:2px}
-.vw-tc-src[data-on=false]{box-shadow:inset 0 0 0 .5px var(--vw-line);opacity:.55}
-.vw-tc-src[data-on=false] .vw-tc-chip{background:var(--vw-hover);color:var(--vw-ink-4)}
-.vw-tc-src[data-on=false] strong{color:var(--vw-ink-4)}
-.vw-tc-src[data-busy=true] strong{animation:vw-tc-pulse 1.4s ease-in-out infinite}
-@keyframes vw-tc-pulse{50%{opacity:.45}}
+.vw-tc-lane-list{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;min-width:0;list-style:none}
+.vw-tc-lane{display:inline-flex;align-items:center;gap:5px;min-width:0;color:var(--vw-ink-3);font-size:10.5px;line-height:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vw-tc-lane::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:color-mix(in srgb,var(--vw-ok) 72%,transparent)}
+.vw-tc-lane b{color:var(--vw-ink-2);font-weight:500}
+.vw-tc-lane[data-state=idle]::before{background:var(--vw-line-strong)}
+.vw-tc-lane[data-state=empty]{color:var(--vw-ink-4)}
+.vw-tc-lane[data-state=empty]::before{background:var(--vw-line-strong)}
+.vw-tc-lane[data-state=off],.vw-tc-lane[data-state=off] b{color:var(--vw-ink-4)}
+.vw-tc-lane[data-state=off]::before{background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-tc-lane[data-state=key]::before,.vw-tc-lane[data-state=error]::before{background:var(--vw-hot)}
+.vw-tc-lane[data-state=key] span,.vw-tc-lane[data-state=error] span{color:var(--vw-hot)}
+.vw-tc-lane-toggle{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;height:22px;padding:0 6px;border-radius:6px;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;white-space:nowrap;transition:background .15s,color .15s}
+.vw-tc-lane-toggle:hover{background:var(--vw-hover);color:var(--vw-ink-2)}
+.vw-tc-lane-toggle[aria-expanded=true]{background:var(--vw-hover);color:var(--vw-ink)}
+.vw-tc-lane-toggle svg{flex:none}
+.vw-tc-lane-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 14px;padding:9px 11px 8px;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-tc-lane-opt{display:flex;align-items:center;gap:7px;min-width:0;padding:4px 0;color:var(--vw-ink-2);font-size:11.5px;line-height:16px;cursor:pointer}
+.vw-tc-lane-opt input{flex:none;width:14px;height:14px;margin:0;accent-color:var(--vw-accent);cursor:pointer}
+.vw-tc-lane-opt input:disabled{cursor:not-allowed}
+.vw-tc-lane-opt b{font-weight:500;white-space:nowrap}
+.vw-tc-lane-opt-state{min-width:0;overflow:hidden;color:var(--vw-ink-4);font-size:10.5px;text-overflow:ellipsis;white-space:nowrap}
+.vw-tc-lane-opt[data-state=off] b{color:var(--vw-ink-4)}
+.vw-tc-lane-opt[data-state=key] .vw-tc-lane-opt-state,.vw-tc-lane-opt[data-state=error] .vw-tc-lane-opt-state{color:var(--vw-hot)}
+.vw-tc-lane-opt .vw-tc-link{margin-left:auto;font-size:10.5px}
+.vw-tc-lane-panel-foot{grid-column:1/-1;margin:2px 0 0;color:var(--vw-ink-4);font-size:10.5px;line-height:15px}
 .vw-tc-link{height:auto;padding:0;color:var(--vw-accent);font-size:10.5px;line-height:15px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 .vw-tc-step{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--vw-ink-3);font-size:11px;line-height:16px;letter-spacing:.02em;white-space:nowrap}
 .vw-tc-step i{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:color-mix(in srgb,var(--vw-accent) 14%,transparent);color:var(--vw-accent);font-family:var(--vw-serif);font-size:10px;font-style:italic;line-height:1}
@@ -5654,9 +5694,7 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-legacy-body{display:flex;flex-direction:column;gap:12px;min-width:0}
 .vw-tc-legacy-note{padding-left:2px}
 @container vw (max-width:1180px){
-.vw-tc-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
-.vw-tc-lanes{flex-wrap:wrap;gap:6px}
-.vw-tc-lanes-label{display:none}
+.vw-tc-lanes{gap:6px}
 }
 @container vw (max-width:900px){
 .vw-tc-head{flex-direction:column;align-items:stretch;gap:10px}
@@ -5669,7 +5707,6 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-detail{position:static;max-height:none}
 }
 @container vw (max-width:620px){
-.vw-tc-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
 .vw-tc-scope{grid-template-columns:minmax(0,1fr)}
 .vw-tc-ask{flex-wrap:wrap}
 .vw-tc-ask .vw-tc-scan{width:100%}
@@ -6083,27 +6120,24 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 .vw-tc-interval{height:34px}
 .vw-tc-pill{height:22px;line-height:22px;padding:0 9px}
 .vw-tc-stamp{max-width:180px;overflow:hidden;text-overflow:ellipsis}
-.vw-tc-lanes{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:stretch;gap:10px;padding:10px}
-.vw-tc-lanes-label{display:flex;align-items:center;padding:0 4px;color:var(--vw-ink-3);font-size:11px;font-weight:500;letter-spacing:.04em}
-.vw-tc-sources{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.vw-tc-src{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-height:70px;padding:9px 10px;border-radius:10px}
-.vw-tc-src header{justify-content:space-between;width:100%}
-.vw-tc-src b{font-size:12px}
-.vw-tc-src strong{font-size:13px;line-height:18px}
-.vw-tc-src small{display:block;min-height:15px;line-height:15px}
-.vw-tc-scope{grid-template-columns:auto minmax(0,1fr);gap:8px 14px;padding:12px 14px 10px}
-.vw-tc-scope .vw-tc-step{padding-top:8px;font-weight:500}
-.vw-tc-step i{width:18px;height:18px;font-size:11px}
+.vw-tc-lanes{min-height:22px}
+.vw-tc-lanes-label{font-weight:500}
+.vw-tc-scope{grid-template-columns:104px minmax(0,1fr);gap:8px 14px;padding:12px 14px 10px}
+.vw-tc-scope .vw-tc-step{align-self:stretch;justify-content:flex-start;min-height:44px;padding:0 10px;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);font-weight:500}
+.vw-tc-step i{flex:none;width:20px;height:20px;font-size:11px;font-style:normal;font-weight:600}
+.vw-tc-step span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .vw-tc-ask-main{height:44px;padding:0 12px}
 .vw-tc-ask-label{color:var(--vw-accent);font-weight:500}
 .vw-tc-ask-main input{font-size:14px}
 .vw-tc-ask .vw-tc-scan{height:44px;padding:0 20px}
 .vw-tc-ask-foot{gap:12px}
-.vw-tc-current{justify-self:end;max-width:360px;padding:3px 8px;border-radius:6px;background:var(--vw-hover);text-align:left}
-.vw-tc-board-head{gap:8px;padding-top:2px}
-.vw-tc-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.vw-tc-board-head{gap:9px;padding-top:2px}
+.vw-tc-filters{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;min-width:0}
+.vw-tc-filters>.vw-tc-step{align-self:center}
 .vw-tc-chips{min-width:0}
-.vw-tc-board-hint{padding-left:2px}
+.vw-tc-board-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:6px 14px;padding:0 4px;min-width:0}
+.vw-tc-board-hint{min-width:0;color:var(--vw-ink-4);font-size:10.5px;line-height:15px}
+.vw-tc-current{justify-self:end;max-width:min(460px,48%);min-width:0;overflow:hidden;padding:3px 8px;border-radius:6px;background:var(--vw-hover);color:var(--vw-ink-4);font-size:11px;line-height:16px;text-align:right;text-overflow:ellipsis;white-space:nowrap}
 .vw-tc-body{grid-template-columns:minmax(0,1fr) minmax(340px,370px);gap:16px}
 .vw-tc-list{gap:9px}
 .vw-tc-list-head{padding-bottom:2px}
@@ -6121,15 +6155,11 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 .vw-tc-why{font-size:12.5px;line-height:20px}
 .vw-tc-sec{gap:8px}
 .vw-tc-legacy{margin-top:2px}
-@container vw (max-width:1180px){
-  .vw-tc-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 @container vw (max-width:900px){
   .vw-tc-head{display:flex;flex-direction:column;gap:10px}
   .vw-tc-head-actions{justify-content:flex-start}
   .vw-tc-sub{max-width:none}
-  .vw-tc-lanes{grid-template-columns:minmax(0,1fr)}
-  .vw-tc-lanes-label{padding:0}
+  .vw-tc-lane-toggle{margin-left:0}
   .vw-tc-body{grid-template-columns:minmax(0,1fr)}
   .vw-tc-detail{position:static;max-height:none}
 }
@@ -6137,11 +6167,13 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
   .vw-topics{padding:8px 14px 24px}
   .vw-tc-head-actions{align-items:stretch}
   .vw-tc-head-actions .vw-tc-stamp{flex-basis:100%;max-width:none}
-  .vw-tc-scope{padding:10px}
+  .vw-tc-scope{grid-template-columns:88px minmax(0,1fr);padding:10px}
   .vw-tc-ask-main{height:42px}
   .vw-tc-ask .vw-tc-scan{height:40px}
-  .vw-tc-filters{grid-template-columns:minmax(0,1fr)}
-  .vw-tc-current{justify-self:start;max-width:100%}
+  .vw-tc-filters{grid-template-columns:auto minmax(0,1fr);gap:10px}
+  .vw-tc-board-meta{grid-template-columns:minmax(0,1fr);gap:5px;padding:0 2px}
+  .vw-tc-lane-panel{grid-template-columns:minmax(0,1fr)}
+  .vw-tc-current{justify-self:start;max-width:100%;text-align:left}
   .vw-tc-row{grid-template-columns:26px 72px minmax(0,1fr);gap:8px}
   .vw-tc-thumb{width:72px}
   .vw-tc-heat{grid-column:1/-1}

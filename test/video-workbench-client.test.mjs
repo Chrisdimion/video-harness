@@ -1909,7 +1909,7 @@ describe('video workbench client', () => {
     expect(navTab(container, 'topics').querySelector('.vw-n')).toBeNull()
   })
 
-  it('offers only the four free lanes in the topic center', async () => {
+  it('summarizes the four lanes in one line instead of four status cards', async () => {
     const centerPayload = {
       snapshot: {
         at: 1765000000000, source: {}, scanning: false, intervalMinutes: 120, enabled: true,
@@ -1925,12 +1925,16 @@ describe('video workbench client', () => {
     const { container } = await setup(topicRoutes({ '/topic-center': () => ({ body: centerPayload }) }))
     await openTab(container, 'topics')
     await openLegacy(container)
-    const cards = [...container.querySelectorAll('.vw-tc-src')]
-    expect(cards.map(card => card.getAttribute('data-platform'))).toEqual(['x', 'youtube', 'tiktok', 'reddit'])
-    expect(cards.map(card => card.querySelector('b').textContent)).toEqual(['X', 'YouTube', 'TikTok', 'Reddit'])
-    expect(cards.map(card => card.getAttribute('data-status'))).toEqual(['ok', 'ok', 'ok', 'ok'])
-    expect(cards[0].querySelector('.vw-tc-chip').textContent).toBe('已接')
-    expect(cards[1].querySelector('.vw-tc-chip').textContent).toBe('免费')
+    const lanes = [...container.querySelectorAll('.vw-tc-lane')]
+    expect(lanes.map(lane => lane.getAttribute('data-platform'))).toEqual(['x', 'youtube', 'tiktok', 'reddit'])
+    expect(lanes.map(lane => lane.querySelector('b').textContent)).toEqual(['X', 'YouTube', 'TikTok', 'Reddit'])
+    expect(lanes.map(lane => lane.getAttribute('data-state'))).toEqual(['ok', 'ok', 'ok', 'ok'])
+    expect(lanes.map(lane => lane.querySelector('span').textContent)).toEqual(['3 条', '4 条', '2 条', '1 条'])
+    // The lane line is the board's provenance, so the old card copy is gone for good.
+    const laneText = container.querySelector('.vw-tc-lanes').textContent
+    expect(laneText).not.toContain('来源状态')
+    expect(laneText).not.toContain('已接')
+    expect(laneText).not.toContain('免费')
     expect(container.textContent).not.toContain('小红书')
     expect(container.textContent).not.toContain('待接')
   })
@@ -1953,9 +1957,19 @@ describe('video workbench client', () => {
     expect(container.querySelector('.vw-tc-ask-label').textContent).toBe('我想做')
     expect(container.querySelector('.vw-tc-ask input').value).toBe('农村赶集')
 
-    // The lane list is a single compact strip, not four big cards.
-    expect(container.querySelectorAll('.vw-tc-sources .vw-tc-src')).toHaveLength(4)
-    expect(container.querySelector('.vw-tc-lanes .vw-tc-lanes-label').textContent).toBe('来源状态')
+    // The lane line sits under the filter row and the source settings stay folded.
+    expect(container.querySelector('.vw-tc-board-hint')).toBeNull()
+    expect(container.querySelector('.vw-tc-lanes .vw-tc-lanes-label').textContent).toBe('来源')
+    expect(container.querySelectorAll('.vw-tc-lane')).toHaveLength(4)
+    // A lane that is on but has no row yet says so; it is not a blank chip.
+    expect(container.querySelector('.vw-tc-lane[data-platform=youtube]').textContent).toBe('YouTube未扫描')
+    expect(container.querySelector('.vw-tc-lane[data-platform=x]').textContent).toBe('X已关闭')
+    expect(container.querySelector('.vw-tc-lane-panel')).toBeNull()
+    const laneToggle = container.querySelector('.vw-tc-lane-toggle')
+    expect(laneToggle.getAttribute('aria-expanded')).toBe('false')
+    await act(async () => { laneToggle.click() })
+    expect(container.querySelector('.vw-tc-lane-toggle').getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelectorAll('.vw-tc-lane-panel input[type=checkbox]')).toHaveLength(4)
 
     // Benchmarks stay folded so a newcomer sees one field, not two.
     expect(container.querySelector('.vw-tc-brief')).toBeNull()
@@ -1971,6 +1985,58 @@ describe('video workbench client', () => {
     expect(container.querySelector('.vw-tc-item .vw-tc-make').textContent).toBe('开做')
     expect(container.querySelectorAll('.vw-tc-detail [data-action="make"]')).toHaveLength(1)
     expect(container.querySelector('.vw-tc-take small').textContent).toBe('点一条看理由，或直接开做')
+  })
+
+  it('keeps the last source locked and says why in the settings panel', async () => {
+    const centerPayload = {
+      snapshot: {
+        at: 1765000000000, source: {}, scanning: false, intervalMinutes: 120, enabled: true,
+        topics: [], platforms: ['youtube'], sources: ['youtube'],
+        platformStats: [{ platform: 'youtube', status: 'ok', count: 4, plays: 9000, topTitle: 'YouTube 同题' }]
+      }
+    }
+    const { container } = await setup(topicRoutes({ '/topic-center': () => ({ body: centerPayload }) }))
+    await openTab(container, 'topics')
+    await openLegacy(container)
+
+    const lanes = [...container.querySelectorAll('.vw-tc-lane')]
+    expect(lanes.map(lane => lane.getAttribute('data-state'))).toEqual(['off', 'ok', 'off', 'off'])
+    expect(lanes[0].textContent).toBe('X已关闭')
+
+    await act(async () => { container.querySelector('.vw-tc-lane-toggle').click() })
+    const options = [...container.querySelectorAll('.vw-tc-lane-opt')]
+    expect(options.map(option => option.querySelector('input').checked)).toEqual([false, true, false, false])
+    expect(options[1].querySelector('input').disabled).toBe(true)
+    expect(container.querySelector('.vw-tc-lane-panel-foot').textContent).toBe('至少保留一个来源')
+  })
+
+  it('rolls the source tick back when saving the setting fails', async () => {
+    const centerPayload = {
+      snapshot: {
+        at: 1765000000000, source: {}, scanning: false, intervalMinutes: 120, enabled: true,
+        topics: [], platforms: ['x', 'youtube'], sources: ['x', 'youtube'],
+        platformStats: [
+          { platform: 'x', status: 'ok', count: 3 },
+          { platform: 'youtube', status: 'ok', count: 4 }
+        ]
+      }
+    }
+    const { container, calls } = await setup(topicRoutes({
+      '/topic-center': () => ({ body: centerPayload }),
+      '/topic-center/settings': () => ({ status: 503, body: { error: { code: 'UNAVAILABLE' } } })
+    }))
+    await openTab(container, 'topics')
+    await openLegacy(container)
+    await act(async () => { container.querySelector('.vw-tc-lane-toggle').click() })
+
+    const option = () => [...container.querySelectorAll('.vw-tc-lane-opt')][0]
+    await act(async () => { option().querySelector('input').click() })
+    await act(async () => {})
+
+    const posted = calls.filter(entry => entry.url.endsWith('/topic-center/settings')).pop()
+    expect(posted.body).toEqual({ sources: ['youtube'] })
+    expect(option().querySelector('input').checked).toBe(true)
+    expect(container.querySelector('.vw-tc-lane[data-platform=x]').getAttribute('data-state')).toBe('ok')
   })
 
   it('labels representative plays and shows the cover like rate as a percentage', async () => {
