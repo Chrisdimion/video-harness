@@ -2063,4 +2063,414 @@ describe('video workbench client', () => {
     await openTab(container, 'studio')
     expect(container.querySelector('.vw-start').textContent).toBe('Start re-cut')
   })
+
+  const projectBase = {
+    id: 'p1', title: '农村赶集', targets: ['tiktok'], topic: null, watchId: 'w1',
+    downloadIds: ['d1'], renderIds: [], publish: null, stage: 'clip',
+    counts: { downloads: 1, downloadsDone: 1, renders: 0, rendersDone: 0 }, coverUrl: null, createdAt: 1, updatedAt: 1
+  }
+  const projectState = (project = projectBase, extra = {}) => ({ ...statePayload, projects: [project], activeProject: project?.id ?? null, ...extra })
+  const packed = {
+    ...projectBase, stage: 'package', renderIds: ['r1'],
+    publish: {
+      ytTitle: 'Country market day', tkTitle: '赶集啦', description: '一场农村大集，从清早摆摊到午后收摊。素材来源：小UP。',
+      tagsYt: ['market', 'rural', 'china'], tagsTk: ['赶集', '#农村', 'vlog'], transform: '',
+      sources: [{ url: 'https://www.bilibili.com/video/BV1xx411c7mD', title: '低粉爆款', author: '小UP', license: '转载·需授权' }],
+      coverAt: null, coverFile: null,
+      checks: { title: true, description: true, tags: true, aspect: true, duration: true, source: true, transform: false, cover: false, license: true },
+      links: { youtube: null, tiktok: null }, at: 1
+    }
+  }
+  const bodyOf = (calls, path) => calls.filter(entry => new URL(entry.url, 'http://local').pathname.endsWith(path)).at(-1)?.body
+
+  it('keeps the project bar hidden until a project exists', async () => {
+    const { container } = await setup()
+    expect(container.querySelector('.vw-projbar')).toBeNull()
+    expect(container.querySelector('.vw-projline')).toBeNull()
+  })
+
+  it('shows the active project bar with the steps up to the current stage', async () => {
+    let active = 'p1'
+    const { calls, container } = await setup(route({
+      state: () => projectState(projectBase, { activeProject: active }),
+      '/projects/active': entry => { active = entry.body.id; return { body: { activeProject: active } } }
+    }))
+    const bar = container.querySelector('.vw-projbar')
+    expect(bar.getAttribute('data-stage')).toBe('clip')
+    expect(bar.querySelector('.vw-projbar-title').textContent).toBe('农村赶集')
+    expect([...bar.querySelectorAll('.vw-target')].map(node => node.textContent)).toEqual(['TikTok'])
+    expect([...bar.querySelectorAll('.vw-steps li')].map(node => [node.getAttribute('data-stage'), node.getAttribute('data-state'), node.querySelector('.vw-step-mark').textContent]))
+      .toEqual([['topic', 'done', '✓'], ['reference', 'done', '✓'], ['clip', 'now', '●'], ['package', 'todo', '○'], ['published', 'todo', '○']])
+    const next = bar.querySelector('[data-action="next"]')
+    expect(next.textContent).toBe('下一步 · 去剪辑')
+    await act(async () => { next.click() })
+    expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
+    await act(async () => { container.querySelector('.vw-projbar [data-action="clear"]').click() })
+    expect(bodyOf(calls, '/projects/active')).toEqual({ id: null })
+    expect(container.querySelector('.vw-toast').textContent).toBe('已清除当前片子，片子本身还在')
+    expect(container.querySelector('.vw-projbar').classList.contains('vw-projbar-idle')).toBe(true)
+  })
+
+  it('derives the stage locally when the service sends a bare project', async () => {
+    const bare = { ...projectBase, stage: undefined, downloadIds: ['d1'] }
+    const { container } = await setup(route({ state: projectState(bare, { downloads: [{ ...doneDownload, status: 'running', progress: 20 }] }) }))
+    expect(container.querySelector('.vw-projbar').getAttribute('data-stage')).toBe('reference')
+  })
+
+  it('adds the selected videos to the active project and lands on its library', async () => {
+    let current = { ...projectBase, downloadIds: [], stage: 'topic' }
+    const { calls, container } = await setup(route({
+      state: () => projectState(current),
+      '/projects/attach': entry => {
+        current = { ...current, downloadIds: ['d1'], stage: 'reference' }
+        return { body: { project: current, downloads: [] } }
+      }
+    }))
+    expect(container.querySelector('.vw-projline').textContent).toContain('本片已收 0 条')
+    expect(container.querySelector('.vw-projline input').checked).toBe(true)
+    expect(container.querySelector('.vw-head h1').textContent).toBe('AI 视频')
+    await act(async () => { container.querySelector('.vw-card[data-bvid="BV1xx411c7mD"] .vw-check input').click() })
+    const attach = container.querySelector('.vw-selbar [data-action="attach"]')
+    expect(attach.textContent).toBe('加入片子')
+    await act(async () => { attach.click() })
+    expect(bodyOf(calls, '/projects/attach')).toEqual({ id: 'p1', bvids: ['BV1xx411c7mD'] })
+    expect(container.querySelector('.vw-toast').textContent).toBe('已加入 1 条')
+    expect(navTab(container, 'library').getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('.vw-projbar').getAttribute('data-stage')).toBe('reference')
+  })
+
+  it('asks which project to add to when none is active, then attaches to the pick', async () => {
+    const { calls, container } = await setup(route({
+      state: projectState(projectBase, { activeProject: null }),
+      '/projects/active': entry => ({ body: { activeProject: entry.body.id } }),
+      '/projects/attach': () => ({ body: { project: projectBase, downloads: [] } })
+    }))
+    expect(container.querySelector('.vw-projbar-idle')).not.toBeNull()
+    await act(async () => { container.querySelector('.vw-card[data-bvid="BV1yy411c7mE"] .vw-check input').click() })
+    const attach = container.querySelector('.vw-selbar [data-action="attach"]')
+    expect(attach.textContent).toBe('加入片子…')
+    await act(async () => { attach.click() })
+    const dialog = container.querySelector('.vw-dialog')
+    expect(dialog.textContent).toContain('把 1 条加入哪个片子？')
+    await act(async () => { dialog.querySelector('[data-project="p1"] .vw-proj-pick').click() })
+    expect(bodyOf(calls, '/projects/active')).toEqual({ id: 'p1' })
+    expect(bodyOf(calls, '/projects/attach')).toEqual({ id: 'p1', bvids: ['BV1yy411c7mE'] })
+    expect(container.querySelector('.vw-dialog')).toBeNull()
+  })
+
+  it('switches project from the picker and deletes one after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const other = { ...projectBase, id: 'p2', title: '第二部', targets: ['youtube'], watchId: null, downloadIds: [] }
+    let active = 'p1'
+    let list = [projectBase, other]
+    const { calls, container } = await setup(route({
+      state: () => projectState(projectBase, { projects: list, activeProject: active }),
+      '/projects/active': entry => { active = entry.body.id; return { body: { activeProject: active } } },
+      '/projects/delete': entry => {
+        list = list.filter(project => project.id !== entry.body.id)
+        active = null
+        return { body: { projects: list, activeProject: active } }
+      }
+    }))
+    await act(async () => { container.querySelector('.vw-projbar [data-action="switch"]').click() })
+    let dialog = container.querySelector('.vw-dialog')
+    expect(dialog.querySelectorAll('.vw-proj-pick')).toHaveLength(2)
+    expect(dialog.querySelector('.vw-proj-list li[data-project="p1"] .vw-badge').textContent).toBe('当前')
+    await act(async () => { dialog.querySelector('.vw-proj-list li[data-project="p2"] .vw-proj-pick').click() })
+    expect(bodyOf(calls, '/projects/active')).toEqual({ id: 'p2' })
+    expect(container.querySelector('.vw-toast').textContent).toBe('已切到「第二部」')
+    expect(container.querySelector('.vw-projbar-title').textContent).toBe('第二部')
+    expect(container.querySelector('.vw-dialog')).toBeNull()
+    await act(async () => { container.querySelector('.vw-projbar [data-action="switch"]').click() })
+    dialog = container.querySelector('.vw-dialog')
+    await act(async () => { dialog.querySelector('.vw-proj-list li[data-project="p2"] [data-action="delete"]').click() })
+    expect(window.confirm).toHaveBeenCalledWith('删除片子「第二部」？监控、原片和成片都会保留。')
+    expect(bodyOf(calls, '/projects/delete')).toEqual({ id: 'p2' })
+    expect(dialog.querySelectorAll('.vw-proj-pick')).toHaveLength(1)
+    expect(container.querySelector('.vw-projbar').classList.contains('vw-projbar-idle')).toBe(true)
+  })
+
+  it('starts a project from a topic and opens the board on its new watch', async () => {
+    const topic = {
+      id: 'tc-1', title: '农村赶集', heat: 900, why: '海外对乡村集市好奇', tags: [], coverage: { youtube: true, x: false },
+      representative: [{ platform: 'tiktok', title: '赶集', url: 'https://www.tiktok.com/@farm/video/1', play: 1000 }]
+    }
+    const snapshot = { at: 1765000000000, source: {}, scanning: false, intervalMinutes: 120, enabled: true, platforms: [], sources: [], platformStats: [], topics: [topic] }
+    const newWatch = { ...watched, id: 'w2', name: '农村赶集', keywords: ['农村赶集'], lastRun: null }
+    let state = statePayload
+    const { calls, container } = await setup(topicRoutes({
+      state: () => state,
+      '/topic-center': () => ({ body: { snapshot } }),
+      '/projects': entry => {
+        const project = { ...projectBase, downloadIds: [], stage: 'topic', watchId: 'w2' }
+        state = { ...statePayload, state: { ...statePayload.state, watches: [watched, newWatch] }, projects: [project], activeProject: 'p1' }
+        return { body: { project, projects: [project], activeProject: 'p1' } }
+      }
+    }))
+    await openTab(container, 'topics')
+    const rowMake = container.querySelector('.vw-tc-item[data-topic="tc-1"] .vw-tc-make')
+    expect(rowMake.textContent).toBe('开做这条')
+    expect(container.querySelector('.vw-tc-detail [data-action="make"]').textContent).toBe('开做这条')
+    await act(async () => { rowMake.click() })
+    const dialog = container.querySelector('.vw-dialog')
+    expect(dialog.querySelector('input[name="title"]').value).toBe('农村赶集')
+    expect(dialog.querySelector('input[name="target-tiktok"]').checked).toBe(true)
+    expect(dialog.querySelector('input[name="target-youtube"]').checked).toBe(false)
+    await act(async () => { dialog.querySelector('input[name="target-tiktok"]').click() })
+    expect(dialog.querySelector('button[type="submit"]').disabled).toBe(true)
+    expect(dialog.textContent).toContain('至少选一个平台')
+    await act(async () => { dialog.querySelector('input[name="target-youtube"]').click() })
+    await act(async () => { dialog.querySelector('button[type="submit"]').click() })
+    expect(bodyOf(calls, '/projects')).toEqual({
+      title: '农村赶集', targets: ['youtube'], watch: true,
+      topic: { id: 'tc-1', title: '农村赶集', why: '海外对乡村集市好奇', platforms: ['youtube', 'tiktok'], url: 'https://www.tiktok.com/@farm/video/1' }
+    })
+    expect(container.querySelector('.vw-dialog')).toBeNull()
+    expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('.vw-head h1').textContent).toBe('农村赶集')
+    expect(container.querySelector('.vw-toast').textContent).toBe('已新建片子「农村赶集」')
+    expect(container.querySelector('.vw-projbar').getAttribute('data-stage')).toBe('topic')
+  })
+
+  it('keeps the create dialog open and explains a failed create', async () => {
+    const { container } = await setup(route({ state: projectState(), '/projects': () => ({ status: 409, body: { error: { code: 'PROJECT_LIMIT' } } }) }))
+    await act(async () => { container.querySelector('.vw-projbar [data-action="new"]').click() })
+    const dialog = container.querySelector('.vw-dialog')
+    expect(dialog.querySelector('button[type="submit"]').disabled).toBe(true)
+    expect(dialog.textContent).toContain('先写个标题')
+    await act(async () => { setValue(dialog.querySelector('input[name="title"]'), '第二部') })
+    await act(async () => { dialog.querySelector('button[type="submit"]').click() })
+    expect(container.querySelector('.vw-dialog .vw-error').textContent).toBe('片子已满 50 个，先删掉不用的。')
+    expect(container.querySelector('.vw-toast').textContent).toBe('片子已满 50 个，先删掉不用的。')
+  })
+
+  it('filters the library to the project and offers re-cut and package actions', async () => {
+    const other = libraryItem({ id: 'd2', bvid: 'BV1yy411c7mE', title: '普通视频', exists: true, file: '/tmp/b.mp4', mediaUrl: '/api/video-workbench/media?kind=source&id=d2', finishedAt: 1 })
+    const { container } = await setup(route({
+      state: projectState({ ...projectBase, renderIds: ['r1'], stage: 'package' }, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
+      library: libraryPayload([doneRender, doneSource, other])
+    }))
+    await openTab(container, 'library')
+    const ids = () => [...container.querySelectorAll('.vw-asset')].map(node => node.getAttribute('data-asset'))
+    expect(container.querySelector('.vw-lib-scope [data-scope="project"]').getAttribute('aria-pressed')).toBe('true')
+    expect(ids()).toEqual(['r1', 'd1'])
+    expect(container.querySelector('.vw-asset[data-asset="r1"] .vw-aspect').textContent).toBe('9:16')
+    await act(async () => { container.querySelector('.vw-lib-scope [data-scope="all"]').click() })
+    expect(ids()).toEqual(['r1', 'd1', 'd2'])
+    expect(container.querySelector('.vw-asset[data-asset="d2"] [data-action="package"]')).toBeNull()
+    await act(async () => { container.querySelector('.vw-asset[data-asset="r1"] [data-action="package"]').click() })
+    expect(container.querySelector('.vw-pack')).not.toBeNull()
+    expect(container.querySelector('.vw-pack [data-action="generate"]').textContent).toBe('生成发布包')
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-pack')).toBeNull()
+    await act(async () => { container.querySelector('.vw-asset[data-asset="d2"] [data-action="studio"]').click() })
+    expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
+  })
+
+  it('writes the chosen frame, fit and project into the re-cut request', async () => {
+    const { calls, container } = await setup(route({
+      state: projectState(projectBase, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '16:9', effects: [] }] }),
+      '/renders': () => ({ body: { renders: [] } })
+    }))
+    await openTab(container, 'studio')
+    const frame = container.querySelector('.vw-frame')
+    expect(container.querySelector('.vw-studio-target').textContent).toBe('目标 TikTok · 建议 9:16，≤10 分钟')
+    expect(frame.textContent).toContain('成片会归到「农村赶集」')
+    const aspectButton = label => [...frame.querySelectorAll('.vw-seg button')].find(node => node.textContent === label)
+    await act(async () => { aspectButton('原画').click() })
+    expect(frame.querySelector('.vw-frame-fit')).toBeNull()
+    await act(async () => { aspectButton('9:16 竖屏').click() })
+    expect(aspectButton('9:16 竖屏').getAttribute('aria-pressed')).toBe('true')
+    await act(async () => { aspectButton('裁切').click() })
+    expect(container.querySelector('.vw-start-hint').textContent).toBe('先打开至少一个效果')
+    await act(async () => { container.querySelector('.vw-fx[data-effect="decimate"] [role="switch"]').click() })
+    expect(container.querySelector('.vw-start-hint')).toBeNull()
+    await act(async () => { container.querySelector('.vw-start').click() })
+    expect(bodyOf(calls, '/renders')).toEqual({ downloadId: 'd1', effects: [{ type: 'decimate', fps: 12 }], aspect: '9:16', fit: 'crop', projectId: 'p1' })
+    expect(container.querySelector('.vw-q-row[data-render="r1"] .vw-aspect-tag').textContent).toBe('16:9')
+  })
+
+  it('warns when the cut runs past the YouTube Shorts limit', async () => {
+    const long = { ...doneSource, duration: 400 }
+    const { container } = await setup(route({ state: projectState({ ...projectBase, targets: ['youtube', 'tiktok'] }), library: libraryPayload([long]) }))
+    await openTab(container, 'studio')
+    const notes = container.querySelector('.vw-frame-notes')
+    expect([...container.querySelectorAll('.vw-studio-target span')].map(node => node.textContent))
+      .toEqual(['目标 YouTube · 建议 9:16 竖版 Shorts，≤3 分钟', '目标 TikTok · 建议 9:16，≤10 分钟'])
+    expect(notes.querySelector('[data-warn="length"]').textContent).toContain('超过建议的 3 分钟')
+  })
+
+  it('renders the package sheet with nine checks and four cover frames, then saves the transform, cover and link', async () => {
+    let current = packed
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    const { calls, container } = await setup(route({
+      state: () => projectState(current, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
+      '/projects/cover': entry => ({ body: { coverUrl: `/api/video-workbench/media?kind=cover&id=p1&at=${new URL(entry.url, 'http://local').searchParams.get('at')}` } }),
+      '/projects/update': entry => {
+        current = { ...current, publish: { ...current.publish, transform: entry.body.transform, checks: { ...current.publish.checks, transform: true } } }
+        return { body: { project: current } }
+      },
+      '/projects/publish': entry => {
+        current = { ...current, stage: 'published', publish: { ...current.publish, links: { ...current.publish.links, [entry.body.platform]: entry.body.url } } }
+        return { body: { project: current } }
+      }
+    }))
+    try {
+      await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+      const sheet = container.querySelector('.vw-pack')
+      expect(sheet.getAttribute('aria-label')).toBe('发布包 · 农村赶集')
+      const checks = [...sheet.querySelectorAll('.vw-pack-checks li')]
+      expect(checks.map(node => node.getAttribute('data-check'))).toEqual(['title', 'description', 'tags', 'aspect', 'duration', 'source', 'transform', 'cover', 'license'])
+      expect(checks.filter(node => node.getAttribute('data-ok') === 'false').map(node => node.getAttribute('data-check'))).toEqual(['transform', 'cover'])
+      expect(sheet.querySelector('[data-check="cover"]').textContent).toContain('在「封面」里点一帧。')
+      expect(sheet.querySelector('.vw-pack-score').textContent).toBe('7/9 通过')
+      const covers = [...sheet.querySelectorAll('.vw-pack-cover')]
+      expect(covers.map(node => node.getAttribute('data-at'))).toEqual(['14.25', '38', '61.75', '85.5'])
+      expect(sheet.querySelector('[data-section="sources"] a').getAttribute('href')).toBe('https://www.bilibili.com/video/BV1xx411c7mD')
+      expect(sheet.querySelector('[data-section="tags"] [data-platform="tiktok"]').textContent).toContain('#农村')
+
+      await act(async () => { sheet.querySelector('[data-section="tags"] [data-platform="tiktok"] [data-action="copy"]').click() })
+      expect(writeText).toHaveBeenCalledWith('#赶集 #农村 #vlog')
+      expect(container.querySelector('.vw-toast').textContent).toBe('已复制')
+
+      await act(async () => { covers[1].click() })
+      expect(calls.some(entry => entry.url.endsWith('/projects/cover?id=p1&at=38'))).toBe(true)
+      expect(sheet.querySelector('.vw-pack-cover[data-at="38"] img').getAttribute('src')).toBe('/api/video-workbench/media?kind=cover&id=p1&at=38')
+      expect(sheet.querySelector('.vw-pack-cover[data-at="38"]').getAttribute('aria-pressed')).toBe('true')
+
+      const linkSave = () => sheet.querySelector('[data-action="link-tiktok"]')
+      expect(linkSave().disabled).toBe(true)
+      expect(sheet.querySelector('[data-reason="transform"]').textContent).toBe('先保存改造方式，才能回填链接。')
+      await act(async () => { sheet.querySelector('[data-action="transform"]').click() })
+      expect(sheet.querySelector('[data-section="transform"] .vw-bad').textContent).toBe('必填：写清楚你改了什么，发布前要有。')
+      expect(bodyOf(calls, '/projects/update')).toBeUndefined()
+      await act(async () => { setValue(sheet.querySelector('[data-section="transform"] textarea'), '重剪节奏 + 中文字幕') })
+      await act(async () => { sheet.querySelector('[data-action="transform"]').click() })
+      expect(bodyOf(calls, '/projects/update')).toEqual({ id: 'p1', transform: '重剪节奏 + 中文字幕' })
+      expect(sheet.querySelector('[data-check="transform"]').getAttribute('data-ok')).toBe('true')
+      expect(linkSave().disabled).toBe(false)
+
+      const input = sheet.querySelector('[data-platform="tiktok"] input[type="url"]')
+      await act(async () => { setValue(input, 'https://evil.example/video/1') })
+      await act(async () => { linkSave().click() })
+      expect(sheet.querySelector('.vw-pack-link[data-platform="tiktok"] [role="alert"]').textContent).toBe('链接要以 https:// 开头，并且是 TikTok 的域名。')
+      expect(bodyOf(calls, '/projects/publish')).toBeUndefined()
+      await act(async () => { setValue(input, 'https://www.tiktok.com/@farm/video/9') })
+      await act(async () => { linkSave().click() })
+      expect(bodyOf(calls, '/projects/publish')).toEqual({ id: 'p1', platform: 'tiktok', url: 'https://www.tiktok.com/@farm/video/9' })
+      expect(container.querySelector('.vw-projbar').getAttribute('data-stage')).toBe('published')
+      expect(sheet.querySelector('.vw-pack-link[data-platform="tiktok"] .vw-pack-open').getAttribute('href')).toBe('https://www.tiktok.com/@farm/video/9')
+    } finally { delete navigator.clipboard }
+  })
+
+  it('explains why the package cannot be generated yet, then generates it', async () => {
+    let current = { ...projectBase, stage: 'package', renderIds: ['r1'] }
+    const { calls, container } = await setup(route({
+      state: () => projectState(current, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
+      '/projects/package': () => { current = packed; return { body: { project: packed } } }
+    }))
+    await act(async () => { container.querySelector('.vw-steps [data-stage="package"] button').click() })
+    const generate = container.querySelector('.vw-pack [data-action="generate"]')
+    expect(generate.disabled).toBe(false)
+    await act(async () => { generate.click() })
+    expect(bodyOf(calls, '/projects/package')).toEqual({ id: 'p1' })
+    expect(container.querySelector('.vw-pack-checks')).not.toBeNull()
+    expect(container.querySelector('.vw-toast').textContent).toBe('发布包已生成')
+  })
+
+  it('disables package generation with a visible reason when the project has no finished re-cut', async () => {
+    const { container } = await setup(route({ state: projectState({ ...projectBase, renderIds: [], stage: 'clip' }) }))
+    await act(async () => { container.querySelector('.vw-steps [data-stage="package"] button').click() })
+    expect(container.querySelector('.vw-pack [data-action="generate"]').disabled).toBe(true)
+    expect(container.querySelector('.vw-pack [data-reason="render"]').textContent).toBe('这个片子还没有完成的成片。先去剪辑台剪一条，再回来生成。')
+  })
+
+  it('exports the package to a Maitian project and shows the path and warnings', async () => {
+    const dir = '/Users/me/Downloads/视频工作台/发布/农村赶集-1a2b3c4d'
+    const warnings = ['没有封面，麦田会跳过封面']
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    const { calls, container } = await setup(route({
+      state: () => projectState(packed, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
+      '/projects/export': () => ({
+        body: { dir, files: ['成片.mp4', '发布素材.md', 'publish.json', '封面/cover-16x9.jpg'], warnings }
+      })
+    }))
+    try {
+      await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+      const sheet = container.querySelector('.vw-pack')
+      const button = sheet.querySelector('[data-action="export"]')
+      expect(button.textContent).toBe('导出发布工程')
+      expect(sheet.querySelector('.vw-pack-export-hint').textContent).toBe('给麦田用：YouTube 可自动填，TikTok 只出文案，最后一下你自己点')
+      await act(async () => { button.click() })
+      expect(calls.filter(entry => entry.url.endsWith('/projects/export')).at(-1)).toMatchObject({ method: 'POST', body: { id: 'p1' } })
+      expect(sheet.querySelector('.vw-pack-export-path').textContent).toBe(dir)
+      expect([...sheet.querySelectorAll('.vw-pack-export-warnings li')].map(node => node.textContent)).toEqual(warnings)
+      expect(sheet.querySelector('.vw-pack-export-error')).toBeNull()
+      await act(async () => { sheet.querySelector('[data-action="copy-path"]').click() })
+      expect(writeText).toHaveBeenCalledWith(dir)
+      expect(sheet.querySelector('[data-action="copy-path"]').textContent).toBe('路径已复制')
+      expect(container.querySelector('.vw-toast').textContent).toBe('路径已复制')
+    } finally { delete navigator.clipboard }
+  })
+
+  it('explains why the package export failed', async () => {
+    const { container } = await setup(route({
+      state: () => projectState(packed, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
+      '/projects/export': () => ({ status: 503, body: { error: { code: 'EXPORT_UNAVAILABLE' } } })
+    }))
+    await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+    const sheet = container.querySelector('.vw-pack')
+    await act(async () => { sheet.querySelector('[data-action="export"]').click() })
+    expect(sheet.querySelector('.vw-pack-export-error').textContent).toBe('导出没成功，确认 ffmpeg 可用后再试')
+    expect(sheet.querySelector('.vw-pack-export-path')).toBeNull()
+  })
+
+  it('disables the export button and says so while the project is being written', async () => {
+    let release
+    const { container } = await setup(route({
+      state: () => projectState(packed, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
+      '/projects/export': () => new Promise(resolve => { release = () => resolve({ body: { dir: '/tmp/export', files: [], warnings: [] } }) })
+    }))
+    await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+    const button = container.querySelector('.vw-pack [data-action="export"]')
+    await act(async () => { button.click() })
+    expect(button.disabled).toBe(true)
+    expect(button.textContent).toBe('导出中…')
+    await act(async () => { release() })
+    expect(button.disabled).toBe(false)
+    expect(button.textContent).toBe('导出发布工程')
+  })
+
+  it('shows the service reason when the package export is rejected', async () => {
+    const { container } = await setup(route({
+      state: () => projectState(packed, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
+      '/projects/export': () => ({ status: 409, body: { error: { code: 'PROJECT_NEEDS_PACKAGE' } } })
+    }))
+    await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+    const sheet = container.querySelector('.vw-pack')
+    await act(async () => { sheet.querySelector('[data-action="export"]').click() })
+    expect(sheet.querySelector('.vw-pack-export-error').textContent).toBe('先生成发布包。')
+  })
+
+  it('renders the project bar in English', async () => {
+    installFetch(route({ state: projectState() }))
+    const plugin = await loadClient()
+    const host = hostContext('en')
+    await act(async () => { plugin.apply(host.ctx) })
+    const container = await mount(host)
+    await act(async () => {})
+    const bar = container.querySelector('.vw-projbar')
+    expect(bar.querySelector('[data-action="next"]').textContent).toBe('Next · Re-cut')
+    expect([...bar.querySelectorAll('.vw-steps li')].map(node => node.textContent.slice(1))).toEqual(['Topic', 'References', 'Cutting', 'Package', 'Published'])
+    const copy = host.dictionaries.get('video-workbench').en
+    expect(copy['pack.export']).toBe('Export publish project')
+    expect(copy['pack.exportHint']).toBe('For Maitian: YouTube fills automatically, TikTok gets copy only — the last click is yours.')
+    expect(copy['pack.exporting']).toBe('Exporting…')
+    expect(copy['pack.exportDone']).toBe('Exported to')
+    expect(copy['pack.exportCopy']).toBe('Copy path')
+    expect(copy['pack.exportCopied']).toBe('Path copied')
+    expect(copy['pack.exportFailed']).toBe('Export didn’t finish. Check that ffmpeg is available and try again.')
+  })
 })

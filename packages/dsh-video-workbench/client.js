@@ -244,7 +244,63 @@ window.__ModuleLoader__.load({
         'error.OUTPUT_DIR_UNAVAILABLE': '剪辑目录写不进去。',
         'error.INTERRUPTED': '上次剪辑被中断，可以重试。',
         'error.RENDER_NOT_FOUND': '这条剪辑任务已不存在。',
-        'error.RENDER_FAILED': '剪辑失败，可以重试。'
+        'error.RENDER_FAILED': '剪辑失败，可以重试。',
+        'proj.bar': '当前片子', 'proj.label': '片子', 'proj.steps': '片子进度', 'proj.failed': '没有成功，请重试。',
+        'proj.stage.topic': '选题', 'proj.stage.reference': '找参考', 'proj.stage.clip': '剪片中', 'proj.stage.package': '发布包', 'proj.stage.published': '已发布',
+        'proj.step.done': '已完成', 'proj.step.now': '当前', 'proj.step.todo': '未开始',
+        'proj.next.topic': '下一步 · 去看板找参考', 'proj.next.reference': '下一步 · 去素材', 'proj.next.clip': '下一步 · 去剪辑',
+        'proj.next.package': '下一步 · 发布包', 'proj.next.published': '打开已发布',
+        'proj.switch': '切换', 'proj.new': '新建', 'proj.clear': '清除当前片子（片子不会删除）',
+        'proj.none': '还没选片子', 'proj.pick': '选择片子',
+        'proj.cleared': '已清除当前片子，片子本身还在', 'proj.switched': '已切到「{title}」',
+        'proj.createTitle': '新建片子', 'proj.fromTopic': '开做这条', 'proj.titleLabel': '标题', 'proj.titlePlaceholder': '比如：农村赶集',
+        'proj.targets': '目标平台', 'proj.needTitle': '先写个标题', 'proj.needTarget': '至少选一个平台',
+        'proj.watchHint': '会同时建一个同名关键词监控，盯 B 站近 7 天。', 'proj.topicFrom': '来自选题：{title}',
+        'proj.create': '开做', 'proj.creating': '创建中…',
+        'proj.created': '已新建片子「{title}」', 'proj.createdNoWatch': '已新建片子「{title}」；监控已满，没有再建新的',
+        'proj.pickerTitle': '选择片子', 'proj.pickerAttach': '把 {count} 条加入哪个片子？', 'proj.pickerEmpty': '还没有片子，先新建一个。',
+        'proj.pickerNew': '新建片子', 'proj.current': '当前', 'proj.delete': '删除片子',
+        'proj.confirmDelete': '删除片子「{title}」？监控、原片和成片都会保留。', 'proj.deleted': '已删除片子',
+        'proj.counts': '{downloads} 原片 · {renders} 成片',
+        'proj.attach': '加入片子', 'proj.attachPick': '加入片子…', 'proj.attaching': '加入中…', 'proj.attached': '已加入 {count} 条',
+        'proj.collected': '本片已收 {count} 条', 'proj.onlyWatch': '只看本片监控', 'proj.noWatch': '这个片子没有监控，显示全部',
+        'proj.scope': '素材范围', 'proj.scopeAll': '全部', 'proj.scopeProject': '这个片子',
+        'proj.libEmpty': '这个片子还没收素材。去看板勾选几条，点「加入片子」。',
+        'aspect.label': '画幅', 'aspect.source': '原画', 'aspect.vertical': '9:16 竖屏', 'aspect.horizontal': '16:9 横屏',
+        'aspect.fit': '填充方式', 'aspect.pad': '黑边', 'aspect.crop': '裁切',
+        'aspect.target.tiktok': '目标 TikTok · 建议 9:16，≤10 分钟', 'aspect.target.youtube': '目标 YouTube · 建议 9:16 竖版 Shorts，≤3 分钟',
+        'aspect.tooLong': '现在 {length}，超过建议的 {limit}；可以拖入点/出点裁短', 'aspect.project': '成片会归到「{title}」',
+        'recut.pickEffect': '先打开至少一个效果',
+        'pack.title': '发布包', 'pack.open': '发布包', 'pack.empty': '还没有发布包。用这个片子最新的一条成片生成标题、简介、标签和改造说明。',
+        'pack.generate': '生成发布包', 'pack.regenerate': '重新生成', 'pack.generating': '正在生成，大约半分钟…', 'pack.generated': '发布包已生成',
+        'pack.needRender': '这个片子还没有完成的成片。先去剪辑台剪一条，再回来生成。', 'pack.renderRunning': '成片还在剪，完成后就能生成。',
+        'pack.render': '成片：{title}', 'pack.titles': '标题', 'pack.description': '简介', 'pack.tags': '标签',
+        'pack.copy': '复制', 'pack.copyLabel': '复制{name}',
+        'pack.cover': '封面', 'pack.coverHint': '从成片里挑一帧，点一下生成封面。', 'pack.coverAt': '{time} 处',
+        'pack.coverCurrent': '当前封面', 'pack.coverSaved': '已设为封面', 'pack.coverNoDuration': '读不到成片时长，等成片完成再选封面。',
+        'pack.sources': '原片来源', 'pack.sourcesEmpty': '还没有记录到原片来源。',
+        'pack.transform': '改造方式', 'pack.transformPlaceholder': '比如：重剪节奏 + 中文字幕 + 英文标题',
+        'pack.transformRequired': '必填：写清楚你改了什么，发布前要有。', 'pack.transformSaved': '已保存改造方式', 'pack.transformSame': '改造方式没有变化', 'pack.saving': '保存中…',
+        'pack.checks': '发布前自检', 'pack.checksPassed': '{passed}/{total} 通过',
+        'pack.check.title': '标题', 'pack.check.description': '简介', 'pack.check.tags': '标签', 'pack.check.aspect': '画幅',
+        'pack.check.duration': '时长', 'pack.check.source': '来源', 'pack.check.transform': '改造说明', 'pack.check.cover': '封面', 'pack.check.license': '授权',
+        'pack.fix.title': '重新生成发布包补上标题。', 'pack.fix.description': '简介不到 40 字，重新生成一次。',
+        'pack.fix.tags': '每个目标平台至少 3 个标签，重新生成试试。', 'pack.fix.aspect': '在剪辑台选 9:16 或 16:9 再剪一次。',
+        'pack.fix.duration': '成片偏长：TikTok ≤10 分钟，YouTube Shorts ≤3 分钟，用入点/出点裁短。',
+        'pack.fix.source': '把参考原片加入片子再重新生成。', 'pack.fix.transform': '在上面填写改造方式并保存。',
+        'pack.fix.cover': '在「封面」里点一帧。', 'pack.fix.license': '每条来源都要标授权，重新生成补齐。',
+        'pack.links': '回填发布链接', 'pack.linkEmpty': '先粘贴发布后的链接', 'pack.linkSaved': '已回填 {platform} 链接',
+        'pack.linkInvalid': '链接要以 https:// 开头，并且是 {platform} 的域名。', 'pack.linkNeedTransform': '先保存改造方式，才能回填链接。',
+        'pack.linkOpen': '打开', 'pack.linkLabel': '{platform} 链接',
+        'pack.export': '导出发布工程', 'pack.exportHint': '给麦田用：YouTube 可自动填，TikTok 只出文案，最后一下你自己点',
+        'pack.exporting': '导出中…', 'pack.exportDone': '已导出到', 'pack.exportCopy': '复制路径', 'pack.exportCopied': '路径已复制',
+        'pack.exportFailed': '导出没成功，确认 ffmpeg 可用后再试',
+        'error.PROJECT_INVALID': '检查标题和目标平台。', 'error.PROJECT_LIMIT': '片子已满 50 个，先删掉不用的。',
+        'error.PROJECT_NOT_FOUND': '这个片子已经不在了。', 'error.PROJECT_NEEDS_PACKAGE': '先生成发布包。',
+        'error.PROJECT_NEEDS_RENDER': '这个片子还没有完成的成片，先去剪辑台剪一条。', 'error.PROJECT_NEEDS_TRANSFORM': '先填写并保存改造方式。',
+        'error.PACKAGE_INVALID': '模型这次给的发布包不完整，再生成一次。', 'error.PACKAGE_LINK_INVALID': '链接域名和平台对不上，检查一下。',
+        'error.COVER_INVALID': '封面时间点不对。', 'error.COVERS_UNAVAILABLE': '没有 ffmpeg，抽不了封面。',
+        'error.RENDER_INVALID': '检查画幅和填充方式。'
       },
       en: {
         title: 'Video Workbench',
@@ -477,6 +533,62 @@ window.__ModuleLoader__.load({
         tcNextScan: 'Next scan · in about {n} min', tcIntervalOff: 'Interval scanning is off',
         tcLegacyTitle: 'Draft from the board',
         tcLike: 'likes', tcComment: 'comments', tcOpenLink: 'Open source post',
+        'proj.bar': 'Current project', 'proj.label': 'Project', 'proj.steps': 'Project progress', 'proj.failed': 'That did not work. Try again.',
+        'proj.stage.topic': 'Topic', 'proj.stage.reference': 'References', 'proj.stage.clip': 'Cutting', 'proj.stage.package': 'Package', 'proj.stage.published': 'Published',
+        'proj.step.done': 'done', 'proj.step.now': 'current', 'proj.step.todo': 'not started',
+        'proj.next.topic': 'Next · Find references', 'proj.next.reference': 'Next · Open library', 'proj.next.clip': 'Next · Re-cut',
+        'proj.next.package': 'Next · Package', 'proj.next.published': 'Open published post',
+        'proj.switch': 'Switch', 'proj.new': 'New', 'proj.clear': 'Clear current project (it is not deleted)',
+        'proj.none': 'No project selected', 'proj.pick': 'Choose project',
+        'proj.cleared': 'Project cleared; it is still saved', 'proj.switched': 'Switched to “{title}”',
+        'proj.createTitle': 'New project', 'proj.fromTopic': 'Make this', 'proj.titleLabel': 'Title', 'proj.titlePlaceholder': 'e.g. Country market day',
+        'proj.targets': 'Target platforms', 'proj.needTitle': 'Add a title first', 'proj.needTarget': 'Pick at least one platform',
+        'proj.watchHint': 'A keyword watch with the same name is created to track Bilibili over the last 7 days.', 'proj.topicFrom': 'From topic: {title}',
+        'proj.create': 'Start', 'proj.creating': 'Creating…',
+        'proj.created': 'Project “{title}” created', 'proj.createdNoWatch': 'Project “{title}” created; the watch limit is reached, so no new watch',
+        'proj.pickerTitle': 'Choose a project', 'proj.pickerAttach': 'Add {count} to which project?', 'proj.pickerEmpty': 'No projects yet. Create one first.',
+        'proj.pickerNew': 'New project', 'proj.current': 'Current', 'proj.delete': 'Delete project',
+        'proj.confirmDelete': 'Delete “{title}”? Its watch, originals and re-cuts stay.', 'proj.deleted': 'Project deleted',
+        'proj.counts': '{downloads} originals · {renders} re-cuts',
+        'proj.attach': 'Add to project', 'proj.attachPick': 'Add to project…', 'proj.attaching': 'Adding…', 'proj.attached': '{count} added',
+        'proj.collected': '{count} in this project', 'proj.onlyWatch': 'Only this project’s watch', 'proj.noWatch': 'This project has no watch; showing all',
+        'proj.scope': 'Asset scope', 'proj.scopeAll': 'All', 'proj.scopeProject': 'This project',
+        'proj.libEmpty': 'Nothing in this project yet. Tick a few videos on the board and choose “Add to project”.',
+        'aspect.label': 'Frame', 'aspect.source': 'Original', 'aspect.vertical': '9:16 vertical', 'aspect.horizontal': '16:9 landscape',
+        'aspect.fit': 'Fit', 'aspect.pad': 'Letterbox', 'aspect.crop': 'Crop',
+        'aspect.target.tiktok': 'Target TikTok · 9:16 suggested, ≤10 min', 'aspect.target.youtube': 'Target YouTube · 9:16 Shorts suggested, ≤3 min',
+        'aspect.tooLong': 'Now {length}, over the suggested {limit}; drag the in/out points to trim', 'aspect.project': 'The re-cut joins “{title}”',
+        'recut.pickEffect': 'Turn on at least one effect',
+        'pack.title': 'Publish package', 'pack.open': 'Package', 'pack.empty': 'No package yet. Generate titles, description, tags and a transform note from this project’s latest re-cut.',
+        'pack.generate': 'Generate package', 'pack.regenerate': 'Regenerate', 'pack.generating': 'Generating, about 30 seconds…', 'pack.generated': 'Package ready',
+        'pack.needRender': 'This project has no finished re-cut yet. Make one in the studio, then come back.', 'pack.renderRunning': 'The re-cut is still rendering; generate when it finishes.',
+        'pack.render': 'Re-cut: {title}', 'pack.titles': 'Titles', 'pack.description': 'Description', 'pack.tags': 'Tags',
+        'pack.copy': 'Copy', 'pack.copyLabel': 'Copy {name}',
+        'pack.cover': 'Cover', 'pack.coverHint': 'Pick a frame from the re-cut; click to grab the cover.', 'pack.coverAt': 'at {time}',
+        'pack.coverCurrent': 'Current cover', 'pack.coverSaved': 'Cover set', 'pack.coverNoDuration': 'The re-cut length is unknown; pick a cover once it finishes.',
+        'pack.sources': 'Original sources', 'pack.sourcesEmpty': 'No original sources recorded yet.',
+        'pack.transform': 'How it was transformed', 'pack.transformPlaceholder': 'e.g. re-paced, Chinese subtitles, English title',
+        'pack.transformRequired': 'Required: say what you changed before publishing.', 'pack.transformSaved': 'Transform note saved', 'pack.transformSame': 'The transform note has not changed', 'pack.saving': 'Saving…',
+        'pack.checks': 'Pre-publish checks', 'pack.checksPassed': '{passed}/{total} passed',
+        'pack.check.title': 'Titles', 'pack.check.description': 'Description', 'pack.check.tags': 'Tags', 'pack.check.aspect': 'Frame',
+        'pack.check.duration': 'Length', 'pack.check.source': 'Sources', 'pack.check.transform': 'Transform note', 'pack.check.cover': 'Cover', 'pack.check.license': 'License',
+        'pack.fix.title': 'Regenerate the package to fill in the titles.', 'pack.fix.description': 'The description is under 40 characters; regenerate it.',
+        'pack.fix.tags': 'Each target platform needs 3 or more tags; regenerate.', 'pack.fix.aspect': 'Re-cut at 9:16 or 16:9 in the studio.',
+        'pack.fix.duration': 'Too long: TikTok ≤10 min, YouTube Shorts ≤3 min. Trim with the in/out points.',
+        'pack.fix.source': 'Add the reference originals to the project, then regenerate.', 'pack.fix.transform': 'Fill in the transform note above and save it.',
+        'pack.fix.cover': 'Click a frame under Cover.', 'pack.fix.license': 'Every source needs a license; regenerate.',
+        'pack.links': 'Published links', 'pack.linkEmpty': 'Paste the published link first', 'pack.linkSaved': '{platform} link saved',
+        'pack.linkInvalid': 'Use an https:// link on a {platform} domain.', 'pack.linkNeedTransform': 'Save the transform note before adding links.',
+        'pack.linkOpen': 'Open', 'pack.linkLabel': '{platform} link',
+        'pack.export': 'Export publish project', 'pack.exportHint': 'For Maitian: YouTube fills automatically, TikTok gets copy only — the last click is yours.',
+        'pack.exporting': 'Exporting…', 'pack.exportDone': 'Exported to', 'pack.exportCopy': 'Copy path', 'pack.exportCopied': 'Path copied',
+        'pack.exportFailed': 'Export didn’t finish. Check that ffmpeg is available and try again.',
+        'error.PROJECT_INVALID': 'Check the title and target platforms.', 'error.PROJECT_LIMIT': 'You already have 50 projects. Delete one you no longer need.',
+        'error.PROJECT_NOT_FOUND': 'This project no longer exists.', 'error.PROJECT_NEEDS_PACKAGE': 'Generate the package first.',
+        'error.PROJECT_NEEDS_RENDER': 'This project has no finished re-cut yet. Make one in the studio.', 'error.PROJECT_NEEDS_TRANSFORM': 'Fill in and save the transform note first.',
+        'error.PACKAGE_INVALID': 'The model returned an incomplete package. Generate again.', 'error.PACKAGE_LINK_INVALID': 'That link does not match the platform.',
+        'error.COVER_INVALID': 'That cover time is not valid.', 'error.COVERS_UNAVAILABLE': 'ffmpeg is missing, so covers cannot be grabbed.',
+        'error.RENDER_INVALID': 'Check the frame and fit settings.'
       }
     }
 
@@ -523,6 +635,81 @@ window.__ModuleLoader__.load({
     }
     function rendersOf(data) {
       return data?.renders || data?.state?.renders || []
+    }
+
+    const STAGES = ['topic', 'reference', 'clip', 'package', 'published']
+    const TARGETS = ['youtube', 'tiktok']
+    const TARGET_NAMES = { youtube: 'YouTube', tiktok: 'TikTok' }
+    const CHECK_KEYS = ['title', 'description', 'tags', 'aspect', 'duration', 'source', 'transform', 'cover', 'license']
+    const COVER_SHARES = [0.15, 0.4, 0.65, 0.9]
+    const LINK_HOSTS = {
+      youtube: ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'],
+      tiktok: ['tiktok.com', 'www.tiktok.com', 'vm.tiktok.com']
+    }
+    const idList = value => Array.isArray(value) ? value.filter(id => typeof id === 'string' && id) : []
+    const targetsOf = project => idList(project?.targets).filter(id => TARGETS.includes(id))
+
+    /** `/state` gains `projects` in 0.7.0; older services simply have none. */
+    function projectList(data) {
+      return Array.isArray(data?.projects) ? data.projects.filter(project => project && typeof project.id === 'string') : []
+    }
+
+    /** Prefer the service-derived stage; fall back to the same rule locally so a bare record still reads right. */
+    function projectStage(project, data) {
+      if (STAGES.includes(project?.stage)) return project.stage
+      const links = project?.publish?.links
+      if (links?.youtube || links?.tiktok) return 'published'
+      const renderIds = idList(project?.renderIds)
+      const downloadIds = idList(project?.downloadIds)
+      if (rendersOf(data).some(item => renderIds.includes(item.id) && item.status === 'done')) return 'package'
+      if ((data?.downloads || []).some(item => downloadIds.includes(item.id) && item.status === 'done')) return 'clip'
+      return downloadIds.length ? 'reference' : 'topic'
+    }
+
+    function projectHas(project, item) {
+      if (!project || !item) return false
+      const downloads = idList(project.downloadIds)
+      if (item.kind === 'source') return downloads.includes(item.id)
+      return idList(project.renderIds).includes(item.id) || Boolean(item.downloadId && downloads.includes(item.downloadId))
+    }
+
+    const aspectOf = (item, record) => {
+      const value = item?.aspect || record?.aspect
+      return value === '9:16' || value === '16:9' ? value : null
+    }
+
+    /** Four cover frames at 15/40/65/90% of the re-cut, kept at least a second apart. */
+    function coverMoments(total) {
+      if (!(Number(total) > 0)) return []
+      const moments = []
+      for (const share of COVER_SHARES) {
+        let at = Math.round(share * total * 100) / 100
+        if (moments.length && at - moments[moments.length - 1] < 1) at = Math.round((moments[moments.length - 1] + 1) * 100) / 100
+        if (at > total) break
+        moments.push(at)
+      }
+      return moments
+    }
+
+    function linkAllowed(platform, value) {
+      try {
+        const url = new URL(String(value || '').trim())
+        return url.protocol === 'https:' && (LINK_HOSTS[platform] || []).includes(url.hostname.toLowerCase())
+      } catch { return false }
+    }
+
+    /** The slice of a topic-center row a project keeps as its origin. */
+    function topicSeed(topic) {
+      if (!topic) return null
+      const reps = Array.isArray(topic.representative) ? topic.representative : []
+      const coverage = topic.coverage && typeof topic.coverage === 'object' ? Object.keys(topic.coverage).filter(key => topic.coverage[key]) : []
+      const platforms = [...new Set([...coverage, ...reps.map(item => String(item?.platform || '').toLowerCase()).filter(Boolean)])].slice(0, 6)
+      const url = reps.map(item => item?.url).find(value => typeof value === 'string' && /^https:\/\//i.test(value))
+      return {
+        ...(topic.id ? { id: String(topic.id) } : {}),
+        title: String(topic.title || '').slice(0, 200), why: String(topic.why || '').slice(0, 600),
+        platforms, ...(url ? { url } : {})
+      }
     }
 
     const EFFECT_ORDER = ['clean', 'jump', 'decimate', 'sweep']
@@ -634,7 +821,10 @@ window.__ModuleLoader__.load({
         const timer = setInterval(() => { void load(true) }, 2500)
         return () => clearInterval(timer)
       }, [busy, downloading, rendering, load])
-      return { view, load, busy, downloading, rendering }
+      const patch = useCallback(update => setView(current => current.data
+        ? { ...current, data: { ...current.data, ...(typeof update === 'function' ? update(current.data) : update) } }
+        : current), [])
+      return { view, load, patch, busy, downloading, rendering }
     }
 
     function Toast({ toast }) {
@@ -1908,7 +2098,7 @@ window.__ModuleLoader__.load({
         children)
     }
 
-    function AssetCard({ t, item, onOpen, onAction }) {
+    function AssetCard({ t, item, aspect, actions, onOpen, onAction }) {
       const done = item.status === 'done'
       const active = isActive(item)
       const failed = !done && !active
@@ -1916,6 +2106,7 @@ window.__ModuleLoader__.load({
       const meta = [item.author, Number.isFinite(item.fans) ? t('fansShort', { count: compact(item.fans) }) : null].filter(Boolean).join(' · ')
       const thumb = h(Thumb, { item },
         h('span', { className: `vw-type${item.kind === 'source' ? ' vw-type-raw' : ''}` }, t(item.kind === 'render' ? 'libRenders' : 'libSources')),
+        aspect ? h('span', { className: 'vw-aspect', 'data-aspect': aspect }, aspect) : null,
         done && Number.isFinite(item.duration) ? h('span', { className: 'vw-mini' }, timecode(item.duration)) : null,
         active ? h('span', { className: `vw-feed${item.status === 'queued' ? ' vw-feed-q' : ''}` }, item.status === 'queued' ? t('waiting') : `${percent(item.progress)}%`) : null,
         failed ? h('span', { className: 'vw-feed vw-feed-bad' }, t('needRetry')) : null)
@@ -1934,7 +2125,10 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'vw-asset-act', onClick: () => onAction(item, 'cancel'), 'aria-label': t('cancelDownload'), title: t('cancelDownload') }, h(Icon, { name: 'close', size: 12 }))) : null,
         failed && canRetry(item) ? h('div', { className: 'vw-asset-prog' },
           h('span', { className: 'vw-grow' }),
-          h('button', { type: 'button', className: 'vw-ghost vw-asset-retry', onClick: () => onAction(item, 'retry') }, h(Icon, { name: 'refresh', size: 12 }), t('retry'))) : null)
+          h('button', { type: 'button', className: 'vw-ghost vw-asset-retry', onClick: () => onAction(item, 'retry') }, h(Icon, { name: 'refresh', size: 12 }), t('retry'))) : null,
+        actions?.length ? h('div', { className: 'vw-asset-acts' }, actions.map(action => h('button', {
+          key: action.key, type: 'button', className: 'vw-asset-go', 'data-action': action.key, onClick: action.onClick
+        }, h(Icon, { name: action.icon, size: 12 }), action.label))) : null)
     }
 
     const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -2214,6 +2408,10 @@ small{color:#8b867f}
     async function copyText(text) {
       try {
         if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true }
+      } catch {
+        // Clipboard API can be denied (no focus, permissions); fall through to the textarea copy.
+      }
+      try {
         const area = document.createElement('textarea')
         area.value = text
         area.setAttribute('readonly', '')
@@ -2357,7 +2555,7 @@ small{color:#8b867f}
           h('small', null, t('tcHeat'))))
     }
 
-    function TopicDetail({ t, topic, rank, quota, calls, onCopy, onCopyWechat }) {
+    function TopicDetail({ t, topic, rank, quota, calls, onCopy, onCopyWechat, onMake }) {
       if (!topic) {
         return h('aside', { className: 'vw-tc-detail vw-tc-detail-empty' }, h('p', { className: 'vw-tc-note' }, t('tcDetailEmpty')))
       }
@@ -2377,6 +2575,8 @@ small{color:#8b867f}
           h('h2', null, topic.title || t('tcUntitled')),
           tags.length ? h('div', { className: 'vw-tc-tags' }, tags.map((tag, index) => h('span', { key: index, className: 'vw-tc-tag' }, String(tag)))) : null),
         topic.why ? h('p', { className: 'vw-tc-why' }, h('b', null, t('tcWhyLabel')), topic.why) : null,
+        onMake ? h('button', { type: 'button', className: 'vw-primary vw-tc-make-main', 'data-action': 'make', onClick: onMake },
+          h(Icon, { name: 'plus', size: 13 }), t('proj.fromTopic')) : null,
         h('div', { className: 'vw-tc-actions' },
           h('button', { type: 'button', className: 'vw-tc-act vw-tc-act-primary', onClick: () => onCopy('short') },
             h(Icon, { name: 'doc', size: 13 }), t('tcMakeShort')),
@@ -2432,7 +2632,7 @@ small{color:#8b867f}
         })))
     }
 
-    function TopicsView({ t, data, latestSet, drafting, onDraft, watchId, onOpenVideo, onBoard, notify, onSettings }) {
+    function TopicsView({ t, data, latestSet, drafting, onDraft, watchId, onOpenVideo, onBoard, notify, onSettings, onMakeTopic }) {
       const [focus, setFocus] = useState('')
       const [error, setError] = useState(null)
       const [demand, setDemand] = useState({ groups: [], sample: null, warnings: [] })
@@ -2580,13 +2780,19 @@ small{color:#8b867f}
         h('div', { className: 'vw-tc-list' },
           !topics.length ? h('p', { className: 'vw-tc-note' }, t('tcTopEmpty'))
             : !filtered.length ? h('p', { className: 'vw-tc-note' }, t('tcFilterEmpty')) : null,
-          filtered.map((topic, index) => h(TopicRow, {
-            key: topic?.id || index, t, topic, rank: index, max: maxHeat,
-            selected: Boolean(activeBase && topic?.id === activeBase.id),
-            onSelect: () => setSelectedId(topic?.id || null)
-          }))),
+          filtered.map((topic, index) => h('div', { key: topic?.id || index, className: 'vw-tc-item', 'data-topic': topic?.id || undefined },
+            h(TopicRow, {
+              t, topic, rank: index, max: maxHeat,
+              selected: Boolean(activeBase && topic?.id === activeBase.id),
+              onSelect: () => setSelectedId(topic?.id || null)
+            }),
+            onMakeTopic ? h('button', {
+              type: 'button', className: 'vw-tc-make', 'data-action': 'make', onClick: () => onMakeTopic({ ...topic, ...(details[topic?.id] || {}) }),
+              'aria-label': `${t('proj.fromTopic')} · ${topic?.title || t('tcUntitled')}`, title: t('proj.fromTopic')
+            }, h(Icon, { name: 'plus', size: 14 }), h('span', null, t('proj.fromTopic'))) : null))),
         h(TopicDetail, {
           t, topic: active, rank: Math.max(0, activeIndex), quota: snapshot?.quota, calls,
+          onMake: onMakeTopic && active ? () => onMakeTopic(active) : null,
           onCopy: kind => {
             if (!active) return
             if (kind === 'short') void copyShort(active)
@@ -2693,28 +2899,48 @@ small{color:#8b867f}
           : null))
     }
 
-    function LibraryView({ t, lib, error, dir, onOpen, onAction, onClear, onStudio, onBoard }) {
+    function LibraryView({ t, lib, error, dir, project, records, onOpen, onAction, onClear, onStudio, onBoard, onPackage }) {
       const [query, setQuery] = useState('')
       const [kind, setKind] = useState('all')
+      const [scope, setScope] = useState('project')
+      const projectId = project?.id || null
+      useEffect(() => { setScope('project') }, [projectId])
+      const scoped = Boolean(project) && scope === 'project'
       const items = lib.items
       const stats = lib.stats
       const needle = query.trim().toLocaleLowerCase()
-      const visible = items.filter(item => (kind === 'all' || (kind === 'sources' ? item.kind === 'source' : item.kind === 'render'))
+      const visible = items.filter(item => (!scoped || projectHas(project, item))
+        && (kind === 'all' || (kind === 'sources' ? item.kind === 'source' : item.kind === 'render'))
         && (!needle || [item.title, item.author, item.bvid, fileName(item.file)].join('\n').toLocaleLowerCase().includes(needle)))
       const active = visible.filter(item => item.status !== 'done')
       const done = visible.filter(item => item.status === 'done')
       const recent = items.filter(item => item.status === 'done' && item.exists !== false).slice(0, 3)
       const latestSource = items.find(item => item.kind === 'source' && item.status === 'done' && item.exists !== false)
       const clearable = items.some(item => item.kind === 'source' && item.status !== 'queued' && item.status !== 'running')
+      const recordOf = item => item.kind === 'render' ? (records || []).find(entry => entry.id === item.id) || null : null
+      const actionsOf = item => {
+        if (item.status !== 'done' || item.exists === false) return null
+        if (item.kind === 'source') return [{ key: 'studio', icon: 'scissors', label: t('toStudio'), onClick: () => onStudio(item.id) }]
+        return onPackage && project && projectHas(project, item)
+          ? [{ key: 'package', icon: 'doc', label: t('pack.open'), onClick: () => onPackage(project.id) }] : null
+      }
       const group = (label, list) => list.length ? h('section', { className: 'vw-lib-group', 'data-group': label },
         h('h2', { className: 'vw-lib-group-label' }, h('span', null, t(label === 'active' ? 'groupActive' : 'groupDone')), h('em', null, String(list.length))),
-        h('div', { className: 'vw-asset-grid' }, list.map(item => h(AssetCard, { key: `${item.kind}-${item.id}`, t, item, onOpen, onAction })))) : null
+        h('div', { className: 'vw-asset-grid' }, list.map(item => h(AssetCard, {
+          key: `${item.kind}-${item.id}`, t, item, onOpen, onAction,
+          aspect: item.kind === 'render' ? aspectOf(item, recordOf(item)) : null, actions: actionsOf(item)
+        })))) : null
       return h('div', { className: 'vw-library' },
         h('div', { className: 'vw-lib-main' },
           h('header', { className: 'vw-lib-head' },
             h('div', { className: 'vw-head-main' },
               h('h1', null, t('tab.library')),
               h('p', { className: 'vw-sub' }, t(stats.renders === 1 ? 'libSubOneRender' : 'libSub', { sources: stats.sources, renders: stats.renders })))),
+          project ? h('div', { className: 'vw-chips vw-lib-scope', role: 'group', 'aria-label': t('proj.scope') },
+            ['all', 'project'].map(id => h('button', {
+              key: id, type: 'button', className: 'vw-chip', 'data-scope': id, 'aria-pressed': scope === id ? 'true' : 'false',
+              'data-state': scope === id ? 'include' : 'none', onClick: () => setScope(id)
+            }, id === 'all' ? t('proj.scopeAll') : t('proj.scopeProject'), id === 'project' ? h('span', null, String(items.filter(item => projectHas(project, item)).length)) : null))) : null,
           h('div', { className: 'vw-lib-tools' },
             h('label', { className: 'vw-searchbox' }, h(Icon, { name: 'search', size: 15 }),
               h('input', { className: 'vw-search', type: 'search', placeholder: t('libSearch'), 'aria-label': t('libSearch'), value: query, onChange: event => setQuery(event.target.value) })),
@@ -2729,7 +2955,12 @@ small{color:#8b867f}
             h('h2', null, t('libEmpty')), h('p', null, t('libEmptyText')),
             h('button', { className: 'vw-primary', onClick: onBoard }, h(Icon, { name: 'grid', size: 14 }), t('toBoard')))
             : visible.length ? h('div', { className: 'vw-lib-groups' }, group('active', active), group('done', done))
-              : h('p', { className: 'vw-empty-text' }, t('libNoMatch'))),
+              : scoped && !items.some(item => projectHas(project, item)) ? h('div', { className: 'vw-empty-text' },
+                h('p', null, t('proj.libEmpty')),
+                h('div', { className: 'vw-empty-actions' },
+                  h('button', { type: 'button', className: 'vw-primary', onClick: onBoard }, h(Icon, { name: 'grid', size: 14 }), t('toBoard')),
+                  h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => setScope('all') }, t('proj.scopeAll'))))
+                : h('p', { className: 'vw-empty-text' }, t('libNoMatch'))),
         h('aside', { className: 'vw-lib-rail' },
           h('div', { className: 'vw-rail-block' },
             h('span', { className: 'vw-rail-h' }, t('localAssets')),
@@ -3021,7 +3252,7 @@ small{color:#8b867f}
                 : t('silenceFound', { count: silences.length })) : null))
     }
 
-    function Queue({ t, items, onAction, onClear }) {
+    function Queue({ t, items, records, project, onAction, onClear, onPackage }) {
       const activeCount = items.filter(isActive).length
       const doneCount = items.filter(item => item.status === 'done').length
       const status = item => item.status === 'running' ? `${percent(item.progress)}%` : t(STATUS_KEY[item.status] || item.status)
@@ -3040,19 +3271,27 @@ small{color:#8b867f}
           const effects = effectList(t, item.effects).join(' + ')
           const when = item.status === 'failed' || item.status === 'cancelled' ? itemError(t, item)
             : item.finishedAt ? clock(item.finishedAt) : item.createdAt ? clock(item.createdAt) : null
+          const aspect = aspectOf(item, (records || []).find(entry => entry.id === item.id))
+          const packable = item.status === 'done' && onPackage && project && projectHas(project, item)
           return h('li', { key: item.id, className: 'vw-q-row', 'data-render': item.id, 'data-status': item.status },
             h(Thumb, { item }),
             h('span', { className: 'vw-q-info' },
               h('b', { title: item.title || '' }, item.title || fileName(item.file) || item.id),
-              h('span', null, [effects, when].filter(Boolean).join(' · '))),
+              h('span', null, aspect ? h('em', { className: 'vw-aspect-tag', 'data-aspect': aspect }, aspect) : null, [effects, when].filter(Boolean).join(' · '))),
+            packable ? h('button', { type: 'button', className: 'vw-q-pack', 'data-action': 'package', onClick: () => onPackage(project.id) },
+              h(Icon, { name: 'doc', size: 11 }), t('pack.open')) : null,
             h('span', { className: 'vw-q-bar', 'aria-hidden': 'true' }, h('i', { style: { width: `${item.status === 'done' ? 100 : percent(item.progress)}%` } })),
             h('span', { className: 'vw-q-status' }, status(item)),
             act ? h('button', { type: 'button', className: 'vw-q-act', onClick: () => onAction(item, act[2]), 'aria-label': act[1], title: act[1] }, h(Icon, { name: act[0], size: 12 })) : h('span', { className: 'vw-q-act' }))
         })) : h('p', { className: 'vw-q-empty' }, t('queueEmpty')))
     }
 
-    function StudioView({ t, sources, renders, selectedId, onSelect, onSubmit, onAction, onClear, onBoard }) {
+    function StudioView({ t, sources, renders, records, project, selectedId, onSelect, onSubmit, onAction, onClear, onBoard, onPackage }) {
       const [fx, setFx] = useState(initialEffects)
+      const projectId = project?.id || null
+      const [aspect, setAspect] = useState(projectId ? '9:16' : 'source')
+      const [fit, setFit] = useState('pad')
+      useEffect(() => { setAspect(projectId ? '9:16' : 'source') }, [projectId])
       const [compare, setCompare] = useState('before')
       const [analysis, setAnalysis] = useState({ key: null, status: 'idle', silences: [], duration: null, error: null })
       const [time, setTime] = useState(0)
@@ -3135,7 +3374,9 @@ small{color:#8b867f}
           await onSubmit({
             downloadId: source.id,
             effects: chosen.map(type => ({ type, ...Object.fromEntries(EFFECT_SPEC[type].map(field => [field.key, Number(fx.values[type][field.key])])) })),
-            ...(window ? { trim: { start: Number(from.toFixed(3)), end: Number(to.toFixed(3)) } } : {})
+            ...(window ? { trim: { start: Number(from.toFixed(3)), end: Number(to.toFixed(3)) } } : {}),
+            ...(aspect !== 'source' || projectId ? { aspect, fit } : {}),
+            ...(projectId ? { projectId } : {})
           })
         } catch (failure) { setError(failure?.code || 'RENDER_FAILED') } finally { setBusy(false) }
       }
@@ -3460,6 +3701,21 @@ small{color:#8b867f}
         filter: `sepia(${clampNumber(fx.values.sweep.warmth, EFFECT_SPEC.sweep[3])}) saturate(${1 + clampNumber(fx.values.sweep.warmth, EFFECT_SPEC.sweep[3])})`
       } : null
       const firstProblem = Object.values(problems)[0]
+      const targets = targetsOf(project)
+      const limit = targets.includes('youtube') ? 180 : targets.includes('tiktok') ? 600 : null
+      const outLength = Math.max(0, (trimmed ? span : total) - removed)
+      const frame = h('section', { className: 'vw-frame', 'aria-label': t('aspect.label') },
+        h('div', { className: 'vw-fx-head' }, h('b', null, t('aspect.label')), aspect !== 'source' ? h('span', { className: 'vw-num' }, aspect) : null),
+        h(Seg, {
+          label: t('aspect.label'), value: aspect, onChange: setAspect,
+          options: [['source', t('aspect.source')], ['9:16', t('aspect.vertical')], ['16:9', t('aspect.horizontal')]]
+        }),
+        aspect !== 'source' ? h('div', { className: 'vw-frame-fit' },
+          h('span', null, t('aspect.fit')),
+          h(Seg, { label: t('aspect.fit'), value: fit, onChange: setFit, options: [['pad', t('aspect.pad')], ['crop', t('aspect.crop')]] })) : null,
+        project ? h('ul', { className: 'vw-frame-notes' },
+          limit && outLength > limit ? h('li', { className: 'vw-bad', 'data-warn': 'length' }, t('aspect.tooLong', { length: timecode(outLength), limit: t('minutes', { n: limit / 60 }) })) : null,
+          h('li', { className: 'vw-frame-project' }, t('aspect.project', { title: project.title || '' }))) : null)
 
       const list = h('aside', { className: 'vw-studio-side', 'aria-label': t('libSources') },
         h('div', { className: 'vw-rail-head' }, h('span', { className: 'vw-rail-label' }, t('libSources')), h('span', { className: 'vw-num vw-rail-label' }, String(ready.length))),
@@ -3484,7 +3740,7 @@ small{color:#8b867f}
             h('span', { className: 'vw-empty-frame', 'aria-hidden': 'true' }, h(Icon, { name: 'scissors', size: 22 })),
             h('h2', null, t('noSources')), h('p', null, t('noSourcesText')),
             h('button', { className: 'vw-primary', onClick: onBoard }, h(Icon, { name: 'grid', size: 14 }), t('toBoard'))),
-          queue.length ? h(Queue, { t, items: queue, onAction, onClear }) : null)
+          queue.length ? h(Queue, { t, items: queue, records, project, onAction, onClear, onPackage }) : null)
       }
 
       return h('div', { className: 'vw-studio' },
@@ -3497,7 +3753,9 @@ small{color:#8b867f}
                 source.author ? `${source.author} · ` : null,
                 h('span', { className: 'vw-num' },
                   total ? `${timecode(trimmed ? span : total)} → ${timecode(Math.max(0, (trimmed ? span : total) - removed))}` : '—'),
-                ' · ', chosen.length ? chosen.map(type => effectLabel(t, type)).join(' + ') : t('recut.none')))),
+                ' · ', chosen.length ? chosen.map(type => effectLabel(t, type)).join(' + ') : t('recut.none')),
+              targets.length ? h('p', { className: 'vw-sub vw-studio-target' },
+                targets.map(id => h('span', { key: id, 'data-target': id }, t(`aspect.target.${id}`)))) : null)),
           h('div', { className: 'vw-preview', 'data-compare': compare },
             src ? h('video', {
               ref: videoRef, src: playSrc || undefined, controls: true, playsInline: true, preload: 'auto', poster: source.pic || undefined, 'aria-label': source.title || source.id,
@@ -3541,6 +3799,7 @@ small{color:#8b867f}
             onTrim: next => setTrim({ in: next.in, out: next.out }), onScrub: playing => playing ? scrub() : resume()
           })),
         h('aside', { className: 'vw-studio-fx' },
+          frame,
           h('div', { className: 'vw-fx-head' }, h('b', null, t('recutEffects')), h('span', { className: 'vw-num' }, `${chosen.length}/${EFFECT_ORDER.length}`)),
           h('div', { role: 'group', 'aria-label': t('recutEffects') },
             EFFECT_ORDER.map(type => h(FxCard, { key: type, t, type, fx, problems, onToggle: toggle, onValue: update, onSettle: settle }))),
@@ -3549,11 +3808,321 @@ small{color:#8b867f}
           error ? h('p', { className: 'vw-error', role: 'alert' }, failureText(t, error, t('error.RENDER_FAILED'))) : null,
           h('button', { type: 'button', className: 'vw-primary vw-start', disabled: !chosen.length || invalid || busy, onClick: submit },
             h(Icon, { name: 'scissors', size: 14 }), t('recutStart')),
-          firstProblem ? h('p', { className: 'vw-start-note vw-bad' }, `${t(`param.${firstProblem.field.key}`)} · ${paramProblemText(t, firstProblem.problem, firstProblem.field)}`) : null),
-        h(Queue, { t, items: queue, onAction, onClear }))
+          firstProblem ? h('p', { className: 'vw-start-note vw-bad' }, `${t(`param.${firstProblem.field.key}`)} · ${paramProblemText(t, firstProblem.problem, firstProblem.field)}`)
+            : !chosen.length ? h('p', { className: 'vw-start-note vw-start-hint' }, t('recut.pickEffect')) : null),
+        h(Queue, { t, items: queue, records, project, onAction, onClear, onPackage }))
     }
+
+    function ProjectBar({ t, project, stage, onStep, onNext, onSwitch, onNew, onClear }) {
+      if (!project) {
+        return h('div', { className: 'vw-projbar vw-projbar-idle', role: 'region', 'aria-label': t('proj.bar'), 'data-dsh-no-drag': '' },
+          h('span', { className: 'vw-projbar-label' }, t('proj.none')),
+          h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'switch', onClick: onSwitch }, t('proj.pick')),
+          h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'new', onClick: onNew }, h(Icon, { name: 'plus', size: 13 }), t('proj.new')))
+      }
+      const at = STAGES.indexOf(stage)
+      return h('div', { className: 'vw-projbar', role: 'region', 'aria-label': t('proj.bar'), 'data-project': project.id, 'data-stage': stage, 'data-dsh-no-drag': '' },
+        h('span', { className: 'vw-projbar-label' }, t('proj.label')),
+        h('b', { className: 'vw-projbar-title', title: project.title || '' }, project.title || ''),
+        targetsOf(project).map(id => h('span', { key: id, className: 'vw-target', 'data-target': id }, TARGET_NAMES[id])),
+        h('ol', { className: 'vw-steps', 'aria-label': t('proj.steps') }, STAGES.map((id, index) => {
+          const state = index < at ? 'done' : index === at ? 'now' : 'todo'
+          return h('li', { key: id, 'data-stage': id, 'data-state': state },
+            index ? h('i', { className: 'vw-step-line', 'aria-hidden': 'true' }) : null,
+            h('button', {
+              type: 'button', onClick: () => onStep(id), 'aria-current': state === 'now' ? 'step' : undefined,
+              'aria-label': `${t(`proj.stage.${id}`)} · ${t(`proj.step.${state}`)}`
+            },
+            h('span', { className: 'vw-step-mark', 'aria-hidden': 'true' }, state === 'done' ? '✓' : state === 'now' ? '●' : '○'),
+            h('span', null, t(`proj.stage.${id}`))))
+        })),
+        h('button', { type: 'button', className: 'vw-primary vw-projbar-next', 'data-action': 'next', onClick: onNext }, t(`proj.next.${stage}`)),
+        h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'switch', onClick: onSwitch }, t('proj.switch')),
+        h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'new', onClick: onNew }, h(Icon, { name: 'plus', size: 13 }), t('proj.new')),
+        h('button', { type: 'button', className: 'vw-icon', 'data-action': 'clear', onClick: onClear, 'aria-label': t('proj.clear'), title: t('proj.clear') }, h(Icon, { name: 'close', size: 14 })))
+    }
+
+    function ProjectDialog({ t, initial, onSubmit, onClose }) {
+      const [title, setTitle] = useState(initial?.title || '')
+      const [targets, setTargets] = useState(['tiktok'])
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+      const titleRef = useRef(null)
+      const clean = title.trim()
+      const problem = !clean ? 'proj.needTitle' : !targets.length ? 'proj.needTarget' : null
+      const toggle = id => setTargets(current => current.includes(id) ? current.filter(item => item !== id) : TARGETS.filter(item => item === id || current.includes(item)))
+      const submit = async event => {
+        event?.preventDefault()
+        if (problem || busy) return
+        setBusy(true)
+        setError(null)
+        try { await onSubmit({ title: clean.slice(0, 60), targets }) } catch (failure) {
+          setError(failure?.code || 'UNAVAILABLE')
+          setBusy(false)
+        }
+      }
+      return h(Dialog, { title: t('proj.createTitle'), closeLabel: t('close'), onClose, initialFocus: titleRef },
+        h('form', { className: 'vw-form vw-proj-form', onSubmit: submit },
+          initial?.topic?.title ? h('p', { className: 'vw-note' }, t('proj.topicFrom', { title: initial.topic.title })) : null,
+          h(Field, { label: t('proj.titleLabel') },
+            h('input', { ref: titleRef, name: 'title', value: title, maxLength: 60, placeholder: t('proj.titlePlaceholder'), onChange: event => setTitle(event.target.value) })),
+          h('div', { className: 'vw-field', role: 'group', 'aria-label': t('proj.targets') },
+            h('span', null, t('proj.targets')),
+            h('div', { className: 'vw-target-picks' }, TARGETS.map(id => h('label', { key: id, className: 'vw-target-pick', 'data-target': id },
+              h('input', { type: 'checkbox', name: `target-${id}`, checked: targets.includes(id), onChange: () => toggle(id) }),
+              h('span', null, TARGET_NAMES[id]))))),
+          h('p', { className: 'vw-note' }, t('proj.watchHint')),
+          error ? h('p', { className: 'vw-error', role: 'alert' }, failureText(t, error, t('proj.failed'))) : null,
+          h('footer', null,
+            problem ? h('span', { className: 'vw-note vw-bad', 'data-reason': problem }, t(problem)) : null,
+            h('span', { className: 'vw-grow' }),
+            h('button', { type: 'button', className: 'vw-ghost', onClick: onClose }, t('cancel')),
+            h('button', { type: 'submit', className: 'vw-primary', disabled: Boolean(problem) || busy }, t(busy ? 'proj.creating' : 'proj.create')))))
+    }
+
+    function ProjectPicker({ t, projects, activeId, attachCount, data, onPick, onNew, onDelete, onClose }) {
+      const sorted = projects.slice().sort((left, right) => (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0))
+      return h(Dialog, { title: t('proj.pickerTitle'), closeLabel: t('close'), onClose },
+        h('div', { className: 'vw-form vw-proj-picker' },
+          attachCount ? h('p', { className: 'vw-note' }, t('proj.pickerAttach', { count: attachCount })) : null,
+          sorted.length ? h('ul', { className: 'vw-proj-list' }, sorted.map(project => {
+            const current = project.id === activeId
+            const meta = [
+              targetsOf(project).map(id => TARGET_NAMES[id]).join(' / '),
+              t(`proj.stage.${projectStage(project, data)}`),
+              t('proj.counts', { downloads: idList(project.downloadIds).length, renders: idList(project.renderIds).length })
+            ].filter(Boolean).join(' · ')
+            return h('li', { key: project.id, 'data-project': project.id },
+              h('button', { type: 'button', className: 'vw-proj-pick', 'aria-current': current ? 'true' : undefined, onClick: () => onPick(project.id) },
+                h('b', null, project.title || project.id), h('span', null, meta)),
+              current ? h('em', { className: 'vw-badge' }, t('proj.current')) : null,
+              h('button', { type: 'button', className: 'vw-icon', 'data-action': 'delete', 'aria-label': `${t('proj.delete')} · ${project.title || ''}`, title: t('proj.delete'), onClick: () => onDelete(project) },
+                h(Icon, { name: 'trash', size: 14 })))
+          })) : h('p', { className: 'vw-note vw-proj-empty' }, t('proj.pickerEmpty')),
+          h('footer', null,
+            h('span', { className: 'vw-grow' }),
+            h('button', { type: 'button', className: 'vw-ghost', onClick: onClose }, t('cancel')),
+            h('button', { type: 'button', className: 'vw-primary', 'data-action': 'new', onClick: onNew }, h(Icon, { name: 'plus', size: 13 }), t('proj.pickerNew')))))
+    }
+
+    function PackSection({ title, extra, children, name }) {
+      return h('section', { className: 'vw-pack-sec', 'data-section': name },
+        h('h3', null, h('span', null, title), extra || null),
+        children)
+    }
+
+    function PackageSheet({ t, project, render, rendering, notify, onClose, onGenerate, onCover, onTransform, onPublish, onExport, onCopy, onCopyPath, onStudio }) {
+      const ref = useRef(null)
+      useTrap(ref)
+      const publish = project.publish && typeof project.publish === 'object' ? project.publish : null
+      const targets = targetsOf(project)
+      const savedTransform = String(publish?.transform || '')
+      const savedYoutube = publish?.links?.youtube || ''
+      const savedTiktok = publish?.links?.tiktok || ''
+      const [pending, setPending] = useState(null)
+      const savedCover = Number.isFinite(Number(publish?.coverAt)) && publish?.coverAt !== null ? Number(publish.coverAt) : null
+      const [coverAt, setCoverAt] = useState(null)
+      const [picked, setPicked] = useState(savedCover)
+      const [frames, setFrames] = useState({})
+      const [transform, setTransform] = useState(savedTransform)
+      const [transformError, setTransformError] = useState(false)
+      const [links, setLinks] = useState({ youtube: savedYoutube, tiktok: savedTiktok })
+      const [linkErrors, setLinkErrors] = useState({})
+      const [exported, setExported] = useState(null)
+      const [exportError, setExportError] = useState(null)
+      const [pathCopied, setPathCopied] = useState(false)
+      useEffect(() => { setTransform(savedTransform) }, [savedTransform])
+      useEffect(() => { if (savedCover !== null) setPicked(savedCover) }, [savedCover])
+      useEffect(() => { setLinks(current => ({ youtube: savedYoutube || current.youtube, tiktok: savedTiktok || current.tiktok })) }, [savedYoutube, savedTiktok])
+      const run = async (key, work) => {
+        setPending(key)
+        try { return await work() } finally { setPending(current => current === key ? null : current) }
+      }
+      const generating = pending === 'generate'
+      const generate = () => run('generate', onGenerate)
+      const pickCover = async at => {
+        setCoverAt(at)
+        setPicked(at)
+        try {
+          const url = await onCover(at)
+          if (url) setFrames(current => ({ ...current, [at]: url }))
+          else setPicked(savedCover)
+        } finally { setCoverAt(current => current === at ? null : current) }
+      }
+      const saveTransform = () => {
+        const text = transform.trim()
+        if (!text) { setTransformError(true); return }
+        setTransformError(false)
+        if (text === savedTransform.trim()) { notify(t('pack.transformSame')); return }
+        void run('transform', () => onTransform(text))
+      }
+      const saveLink = platform => {
+        const value = String(links[platform] || '').trim()
+        const problem = !value ? t('pack.linkEmpty') : !linkAllowed(platform, value) ? t('pack.linkInvalid', { platform: TARGET_NAMES[platform] }) : null
+        setLinkErrors(current => ({ ...current, [platform]: problem }))
+        if (problem) return
+        void run(`link:${platform}`, () => onPublish(platform, value))
+      }
+      const exporting = pending === 'export'
+      const startExport = () => {
+        setExported(null)
+        setExportError(null)
+        setPathCopied(false)
+        void run('export', async () => {
+          try {
+            const reply = await onExport()
+            setExported({
+              dir: typeof reply?.dir === 'string' ? reply.dir : '',
+              warnings: Array.isArray(reply?.warnings) ? reply.warnings.filter(warning => typeof warning === 'string' && warning) : []
+            })
+          } catch (error) {
+            setExportError(error?.code || 'EXPORT_UNAVAILABLE')
+          }
+        })
+      }
+      const copyPath = async () => {
+        if (!exported?.dir) return
+        await onCopyPath(exported.dir)
+        setPathCopied(true)
+      }
+      const copyButton = (text, name) => text ? h('button', {
+        type: 'button', className: 'vw-pack-copy', 'data-action': 'copy', onClick: () => onCopy(text), 'aria-label': t('pack.copyLabel', { name }), title: t('pack.copyLabel', { name })
+      }, h(Icon, { name: 'copy', size: 12 }), t('pack.copy')) : null
+      const tagLine = list => (Array.isArray(list) ? list : []).map(tag => String(tag).replace(/^#+/, '').trim()).filter(Boolean)
+      const head = h('header', { className: 'vw-pack-head' },
+        h('div', { className: 'vw-pack-headline' },
+          h('span', { className: 'vw-pack-kicker' }, t('pack.title')),
+          h('h2', { title: project.title || '' }, project.title || ''),
+          render ? h('p', { className: 'vw-note' }, t('pack.render', { title: render.title || fileName(render.output || render.file) || render.id }),
+            aspectOf(render) ? h('em', { className: 'vw-aspect-tag' }, aspectOf(render)) : null) : null),
+        h('button', { type: 'button', className: 'vw-icon', onClick: onClose, 'aria-label': t('close'), title: t('close') }, h(Icon, { name: 'close', size: 16 })))
+      const renderReason = !render ? h('p', { className: 'vw-note vw-pack-reason', 'data-reason': 'render' }, t(rendering ? 'pack.renderRunning' : 'pack.needRender')) : null
+      const generateButton = (label, primary) => h('button', {
+        type: 'button', className: primary ? 'vw-primary' : 'vw-ghost vw-outline', 'data-action': 'generate',
+        disabled: !render || generating, 'aria-busy': generating ? 'true' : undefined, onClick: generate
+      }, h(Icon, { name: generating ? 'refresh' : 'spark', size: 13 }), generating ? t('pack.generating') : label)
+
+      if (!publish) {
+        return h(React.Fragment, null,
+          h('div', { className: 'vw-pack-scrim', onMouseDown: onClose, 'aria-hidden': 'true' }),
+          h('aside', { className: 'vw-pack', ref, tabIndex: -1, role: 'dialog', 'aria-modal': 'true', 'aria-label': `${t('pack.title')} · ${project.title || ''}`, 'data-dsh-no-drag': '' },
+            head,
+            h('div', { className: 'vw-pack-body' },
+              h('div', { className: 'vw-pack-empty' },
+                h('span', { className: 'vw-empty-frame', 'aria-hidden': 'true' }, h(Icon, { name: 'doc', size: 22 })),
+                h('p', null, t('pack.empty')),
+                generateButton(t('pack.generate'), true),
+                renderReason,
+                !render && !rendering ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: onStudio }, h(Icon, { name: 'scissors', size: 13 }), t('openStudio')) : null))))
+      }
+
+      const checks = publish.checks && typeof publish.checks === 'object' ? publish.checks : {}
+      const passed = CHECK_KEYS.filter(key => checks[key] === true).length
+      const moments = coverMoments(render?.duration)
+      const savedAt = picked ?? savedCover
+      const tiles = savedAt !== null && project.coverUrl && !moments.some(at => Math.abs(at - savedAt) < 0.01) ? [savedAt, ...moments] : moments
+      const sources = Array.isArray(publish.sources) ? publish.sources.filter(item => item && typeof item === 'object') : []
+      const transformSaved = Boolean(savedTransform.trim())
+      return h(React.Fragment, null,
+        h('div', { className: 'vw-pack-scrim', onMouseDown: onClose, 'aria-hidden': 'true' }),
+        h('aside', { className: 'vw-pack', ref, tabIndex: -1, role: 'dialog', 'aria-modal': 'true', 'aria-label': `${t('pack.title')} · ${project.title || ''}`, 'data-dsh-no-drag': '' },
+          head,
+          h('div', { className: 'vw-pack-body' },
+            h(PackSection, { name: 'titles', title: t('pack.titles') },
+              h('div', { className: 'vw-pack-lines' }, [['youtube', publish.ytTitle], ['tiktok', publish.tkTitle]].map(([id, text]) => h('div', { key: id, className: 'vw-pack-line', 'data-platform': id },
+                h('span', { className: 'vw-target', 'data-target': id, 'data-on': targets.includes(id) ? 'true' : 'false' }, TARGET_NAMES[id]),
+                h('p', null, text || '—'),
+                copyButton(text, `${TARGET_NAMES[id]} ${t('pack.titles')}`))))),
+            h(PackSection, { name: 'description', title: t('pack.description'), extra: copyButton(publish.description, t('pack.description')) },
+              h('p', { className: 'vw-pack-desc' }, publish.description || '—')),
+            h(PackSection, { name: 'tags', title: t('pack.tags') },
+              h('div', { className: 'vw-pack-lines' }, [['youtube', tagLine(publish.tagsYt)], ['tiktok', tagLine(publish.tagsTk)]].map(([id, tags]) => h('div', { key: id, className: 'vw-pack-line', 'data-platform': id },
+                h('span', { className: 'vw-target', 'data-target': id, 'data-on': targets.includes(id) ? 'true' : 'false' }, TARGET_NAMES[id]),
+                h('p', { className: 'vw-pack-tags' }, tags.length ? tags.map(tag => h('span', { key: tag }, `#${tag}`)) : '—'),
+                copyButton(tags.map(tag => `#${tag}`).join(' '), `${TARGET_NAMES[id]} ${t('pack.tags')}`))))),
+            h(PackSection, { name: 'cover', title: t('pack.cover') },
+              h('p', { className: 'vw-note' }, t('pack.coverHint')),
+              tiles.length ? h('div', { className: 'vw-pack-covers' }, tiles.map(at => {
+                const current = savedAt !== null && Math.abs(savedAt - at) < 0.01
+                const url = frames[at] || (current ? project.coverUrl : null)
+                return h('button', {
+                  key: at, type: 'button', className: 'vw-pack-cover', 'data-at': String(at), 'aria-pressed': current ? 'true' : 'false',
+                  'aria-busy': coverAt === at ? 'true' : undefined, onClick: () => { void pickCover(at) },
+                  'aria-label': `${t('pack.coverAt', { time: timecode(at) })}${current ? ` · ${t('pack.coverCurrent')}` : ''}`
+                },
+                url ? h('img', { src: url, alt: '' }) : h('span', { className: 'vw-cover-fallback' }, h(Icon, { name: coverAt === at ? 'refresh' : 'film', size: 16 })),
+                current ? h('span', { className: 'vw-type' }, t('pack.coverCurrent')) : null,
+                h('span', { className: 'vw-mini' }, timecode(at)))
+              })) : h('p', { className: 'vw-note vw-pack-reason' }, t('pack.coverNoDuration'))),
+            h(PackSection, { name: 'sources', title: t('pack.sources') },
+              sources.length ? h('ul', { className: 'vw-pack-sources' }, sources.map((item, index) => h('li', { key: item.url || index },
+                /^https:\/\//i.test(String(item.url || ''))
+                  ? h('a', { href: item.url, target: '_blank', rel: 'noreferrer noopener' }, h(Icon, { name: 'external', size: 12 }), item.title || item.url)
+                  : h('b', null, item.title || '—'),
+                h('span', null, [item.author, item.license].filter(Boolean).join(' · '))))) : h('p', { className: 'vw-note' }, t('pack.sourcesEmpty'))),
+            h(PackSection, { name: 'transform', title: t('pack.transform') },
+              h('div', { className: 'vw-pack-form' },
+                h('textarea', {
+                  value: transform, maxLength: 300, rows: 3, placeholder: t('pack.transformPlaceholder'), 'aria-label': t('pack.transform'),
+                  'aria-invalid': transformError ? 'true' : undefined, onChange: event => { setTransform(event.target.value); setTransformError(false) }
+                }),
+                h('div', { className: 'vw-pack-row' },
+                  h('span', { className: `vw-note${transformError || !transformSaved ? ' vw-bad' : ''}` }, transformSaved && !transformError ? '' : t('pack.transformRequired')),
+                  h('span', { className: 'vw-grow' }),
+                  h('button', { type: 'button', className: 'vw-primary', 'data-action': 'transform', disabled: pending === 'transform', 'aria-busy': pending === 'transform' ? 'true' : undefined, onClick: saveTransform }, t(pending === 'transform' ? 'pack.saving' : 'save'))))),
+            h(PackSection, { name: 'checks', title: t('pack.checks'), extra: h('em', { className: 'vw-pack-score' }, t('pack.checksPassed', { passed, total: CHECK_KEYS.length })) },
+              h('ul', { className: 'vw-pack-checks' }, CHECK_KEYS.map(key => {
+                const ok = checks[key] === true
+                return h('li', { key, 'data-check': key, 'data-ok': ok ? 'true' : 'false' },
+                  h('i', { 'aria-hidden': 'true' }, ok ? '✓' : '!'),
+                  h('span', null, h('b', null, t(`pack.check.${key}`)), ok ? null : h('small', null, t(`pack.fix.${key}`))))
+              }))),
+            h(PackSection, { name: 'links', title: t('pack.links') },
+              transformSaved ? null : h('p', { className: 'vw-note vw-bad vw-pack-reason', 'data-reason': 'transform' }, t('pack.linkNeedTransform')),
+              TARGETS.map(id => {
+                const saved = id === 'youtube' ? savedYoutube : savedTiktok
+                return h('div', { key: id, className: 'vw-pack-link', 'data-platform': id },
+                  h('label', { className: 'vw-pack-row' },
+                    h('span', { className: 'vw-target', 'data-target': id, 'data-on': targets.includes(id) ? 'true' : 'false' }, TARGET_NAMES[id]),
+                    h('input', {
+                      type: 'url', value: links[id] || '', placeholder: id === 'youtube' ? 'https://youtube.com/shorts/…' : 'https://www.tiktok.com/@…/video/…',
+                      'aria-label': t('pack.linkLabel', { platform: TARGET_NAMES[id] }), 'aria-invalid': linkErrors[id] ? 'true' : undefined,
+                      onChange: event => { const value = event.target.value; setLinks(current => ({ ...current, [id]: value })); setLinkErrors(current => ({ ...current, [id]: null })) }
+                    })),
+                  h('div', { className: 'vw-pack-row' },
+                    linkErrors[id] ? h('span', { className: 'vw-note vw-bad', role: 'alert' }, linkErrors[id])
+                      : saved ? h('a', { className: 'vw-pack-open', href: saved, target: '_blank', rel: 'noreferrer noopener' }, h(Icon, { name: 'external', size: 12 }), t('pack.linkOpen')) : null,
+                    h('span', { className: 'vw-grow' }),
+                    h('button', {
+                      type: 'button', className: 'vw-ghost vw-outline', 'data-action': `link-${id}`,
+                      disabled: !transformSaved || pending === `link:${id}`, 'aria-busy': pending === `link:${id}` ? 'true' : undefined, onClick: () => saveLink(id)
+                    }, t(pending === `link:${id}` ? 'pack.saving' : 'save'))))
+              }))),
+            h('section', { className: 'vw-pack-sec vw-pack-export', 'data-section': 'export' },
+              h('button', {
+                type: 'button', className: 'vw-primary vw-pack-export-go', 'data-action': 'export',
+                disabled: exporting, 'aria-busy': exporting ? 'true' : undefined, onClick: startExport
+              }, h(Icon, { name: exporting ? 'refresh' : 'download', size: 13 }), exporting ? t('pack.exporting') : t('pack.export')),
+              h('p', { className: 'vw-note vw-pack-export-hint' }, t('pack.exportHint')),
+              exported ? h('div', { className: 'vw-pack-export-done' },
+                h('div', { className: 'vw-pack-export-row' },
+                  h('span', { className: 'vw-pack-export-label' }, t('pack.exportDone')),
+                  h('code', { className: 'vw-pack-export-path', title: exported.dir }, exported.dir),
+                  h('button', {
+                    type: 'button', className: 'vw-pack-copy vw-pack-export-copy', 'data-action': 'copy-path',
+                    disabled: !exported.dir, onClick: () => { void copyPath() }
+                  }, h(Icon, { name: 'copy', size: 12 }), pathCopied ? t('pack.exportCopied') : t('pack.exportCopy'))),
+                exported.warnings.length ? h('ul', { className: 'vw-pack-export-warnings' },
+                  exported.warnings.map((warning, index) => h('li', { key: index }, warning))) : null) : null,
+              exportError ? h('p', { className: 'vw-note vw-pack-export-error', role: 'alert' }, failureText(t, exportError, t('pack.exportFailed'))) : null),
+          h('footer', { className: 'vw-pack-foot' },
+            renderReason,
+            h('span', { className: 'vw-grow' }),
+            generateButton(t('pack.regenerate'), false))))
+    }
+
     function Panel({ ctx, t }) {
-      const { view, load, busy, downloading, rendering } = useBoard()
+      const { view, load, patch, busy, downloading, rendering } = useBoard()
       const data = view.data
       const rootRef = useRef(null)
       const rootWidth = useRootWidth(rootRef)
@@ -3600,6 +4169,16 @@ small{color:#8b867f}
 
       const watches = data?.state?.watches || []
       const activeWatch = watches.find(watch => watch.id === watchId) || null
+      const projects = useMemo(() => projectList(data), [data])
+      const activeProjectId = typeof data?.activeProject === 'string' ? data.activeProject : null
+      const project = projects.find(item => item.id === activeProjectId) || null
+      const stage = project ? projectStage(project, data) : null
+      const projectWatch = project?.watchId && watches.some(watch => watch.id === project.watchId) ? project.watchId : ''
+      const [projectDialog, setProjectDialog] = useState(null)
+      const [picker, setPicker] = useState(null)
+      const [packId, setPackId] = useState(null)
+      const [attaching, setAttaching] = useState(false)
+      useEffect(() => { if (project?.id) setWatchId(projectWatch) }, [project?.id, projectWatch])
       const base = useMemo(() => (data?.board || []).filter(video => {
         if (watchId && !(activeWatch?.lastRun?.matched || []).includes(video.bvid) && !(activeWatch?.lastRun?.fresh || []).includes(video.bvid)) return false
         if (onlyFresh && !(activeWatch ? activeWatch.lastRun?.fresh?.includes(video.bvid) : video.fresh)) return false
@@ -3666,14 +4245,15 @@ small{color:#8b867f}
       }, [sheetMax])
       useEffect(() => () => clearTimeout(snapTimer.current), [])
 
-      const modal = Boolean(editor || settings || accountsOpen)
+      const modal = Boolean(editor || settings || accountsOpen || projectDialog || picker)
       const keys = useRef({})
-      keys.current = { modal, player, sheetPlay, sheet, selected: selected.size }
+      keys.current = { modal, player, sheetPlay, sheet, pack: packId, selected: selected.size }
       useEffect(() => {
         const onKey = event => {
           const now = keys.current
           if (event.key === 'Escape') {
             if (now.modal) return
+            if (now.pack) { setPackId(null); return }
             if (now.player) { setPlayer(null); return }
             if (now.sheetPlay) { setSheetPlay(false); return }
             if (now.sheet) { setSheet(null); return }
@@ -3682,7 +4262,7 @@ small{color:#8b867f}
           }
           if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
           const index = TABS.map((_, slot) => String(slot + 1)).indexOf(event.key)
-          if (index < 0 || now.modal || now.player || now.sheet) return
+          if (index < 0 || now.modal || now.player || now.sheet || now.pack) return
           const target = event.target
           if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return
           event.preventDefault()
@@ -3782,13 +4362,148 @@ small{color:#8b867f}
         if (downloadId) setStudioId(downloadId)
         setPlayer(null)
         setSheet(null)
+        setPackId(null)
         setTab('studio')
       }
       const goTab = id => {
         setPlayer(null)
         setSheet(null)
+        setPackId(null)
         setTab(id)
       }
+
+      const mergeProject = next => {
+        if (!next || typeof next.id !== 'string') return
+        patch(current => {
+          const list = projectList(current)
+          return { projects: list.some(item => item.id === next.id) ? list.map(item => item.id === next.id ? next : item) : [...list, next] }
+        })
+      }
+      const attempt = async (work, fallback = t('proj.failed')) => {
+        try { return await work() } catch (error) { fail(error, fallback); return null }
+      }
+      const attachTo = async (id, bvids) => {
+        if (!id || !bvids.length) return
+        setAttaching(true)
+        try {
+          const reply = await request('/projects/attach', { method: 'POST', body: { id, bvids } })
+          mergeProject(reply?.project)
+          notify(t('proj.attached', { count: bvids.length }))
+          setSelected(new Set())
+          goTab('library')
+          await load(true)
+          void library.load()
+        } catch (error) { fail(error, t('proj.failed')) } finally { setAttaching(false) }
+      }
+      const chooseProject = async id => {
+        if (id === activeProjectId) return true
+        const ok = await attempt(async () => {
+          const reply = await request('/projects/active', { method: 'POST', body: { id } })
+          patch({ activeProject: reply && 'activeProject' in reply ? reply.activeProject : id })
+          return true
+        })
+        if (!ok) return false
+        const picked = projects.find(item => item.id === id)
+        if (!id) setWatchId('')
+        notify(id ? t('proj.switched', { title: picked?.title || '' }) : t('proj.cleared'))
+        void load(true)
+        return true
+      }
+      const createProject = async ({ title, targets }) => {
+        const draft = projectDialog || {}
+        let reply
+        try {
+          reply = await request('/projects', { method: 'POST', body: { title, targets, topic: draft.topic || null, watch: true } })
+        } catch (error) { fail(error, t('proj.failed')); throw error }
+        const created = reply?.project || null
+        patch(current => ({
+          projects: Array.isArray(reply?.projects) ? reply.projects : created ? [...projectList(current).filter(item => item.id !== created.id), created] : projectList(current),
+          activeProject: typeof reply?.activeProject === 'string' ? reply.activeProject : created?.id || current.activeProject || null
+        }))
+        setProjectDialog(null)
+        notify(t(created && !created.watchId ? 'proj.createdNoWatch' : 'proj.created', { title: created?.title || title }))
+        if (draft.attach?.length && created?.id) { await attachTo(created.id, draft.attach); return }
+        if (created?.watchId) setWatchId(created.watchId)
+        goTab('board')
+        await load(true)
+      }
+      const pickProject = async id => {
+        const pending = picker?.attach || null
+        setPicker(null)
+        if (!(await chooseProject(id))) return
+        if (pending?.length) await attachTo(id, pending)
+      }
+      const deleteProject = async target => {
+        if (!window.confirm(t('proj.confirmDelete', { title: target.title || '' }))) return
+        const reply = await attempt(() => request('/projects/delete', { method: 'POST', body: { id: target.id } }))
+        if (!reply) return
+        patch(current => ({
+          projects: Array.isArray(reply.projects) ? reply.projects : projectList(current).filter(item => item.id !== target.id),
+          activeProject: 'activeProject' in reply ? reply.activeProject : current.activeProject === target.id ? null : current.activeProject
+        }))
+        if (packId === target.id) setPackId(null)
+        notify(t('proj.deleted'))
+        void load(true)
+      }
+      const projectSource = target => (data?.downloads || []).find(item => idList(target?.downloadIds).includes(item.id) && item.status === 'done')?.id
+        || sources.find(item => projectHas(target, item) && item.status === 'done' && item.exists !== false)?.id || null
+      const latestLink = target => {
+        const links = target?.publish?.links || {}
+        return targetsOf(target).map(id => links[id]).find(Boolean) || links.tiktok || links.youtube || null
+      }
+      const goStage = id => {
+        if (!project) return
+        if (id === 'topic') goTab('topics')
+        else if (id === 'reference') { if (projectWatch) setWatchId(projectWatch); goTab('board') }
+        else if (id === 'clip') goStudio(projectSource(project))
+        else setPackId(project.id)
+      }
+      const nextStep = () => {
+        if (!project) return
+        if (stage === 'topic') goStage('reference')
+        else if (stage === 'reference') goTab('library')
+        else if (stage === 'clip') goStage('clip')
+        else if (stage === 'published' && latestLink(project)) window.open(latestLink(project), '_blank', 'noopener,noreferrer')
+        else setPackId(project.id)
+      }
+      const generatePackage = id => attempt(async () => {
+        const reply = await request('/projects/package', { method: 'POST', body: { id } })
+        mergeProject(reply?.project)
+        notify(t('pack.generated'))
+        void load(true)
+      })
+      const pickCover = (id, at) => attempt(async () => {
+        const reply = await request(`/projects/cover?id=${encodeURIComponent(id)}&at=${encodeURIComponent(at)}`)
+        const coverUrl = typeof reply?.coverUrl === 'string' ? reply.coverUrl : null
+        patch(current => ({
+          projects: projectList(current).map(item => item.id === id && item.publish
+            ? { ...item, coverUrl, publish: { ...item.publish, coverAt: at, checks: { ...(item.publish.checks || {}), cover: true } } } : item)
+        }))
+        notify(t('pack.coverSaved'))
+        void load(true)
+        return coverUrl
+      })
+      const saveTransform = (id, transform) => attempt(async () => {
+        const reply = await request('/projects/update', { method: 'POST', body: { id, transform } })
+        mergeProject(reply?.project)
+        notify(t('pack.transformSaved'))
+        void load(true)
+      })
+      const savePublishLink = (id, platform, url) => attempt(async () => {
+        const reply = await request('/projects/publish', { method: 'POST', body: { id, platform, url } })
+        if (reply?.project) mergeProject(reply.project)
+        else {
+          patch(current => ({
+            projects: projectList(current).map(item => item.id === id && item.publish
+              ? { ...item, stage: 'published', publish: { ...item.publish, links: { ...(item.publish.links || {}), [platform]: url } } } : item)
+          }))
+        }
+        notify(t('pack.linkSaved', { platform: TARGET_NAMES[platform] }))
+        void load(true)
+      })
+      const exportPackage = id => request('/projects/export', { method: 'POST', body: { id } })
+      const copyPack = async text => { notify((await copyText(text)) ? t('copied') : t('tcCopyFailed')) }
+      const copyExportPath = async text => { notify((await copyText(text)) ? t('pack.exportCopied') : t('tcCopyFailed')) }
 
       const freshCount = base.filter(video => video.fresh || (activeWatch?.lastRun?.fresh || []).includes(video.bvid)).length
       const totals = data?.boardStats || null
@@ -3832,6 +4547,23 @@ small{color:#8b867f}
       }, [push, sheet])
       const sources = lib.items.filter(item => item.kind === 'source')
       const renderItems = lib.items.filter(item => item.kind === 'render')
+      const renderRecords = renders
+      const packProject = packId ? projects.find(item => item.id === packId) || null : null
+      const packRenders = useMemo(() => {
+        if (!packProject) return { done: null, active: false }
+        const ids = idList(packProject.renderIds)
+        const pool = new Map()
+        for (const record of renderRecords) if (ids.includes(record.id)) pool.set(record.id, { ...record })
+        for (const item of renderItems) {
+          if (!ids.includes(item.id)) continue
+          const record = pool.get(item.id) || {}
+          pool.set(item.id, { ...record, ...item, duration: Number.isFinite(item.duration) ? item.duration : record.duration ?? null, aspect: item.aspect || record.aspect || null })
+        }
+        const list = [...pool.values()]
+        const done = list.filter(item => item.status === 'done').sort((left, right) => (right.finishedAt || right.createdAt || 0) - (left.finishedAt || left.createdAt || 0))
+        return { done: done[0] || null, active: list.some(isActive) }
+      }, [packProject, renderRecords, renderItems])
+      useEffect(() => { if (packId && data && !packProject) setPackId(null) }, [packId, data, packProject])
       const counts = {
         board: (data?.board || []).length,
         topics: topics.latest?.items?.length || 0,
@@ -3856,7 +4588,13 @@ small{color:#8b867f}
             h('div', { className: 'vw-head-main' },
               h('p', { className: 'vw-overline' }, overline.filter(Boolean).map((text, index) => h(React.Fragment, { key: index }, index ? h('i', { className: 'vw-sep' }) : null, h('span', null, text)))),
               h('h1', { title: scope }, scope),
-              h('p', { className: 'vw-sub' }, subtitle)),
+              h('p', { className: 'vw-sub' }, subtitle),
+              project ? h('div', { className: 'vw-projline', 'data-project': project.id },
+                h('span', { className: 'vw-badge' }, t('proj.collected', { count: idList(project.downloadIds).length })),
+                projectWatch ? h('label', { className: 'vw-toggle vw-projline-toggle' },
+                  h('input', { type: 'checkbox', name: 'project-watch', checked: watchId === projectWatch, onChange: event => setWatchId(event.target.checked ? projectWatch : '') }),
+                  h('span', null, t('proj.onlyWatch')))
+                  : h('span', { className: 'vw-note' }, t('proj.noWatch'))) : null),
             h('dl', { className: 'vw-stats' },
               h('div', null, h('dt', null, t('matched')), h('dd', null, String(base.length))),
               h('div', null, h('dt', null, t('freshLabel')), h('dd', null, String(freshCount), arrow(deltaOf('fresh'), 'count'))),
@@ -3937,25 +4675,37 @@ small{color:#8b867f}
           t, tab, onTab: goTab, counts, pulses, runnerLabel, account: activeAccount,
           onAccounts: () => setAccountsOpen(true), onSettings: () => setSettings(true), action: scanAction
         }),
+        project || projects.length ? h(ProjectBar, {
+          t, project, stage, onStep: goStage, onNext: nextStep,
+          onSwitch: () => setPicker({}), onNew: () => setProjectDialog({ title: '' }), onClear: () => { void chooseProject(null) }
+        }) : null,
         h('div', { ref: viewRef, className: 'vw-view', 'data-view': tab },
           tab === 'board' ? board
             : tab === 'topics' ? h(TopicsView, {
               t, drafting, onDraft: draftTopics, watchId, notify, onSettings: () => setSettings(true),
               data: { board: data?.board || [], reload: topics.load, watchName: activeWatch?.name || null },
-              latestSet: topics.latest, onOpenVideo: setSheet, onBoard: () => goTab('board')
+              latestSet: topics.latest, onOpenVideo: setSheet, onBoard: () => goTab('board'),
+              onMakeTopic: topic => setProjectDialog({ title: String(topic?.title || '').trim().slice(0, 60), topic: topicSeed(topic) })
             })
               : tab === 'library' ? h(LibraryView, {
                 t, lib, error: libError, dir: lib.dir || data?.state?.settings?.downloadDir || null,
+                project, records: renderRecords, onPackage: setPackId,
                 onOpen: setPlayer, onAction: itemAction, onClear: clearDownloads, onStudio: goStudio, onBoard: () => goTab('board')
               })
                 : h(StudioView, {
-                  t, sources, renders: renderItems, selectedId: studioId, onSelect: setStudioId,
+                  t, sources, renders: renderItems, records: renderRecords, project, onPackage: setPackId, selectedId: studioId, onSelect: setStudioId,
                   onSubmit: startRender, onAction: itemAction, onClear: clearRenders, onBoard: () => goTab('board')
                 })),
         tab === 'board' && chosen.length ? h('footer', { className: 'vw-selbar', 'data-dsh-no-drag': '' },
           h('b', null, t('selected', { count: chosen.length })),
           h('i', { className: 'vw-sep-v', 'aria-hidden': 'true' }),
           h('button', { className: 'vw-ghost', onClick: () => summarize(chosen) }, h(Icon, { name: 'spark', size: 14 }), h('span', null, t('summarizeSelected'))),
+          h('button', {
+            className: 'vw-ghost vw-outline vw-attach', 'data-action': 'attach', disabled: attaching, 'aria-busy': attaching ? 'true' : undefined,
+            title: project ? `${t('proj.attach')} · ${project.title || ''}` : t('proj.attachPick'),
+            'aria-label': t(attaching ? 'proj.attaching' : project ? 'proj.attach' : 'proj.attachPick'),
+            onClick: () => { if (project) void attachTo(project.id, chosen); else setPicker({ attach: chosen }) }
+          }, h(Icon, { name: 'plus', size: 14 }), h('span', null, t(attaching ? 'proj.attaching' : project ? 'proj.attach' : 'proj.attachPick'))),
           h('button', { className: 'vw-primary', onClick: () => download(chosen) }, h(Icon, { name: 'download', size: 14 }), t('download')),
           h('button', { className: 'vw-icon', onClick: () => setSelected(new Set()), 'aria-label': t('clearSelection'), title: t('clearSelection') }, h(Icon, { name: 'close', size: 14 }))) : null,
         sheetVideo ? h(React.Fragment, null,
@@ -3984,6 +4734,25 @@ small{color:#8b867f}
           await load()
         } }) : null,
         accountsOpen ? h(Accounts, { t, view: accountView, notify, onClose: () => setAccountsOpen(false), onChanged: () => load(true) }) : null,
+        packProject ? h(PackageSheet, {
+          key: packProject.id, t, project: packProject, render: packRenders.done, rendering: packRenders.active, notify,
+          onClose: () => setPackId(null),
+          onGenerate: () => generatePackage(packProject.id),
+          onCover: at => pickCover(packProject.id, at),
+          onTransform: text => saveTransform(packProject.id, text),
+          onPublish: (platform, url) => savePublishLink(packProject.id, platform, url),
+          onExport: () => exportPackage(packProject.id),
+          onCopy: copyPack,
+          onCopyPath: copyExportPath,
+          onStudio: () => goStudio(projectSource(packProject))
+        }) : null,
+        picker ? h(ProjectPicker, {
+          t, projects, activeId: activeProjectId, attachCount: picker.attach?.length || 0, data,
+          onPick: id => { void pickProject(id) }, onDelete: target => { void deleteProject(target) },
+          onNew: () => { const attach = picker.attach; setPicker(null); setProjectDialog({ title: '', attach }) },
+          onClose: () => setPicker(null)
+        }) : null,
+        projectDialog ? h(ProjectDialog, { t, initial: projectDialog, onSubmit: createProject, onClose: () => setProjectDialog(null) }) : null,
         h(Toast, { toast }))
     }
     function SidebarLauncher({ ctx, service, t }) {
@@ -4947,6 +5716,145 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 }
 .vw-grow{flex:1 1 auto;min-width:0}
 .vw-player-head>.vw-icon:last-child{margin-left:auto}
+.vw-projbar{position:relative;z-index:19;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;margin:0 16px 8px;padding:6px 8px 6px 14px;border-radius:var(--vw-r-lg);background:var(--vw-glass);backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 0 0 .5px var(--vw-line),var(--dsw-elevation-soft);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap;overscroll-behavior-x:contain}
+.vw-projbar::-webkit-scrollbar{display:none}
+.vw-projbar>*{flex:none}
+.vw-projbar-label{font-size:11px;line-height:16px;color:var(--vw-ink-4);letter-spacing:.04em}
+.vw-projbar-title{max-width:18ch;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;line-height:20px;font-weight:600;color:var(--vw-ink)}
+.vw-projbar-idle .vw-projbar-label{margin-right:4px;font-size:12px;color:var(--vw-ink-3)}
+.vw-projbar .vw-primary{height:30px;border-radius:999px;padding:0 13px;font-size:12px}
+.vw-projbar .vw-ghost{height:30px;border-radius:999px;font-size:12px}
+.vw-projbar .vw-icon{width:30px;height:30px;border-radius:50%}
+.vw-projbar .vw-icon:hover{background:var(--vw-hover);color:var(--vw-ink)}
+.vw-projbar-next{margin-left:auto}
+.vw-target{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--vw-accent) 12%,transparent);color:var(--vw-accent);font-size:10.5px;font-weight:500;line-height:20px;white-space:nowrap}
+.vw-target[data-on=false]{background:var(--vw-hover);color:var(--vw-ink-4)}
+.vw-steps{display:flex;align-items:center;margin:0 4px}
+.vw-steps li{display:flex;align-items:center}
+.vw-step-line{display:block;width:14px;height:1px;margin:0 2px;background:var(--vw-line-strong)}
+.vw-steps li:is([data-state=done],[data-state=now]) .vw-step-line{background:var(--vw-ok)}
+.vw-steps button{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:999px;color:var(--vw-ink-4);font-size:12px;white-space:nowrap;transition:background .15s,color .15s}
+.vw-steps button:hover{background:var(--vw-hover);color:var(--vw-ink)}
+.vw-steps li[data-state=done] button{color:var(--vw-ink-2)}
+.vw-steps li[data-state=done] .vw-step-mark{color:var(--vw-ok)}
+.vw-steps li[data-state=now] button{background:color-mix(in srgb,var(--vw-hot) 14%,transparent);color:var(--vw-ink);font-weight:500}
+.vw-steps li[data-state=now] .vw-step-mark{color:var(--vw-hot)}
+.vw-step-mark{font-size:10px;line-height:1}
+.vw-projline{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:8px}
+.vw-selbar .vw-outline{height:30px;border-radius:999px}
+.vw-lib-scope{margin-bottom:12px}
+.vw-aspect{position:absolute;left:6px;bottom:5px;height:16px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,var(--vw-accent) 80%,var(--vw-media));color:var(--vw-on-media);font-size:9px;line-height:16px;font-variant-numeric:tabular-nums}
+.vw-aspect-tag{display:inline-block;margin-right:5px;padding:0 4px;border-radius:3px;background:color-mix(in srgb,var(--vw-accent) 14%,transparent);color:var(--vw-accent);font-style:normal;font-size:9px;line-height:13px;font-variant-numeric:tabular-nums}
+.vw-asset-acts{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 1px}
+.vw-asset-go{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:7px;background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-2);font-size:11px;transition:background .15s,color .15s}
+.vw-asset-go:hover{background:var(--vw-active);color:var(--vw-ink)}
+.vw-q-pack{flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:6px;box-shadow:inset 0 0 0 .5px var(--vw-line-strong);color:var(--vw-ink-3);font-size:10.5px}
+.vw-q-pack:hover{background:var(--vw-active);color:var(--vw-ink)}
+.vw-frame{display:flex;flex-direction:column;gap:7px;margin-bottom:12px;padding-bottom:12px;border-bottom:.5px solid var(--vw-line)}
+.vw-frame .vw-fx-head{padding-bottom:2px}
+.vw-frame .vw-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;align-self:stretch}
+.vw-frame .vw-seg button{min-width:0;padding:0 4px;overflow:hidden;text-overflow:ellipsis}
+.vw-frame-fit{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--vw-ink-3)}
+.vw-frame-fit .vw-seg{flex:1;grid-template-columns:repeat(2,minmax(0,1fr))}
+.vw-frame-notes{display:flex;flex-direction:column;gap:3px;font-size:10.5px;line-height:15px;color:var(--vw-ink-3)}
+.vw-frame-project{color:var(--vw-ink-4)}
+.vw-studio-target{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:1px!important;color:var(--vw-ink-3)}
+.vw-studio-target span+span::before{content:"·";margin-right:10px;color:var(--vw-ink-4)}
+.vw-start-hint{color:var(--vw-ink-4)}
+.vw-tc-item{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:6px;min-width:0}
+.vw-tc-make{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:11px;line-height:14px;text-align:center!important;transition:background .16s,color .16s,box-shadow .16s}
+.vw-tc-make:hover{background:color-mix(in srgb,var(--vw-accent) 8%,var(--vw-card));color:var(--vw-accent);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-tc-make-main{width:100%;height:34px;border-radius:10px}
+.vw-target-picks{display:flex;flex-wrap:wrap;gap:8px}
+.vw-target-pick{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 1px var(--vw-line);color:var(--vw-ink-2);font-size:13px;cursor:pointer;transition:box-shadow .15s,color .15s}
+.vw-target-pick:has(input:checked){box-shadow:inset 0 0 0 1px var(--vw-accent);color:var(--vw-ink)}
+.vw-proj-list{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,420px);overflow:auto}
+.vw-proj-list li{display:flex;align-items:center;gap:6px;padding-right:4px;border-radius:var(--vw-r-md);background:var(--vw-hover)}
+.vw-proj-pick{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:var(--vw-r-md)}
+.vw-proj-pick:hover{background:var(--vw-active)}
+.vw-proj-pick b{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-proj-pick span{font-size:11.5px;line-height:17px;color:var(--vw-ink-3)}
+.vw-proj-pick[aria-current=true] b{color:var(--vw-accent)}
+.vw-pack-scrim{position:absolute;left:0;right:0;bottom:0;top:max(48px,var(--dsh-frame-top-clearance,48px));z-index:37;background:var(--dsw-alias-bg-mask-1);animation:vw-fade .3s both}
+.vw-pack{position:absolute;z-index:38;top:max(48px,var(--dsh-frame-top-clearance,48px));right:0;bottom:0;width:min(540px,100%);display:flex;flex-direction:column;background:var(--vw-layer-1);border-left:.5px solid var(--vw-line-strong);box-shadow:var(--dsw-elevation-prominent);animation:vw-sheet-in .36s var(--vw-ease) both;outline:none}
+.vw-root[data-narrow=true] .vw-pack{left:0;width:100%;border-left:0}
+.vw-pack-head{flex:none;display:flex;align-items:flex-start;gap:10px;padding:14px 12px 12px 20px;border-bottom:.5px solid var(--vw-line)}
+.vw-pack-headline{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vw-pack-kicker{font-size:10.5px;line-height:16px;letter-spacing:.06em;color:var(--vw-ink-4)}
+.vw-pack-head h2{font-size:18px;line-height:25px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-pack-body{flex:1;min-height:0;overflow:auto;padding:4px 20px 20px;scrollbar-width:thin}
+.vw-pack-sec{padding:14px 0;border-bottom:.5px solid var(--vw-line)}
+.vw-pack-sec:last-child{border-bottom:0}
+.vw-pack-sec>h3{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:11px;line-height:16px;font-weight:500;letter-spacing:.06em;color:var(--vw-ink-3)}
+.vw-pack-sec>h3>span{flex:1}
+.vw-pack-lines{display:flex;flex-direction:column;gap:8px}
+.vw-pack-line{display:grid;grid-template-columns:68px minmax(0,1fr) auto;align-items:start;gap:8px}
+.vw-pack-line .vw-target{justify-content:center;margin-top:1px}
+.vw-pack-line>p{font-size:13px;line-height:20px;color:var(--vw-ink);overflow-wrap:anywhere}
+.vw-pack-desc{max-height:220px;overflow:auto;padding:9px 11px;border-radius:10px;background:var(--vw-hover);white-space:pre-wrap;font-size:12.5px;line-height:20px;color:var(--vw-ink-2);overflow-wrap:anywhere}
+.vw-pack-line>.vw-pack-tags{display:flex;flex-wrap:wrap;gap:4px}
+.vw-pack-tags span{height:22px;padding:0 7px;border-radius:5px;background:var(--vw-hover);color:var(--vw-ink-3);font-size:11px;line-height:22px}
+.vw-pack-copy{flex:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:7px;box-shadow:inset 0 0 0 .5px var(--vw-line-strong);color:var(--vw-ink-3);font-size:11px;letter-spacing:0;white-space:nowrap}
+.vw-pack-copy:hover{background:var(--vw-hover);color:var(--vw-ink)}
+.vw-pack-covers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.vw-pack-cover{position:relative;aspect-ratio:9/16;border-radius:9px;overflow:hidden;background:var(--vw-media);box-shadow:inset 0 0 0 .5px var(--vw-line);transition:box-shadow .15s,opacity .15s}
+.vw-pack-cover img{width:100%;height:100%;object-fit:cover}
+.vw-pack-cover:hover{box-shadow:0 0 0 1px var(--vw-line-strong)}
+.vw-pack-cover[aria-pressed=true]{box-shadow:0 0 0 2px var(--vw-accent)}
+.vw-pack-cover[aria-busy=true]{opacity:.65}
+.vw-pack-sources{display:flex;flex-direction:column;gap:7px}
+.vw-pack-sources li{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:12px;line-height:18px}
+.vw-pack-sources a{display:inline-flex;align-items:center;gap:5px;color:var(--vw-accent);text-decoration:none;overflow-wrap:anywhere}
+.vw-pack-sources a:hover{text-decoration:underline}
+.vw-pack-sources span{font-size:11px;color:var(--vw-ink-4)}
+.vw-pack-form{display:flex;flex-direction:column;gap:7px}
+.vw-pack :is(textarea,input[type=url]){width:100%;border:0;border-radius:10px;background:var(--vw-card);box-shadow:inset 0 0 0 1px var(--vw-line);color:var(--vw-ink);font-size:12.5px;outline:0;transition:box-shadow .18s}
+.vw-pack textarea{min-height:66px;padding:8px 11px;line-height:19px;resize:vertical}
+.vw-pack input[type=url]{flex:1;min-width:0;height:32px;padding:0 10px}
+.vw-pack :is(textarea,input[type=url]):focus{box-shadow:inset 0 0 0 1px var(--vw-accent)}
+.vw-pack :is(textarea,input)[aria-invalid=true]{box-shadow:inset 0 0 0 1px var(--vw-error)}
+.vw-pack-row{display:flex;align-items:center;gap:8px;min-width:0}
+.vw-pack-row .vw-primary,.vw-pack-row .vw-ghost{height:30px;border-radius:9px;font-size:12px}
+.vw-pack-link{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.vw-pack-link .vw-target{flex:none;min-width:68px;justify-content:center}
+.vw-pack-open{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--vw-accent);text-decoration:none}
+.vw-pack-export{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.vw-pack-export-go{align-self:flex-start;height:32px;border-radius:10px;font-size:12.5px}
+.vw-pack-export-hint{font-size:11.5px;line-height:17px;color:var(--vw-ink-3)}
+.vw-pack-export-done{display:flex;flex-direction:column;gap:6px;min-width:0}
+.vw-pack-export-row{display:flex;align-items:center;gap:7px;min-width:0}
+.vw-pack-export-label{flex:none;font-size:11px;line-height:17px;color:var(--vw-ink-4);white-space:nowrap}
+.vw-pack-export-path{flex:1 1 auto;min-width:0;padding:5px 9px;border-radius:7px;background:var(--vw-hover);color:var(--vw-ink-2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:text}
+.vw-pack-export-copy{flex:none}
+.vw-pack-export-warnings{display:flex;flex-direction:column;gap:3px;padding-left:14px;list-style:disc;font-size:11px;line-height:16px;color:var(--vw-ink-3)}
+.vw-pack-export-error{font-size:11.5px;line-height:17px;color:var(--vw-error)}
+.vw-pack-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.vw-pack-checks li{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:9px;background:var(--vw-hover)}
+.vw-pack-checks i{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--vw-ok) 16%,transparent);color:var(--vw-ok);font-style:normal;font-size:11px;font-weight:700;line-height:1}
+.vw-pack-checks li[data-ok=false] i{background:color-mix(in srgb,var(--vw-hot) 18%,transparent);color:var(--vw-hot)}
+.vw-pack-checks span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.vw-pack-checks b{font-size:12px;line-height:18px;font-weight:500}
+.vw-pack-checks small{font-size:10.5px;line-height:15px;color:var(--vw-ink-3)}
+.vw-pack-score{font-style:normal;font-size:11px;letter-spacing:0;color:var(--vw-ink-2)}
+.vw-pack-foot{flex:none;display:flex;align-items:center;gap:8px;padding:10px 20px 12px;border-top:.5px solid var(--vw-line)}
+.vw-pack-foot .vw-ghost{height:32px;border-radius:10px}
+.vw-pack-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 12px;text-align:center}
+.vw-pack-empty>p{max-width:40ch;font-size:13px;line-height:21px;color:var(--vw-ink-3)}
+.vw-pack-reason{color:var(--vw-hot)}
+@container vw (max-width:640px){
+.vw-projbar{margin:0 10px 6px}
+.vw-pack-covers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vw-pack-line{grid-template-columns:minmax(0,1fr) auto}
+.vw-pack-line .vw-target{grid-column:1/-1;justify-self:start}
+.vw-tc-item{grid-template-columns:minmax(0,1fr)}
+.vw-tc-make{flex-direction:row;height:32px}
+}
+@container vw (max-width:620px){
+.vw-pack-export-row{flex-wrap:wrap}
+.vw-pack-export-label{order:1}
+.vw-pack-export-path{order:2;flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.vw-pack-export-copy{order:3}
+}
 @media (prefers-reduced-motion:reduce){.vw-root *,.vw-root *::before,.vw-root *::after{animation:none!important;transition:none!important}}
 body:not([data-ds-dark-theme]) .vw-ambient i{opacity:.55}
 `

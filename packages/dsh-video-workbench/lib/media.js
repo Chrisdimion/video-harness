@@ -5,8 +5,10 @@ import { mkdir, readdir, rename, stat, unlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, delimiter, dirname, extname, join } from 'node:path'
 import { WorkbenchError } from './errors.js'
+import { defaultDownloadDir } from './downloads.js'
 import { prunePlan, proxyArgs, proxyPath } from './proxy.js'
 import { filmArgs, filmPath, filmShape, FILM_TIMEOUT_MS } from './filmstrip.js'
+import { coverFile } from './covers.js'
 
 const CONTENT_TYPES = {
   '.flv': 'video/x-flv',
@@ -27,7 +29,9 @@ const MEDIA_KINDS = new Map([
   ['source', 'download'],
   ['render', 'render'],
   ['proxy', 'download'],
-  ['filmstrip', 'download']
+  ['filmstrip', 'download'],
+  ['cover', 'cover'],
+  ['project', 'cover']
 ])
 
 function headers(type, length, { range = null, etag = null, lastModified = null } = {}) {
@@ -93,7 +97,7 @@ export function rangeForHeader(value, size) {
 }
 
 export function createMedia({
-  store, root = join(homedir(), '.dsh', 'video-workbench'),
+  store, root = join(homedir(), '.dsh', 'video-workbench'), home = homedir(),
   tools = null, spawnImpl = spawn, logger = null
 }) {
   const directory = join(root, 'proxies')
@@ -225,6 +229,21 @@ export function createMedia({
       throw new WorkbenchError('Invalid media request.', 400, 'MEDIA_INVALID')
     }
     const state = await store.read()
+    if (kind === 'cover' || kind === 'project') {
+      const rawAt = params.get('at')
+      const at = Number(rawAt)
+      if (!/^[A-Za-z0-9-]{1,64}$/.test(String(id)) || !/^(?:\d+)(?:\.\d{1,2})?$/.test(String(rawAt || '')) || !Number.isFinite(at) || at < 0 || at > 86400) {
+        throw new WorkbenchError('Invalid cover request.', 400, 'COVER_INVALID')
+      }
+      const original = coverFile(state.settings.downloadDir || defaultDownloadDir(home), id, at)
+      const info = await stat(original).catch(() => null)
+      if (!info?.isFile()) throw new WorkbenchError('The media file was not found.', 404, 'MEDIA_NOT_FOUND')
+      return {
+        path: original, size: info.size, type: 'image/jpeg',
+        etag: `"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`,
+        lastModified: info.mtime.toUTCString(), transient: false
+      }
+    }
     const item = MEDIA_KINDS.get(kind) === 'render'
       ? state.renders.find(entry => entry.id === id)
       : state.downloads.find(entry => entry.id === id)

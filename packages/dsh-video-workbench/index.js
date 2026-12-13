@@ -8,6 +8,9 @@ import { WorkbenchError } from './lib/errors.js'
 import { FREE_QUOTA, MAX_ITEMS, PLATFORMS as CROSS_PLATFORMS, createCross, MONID_RECORD, monidRecord } from './lib/cross.js'
 import { createLibrary } from './lib/library.js'
 import { createMedia } from './lib/media.js'
+import { createProjects } from './lib/projects.js'
+import { buildCover, coverFile, coverReady } from './lib/covers.js'
+import { buildMaitianProject } from './lib/maitian.js'
 import { DAY_MS, FANS_TTL_MS, boardStats, heatScores, videoMetrics } from './lib/radar.js'
 import { createRenders } from './lib/renders.js'
 import { createRunner } from './lib/runs.js'
@@ -189,8 +192,11 @@ export function apply(ctx, config, network = {}) {
     }
   })
   const media = createMedia({
-    store, root: config.root, tools: network.tools || tools,
+    store, root: config.root, home: network.home, tools: network.tools || tools,
     spawnImpl: network.spawn, logger: ctx.logger
+  })
+  const projects = createProjects({
+    store, downloads, ctx, clock, mediaPrefix: `${API_PREFIX}/media`, bvids
   })
   const demand = createDemand({ store, bili, clock })
   const cross = createCross({
@@ -248,12 +254,16 @@ export function apply(ctx, config, network = {}) {
     const view = board(state, null, summaries, now)
     return {
       accounts: await accountView(),
+      projects: (await projects.list(state)).projects,
+      activeProject: state.activeProject,
       state: {
         revision: state.revision,
         settings: { ...state.settings, downloadDir: state.settings.downloadDir || defaultDownloadDir(network.home) },
         watches: publicWatches(state),
         runs: state.runs.slice(-20).reverse(),
         renders: await renders.list(state),
+        projects: (await projects.list(state)).projects,
+        activeProject: state.activeProject,
         lastScheduledDate: state.lastScheduledDate
       },
       board: view.items,
@@ -474,6 +484,107 @@ export function apply(ctx, config, network = {}) {
     return { renders: await renders.list() }
   })
 
+  route('/projects', ['GET', 'POST'], async request => {
+    if (request.method === 'GET') return projects.list()
+    return projects.create(await readJson(request))
+  })
+
+  route('/projects/update', ['POST'], async request => projects.update(await readJson(request)))
+
+  route('/projects/delete', ['POST'], async request => {
+    const body = await readJson(request)
+    if (typeof body?.id !== 'string') throw new WorkbenchError('A project id is required.', 400, 'PROJECT_INVALID')
+    const state = await store.update(draft => {
+      if (!draft.projects.some(project => project.id === body.id)) throw new WorkbenchError('The project no longer exists.', 404, 'PROJECT_NOT_FOUND')
+      draft.projects = draft.projects.filter(project => project.id !== body.id)
+      if (draft.activeProject === body.id) draft.activeProject = null
+    })
+    return { projects: (await projects.list(state)).projects, activeProject: state.activeProject }
+  })
+
+  route('/projects/active', ['POST'], async request => {
+    const body = await readJson(request)
+    if (body?.id !== null && typeof body?.id !== 'string') throw new WorkbenchError('A project id is required.', 400, 'PROJECT_INVALID')
+    const state = await store.update(draft => {
+      if (body.id !== null && !draft.projects.some(project => project.id === body.id)) throw new WorkbenchError('The project no longer exists.', 404, 'PROJECT_NOT_FOUND')
+      draft.activeProject = body.id
+    })
+    return { activeProject: state.activeProject }
+  })
+
+  route('/projects/attach', ['POST'], async request => projects.attach(await readJson(request)))
+
+  route('/projects/detach', ['POST'], async request => {
+    const body = await readJson(request)
+    if (typeof body?.id !== 'string' || typeof body?.downloadId !== 'string') throw new WorkbenchError('Invalid project attachment.', 400, 'PROJECT_INVALID')
+    let project
+    await store.update(draft => {
+      project = draft.projects.find(entry => entry.id === body.id)
+      if (!project) throw new WorkbenchError('The project no longer exists.', 404, 'PROJECT_NOT_FOUND')
+      project.downloadIds = project.downloadIds.filter(id => id !== body.downloadId)
+      project.updatedAt = clock()
+    })
+    const state = await store.read()
+    return { project: projects.viewOf(project, state, `${API_PREFIX}/media`) }
+  })
+
+  route('/projects/package', ['POST'], async request => projects.package(await readJson(request), request.signal))
+
+  route('/projects/export', ['POST'], async request => {
+    const body = await readJson(request)
+    const { state, project } = await projects.find(body?.id)
+    if (!project.publish) throw new WorkbenchError('Generate a package first.', 409, 'PROJECT_NEEDS_PACKAGE')
+    const render = project.renderIds
+      .map(id => state.renders.find(item => item.id === id))
+      .filter(item => item?.status === 'done')
+      .at(-1)
+    if (!render) throw new WorkbenchError('Create a finished render first.', 409, 'PROJECT_NEEDS_RENDER')
+    try {
+      const found = await (network.tools || tools)()
+      const directory = state.settings.downloadDir || defaultDownloadDir(network.home)
+      return await buildMaitianProject({ project, render, state, dir: directory, ffprobe: found.ffprobe })
+    } catch (error) {
+      ctx.logger?.warn?.('video-workbench: Maitian export failed: %s', error?.message || error)
+      throw new WorkbenchError('Export is unavailable.', 503, 'EXPORT_UNAVAILABLE')
+    }
+  })
+
+  route('/projects/publish', ['POST'], async request => projects.publish(await readJson(request)))
+
+  route('/projects/cover', ['GET'], async (request, params) => {
+    const id = params.get('id')
+    const rawAt = params.get('at')
+    if (typeof id !== 'string' || !id || !/^(?:\d+)(?:\.\d{1,2})?$/.test(String(rawAt || ''))) {
+      throw new WorkbenchError('Invalid cover request.', 400, 'COVER_INVALID')
+    }
+    const at = Number(rawAt)
+    if (!Number.isFinite(at) || at < 0 || at > 86400) throw new WorkbenchError('Invalid cover request.', 400, 'COVER_INVALID')
+    const { state, project } = await projects.find(id)
+    const candidates = project.renderIds.map(renderId => state.renders.find(render => render.id === renderId)).filter(render => render?.status === 'done')
+    const render = candidates.at(-1)
+    if (!render) throw new WorkbenchError('Create a finished render first.', 409, 'PROJECT_NEEDS_RENDER')
+    const found = await (network.tools || tools)()
+    if (!found.ffmpeg) throw new WorkbenchError('Cover generation is unavailable.', 503, 'COVERS_UNAVAILABLE')
+    const directory = state.settings.downloadDir || defaultDownloadDir(network.home)
+    const output = coverFile(directory, id, at)
+    if (!(await coverReady(output))) {
+      try { await buildCover({ file: render.output, at, output, ffmpeg: found.ffmpeg, spawnImpl: network.spawn, signal: request.signal }) }
+      catch (error) {
+        if (error?.name === 'AbortError') throw error
+        throw new WorkbenchError('Cover generation failed.', 503, 'COVERS_UNAVAILABLE')
+      }
+    }
+    await store.update(draft => {
+      const target = draft.projects.find(entry => entry.id === id)
+      target.publish ||= { links: { youtube: null, tiktok: null }, sources: [], checks: {} }
+      target.publish.coverAt = at
+      target.publish.coverFile = output
+      target.publish.checks = { ...(target.publish.checks || {}), cover: true }
+      target.updatedAt = clock()
+    })
+    return { coverUrl: `${API_PREFIX}/media?kind=cover&id=${encodeURIComponent(id)}&at=${encodeURIComponent(at)}` }
+  })
+
   route('/renders/action', ['POST'], async request => {
     const body = await readJson(request)
     await renders.action({ id: typeof body?.id === 'string' ? body.id : null, action: body?.action })
@@ -551,5 +662,5 @@ export function apply(ctx, config, network = {}) {
     return { runner: runner.status() }
   })
 
-  return { store, runner, summaries, downloads, renders, library, schedule, bili, accounts }
+  return { store, runner, summaries, downloads, renders, projects, library, schedule, bili, accounts }
 }

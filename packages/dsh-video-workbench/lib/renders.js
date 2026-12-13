@@ -15,6 +15,14 @@ const STDERR_LIMIT = 1024 * 1024
 const SWEEP_SIZE = '480x270'
 const SWEEP_RATE = 30
 const MIN_TRIM = 0.5
+const ASPECTS = new Set(['source', '9:16', '16:9'])
+const FITS = new Set(['pad', 'crop'])
+
+export function canvasSize(aspect) {
+  return aspect === '9:16' ? { width: 1080, height: 1920 }
+    : aspect === '16:9' ? { width: 1920, height: 1080 }
+      : null
+}
 
 function num(value, digits = 3) {
   const factor = 10 ** digits
@@ -110,8 +118,9 @@ function stem(file) {
   return String(file).split(/[/\\]/).pop().replace(/\.[^.]+$/, '') || 'video'
 }
 
-export function outputName({ file, effects, id, trim = null }) {
-  const name = `${stem(file)}-${effectSummary(effects)}${trim ? `-${num(trim.start)}s-${num(trim.end)}s` : ''}-${String(id).replace(/-/g, '').slice(0, 8)}.mp4`
+export function outputName({ file, effects, id, trim = null, aspect = 'source' }) {
+  const suffix = aspect === '9:16' ? '-9x16' : aspect === '16:9' ? '-16x9' : ''
+  const name = `${stem(file)}-${effectSummary(effects)}${suffix}${trim ? `-${num(trim.start)}s-${num(trim.end)}s` : ''}-${String(id).replace(/-/g, '').slice(0, 8)}.mp4`
   return name
 }
 
@@ -178,7 +187,7 @@ function jumpExpression(jump) {
 }
 
 /** Fixed pipeline: scale → time select → fps → (sweep in the caller) → yuv420p. */
-export function renderFilters({ effects, duration, silences = [], trim = null }) {
+export function renderFilters({ effects, duration, silences = [], trim = null, aspect = 'source', fit = 'pad' }) {
   const window = isWholeRange(trim, duration) ? null : trim
   const span = window ? window.end - window.start : duration
   const clean = effects.find(effect => effect.type === 'clean')
@@ -203,6 +212,12 @@ export function renderFilters({ effects, duration, silences = [], trim = null })
     trimmed = true
   }
   if (decimate) video.push(`fps=${num(decimate.fps)}`)
+  const canvas = canvasSize(aspect)
+  if (canvas) {
+    video.push(fit === 'crop'
+      ? `scale=${canvas.width}:${canvas.height}:force_original_aspect_ratio=increase,crop=${canvas.width}:${canvas.height}`
+      : `scale=${canvas.width}:${canvas.height}:force_original_aspect_ratio=decrease,pad=${canvas.width}:${canvas.height}:(ow-iw)/2:(oh-ih)/2:color=black`)
+  }
   return { video: video.join(','), audio: audio.join(','), trimmed, trim: window }
 }
 
@@ -505,7 +520,7 @@ export function createRenders({ store, downloads, tools, config = {} }) {
       const outputDir = join(directory, '剪辑')
       try { await mkdir(outputDir, { recursive: true }) }
       catch { return fail(id, 'OUTPUT_DIR_UNAVAILABLE', 'The output folder is not writable.') }
-      let output = join(outputDir, outputName({ file: source, effects: render.effects, id, trim: render.trim || null }))
+      let output = join(outputDir, outputName({ file: source, effects: render.effects, id, trim: render.trim || null, aspect: render.aspect || 'source' }))
       try { output = await freeOutput(output) }
       catch (error) { return fail(id, error.code || 'OUTPUT_CONFLICT', error.message) }
       const info = await stat(source).catch(() => null)
@@ -566,11 +581,12 @@ export function createRenders({ store, downloads, tools, config = {} }) {
         phase = 'clean'
       }
 
-      const filters = renderFilters({ effects: render.effects, duration: probed.duration, silences, trim: window })
+      const filters = renderFilters({ effects: render.effects, duration: probed.duration, silences, trim: window, aspect: render.aspect || 'source', fit: render.fit || 'pad' })
       if (sweep && (!probed.width || !probed.height)) return fail(id, 'PROBE_FAILED', 'The video size was unavailable.', attempt)
+      const canvas = canvasSize(render.aspect || 'source')
       const outcome = await execute({
         command: found.ffmpeg, id, ffmpegDir: found.ffmpegDir, onLine,
-        args: renderArgs({ source, output, filters, sweep, sweepPath, width: probed.width, height: probed.height })
+        args: renderArgs({ source, output, filters, sweep, sweepPath, width: canvas?.width || probed.width, height: canvas?.height || probed.height })
       })
       const latest = (await store.read()).renders.find(item => item.id === id)
       // A cancel followed by a retry can re-queue this id while the old child is
@@ -580,7 +596,7 @@ export function createRenders({ store, downloads, tools, config = {} }) {
         return
       }
       if (outcome.code === 0) {
-        await change(id, { status: 'done', progress: 100, finishedAt: clock(), message: lastSpeed || undefined })
+        await change(id, { status: 'done', progress: 100, duration: probed.duration, finishedAt: clock(), message: lastSpeed || undefined })
         return
       }
       return fail(id, 'RENDER_FAILED', tail(outcome.stderr) || outcome.error?.message, attempt)
@@ -603,6 +619,10 @@ export function createRenders({ store, downloads, tools, config = {} }) {
     if (download.status !== 'done' || !download.file) throw new WorkbenchError('The download is not ready yet.', 409, 'DOWNLOAD_NOT_READY')
     const effects = normalizeEffects(body.effects)
     const trim = body.trim === undefined || body.trim === null ? null : normalizeTrim(body.trim)
+    const aspect = body.aspect === undefined ? 'source' : body.aspect
+    const fit = body.fit === undefined ? 'pad' : body.fit
+    if (!ASPECTS.has(aspect) || !FITS.has(fit)) throw new WorkbenchError('Invalid render request.', 400, 'RENDER_INVALID')
+    const projectId = body.projectId === undefined || body.projectId === null ? null : typeof body.projectId === 'string' ? body.projectId : (() => { throw new WorkbenchError('Invalid render request.', 400, 'RENDER_INVALID') })()
     const id = randomUUID()
     const directory = state.settings.downloadDir || defaultDownloadDir(home)
     const item = {
@@ -610,14 +630,23 @@ export function createRenders({ store, downloads, tools, config = {} }) {
       downloadId,
       title: download.title || stem(download.file),
       effects,
+      aspect,
+      fit,
+      ...(projectId ? { projectId } : {}),
       ...(trim ? { trim } : {}),
       status: 'queued',
       progress: 0,
       source: download.file,
-      output: join(directory, '剪辑', outputName({ file: download.file, effects, id, trim })),
+      output: join(directory, '剪辑', outputName({ file: download.file, effects, id, trim, aspect })),
       createdAt: clock()
     }
-    await store.update(draft => { draft.renders.push(item) })
+    await store.update(draft => {
+      draft.renders.push(item)
+      if (projectId) {
+        const project = draft.projects.find(entry => entry.id === projectId)
+        if (project) project.renderIds = [...new Set([...(project.renderIds || []), id])]
+      }
+    })
     pump()
     return item
   }

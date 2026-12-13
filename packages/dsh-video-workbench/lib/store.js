@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, parse } from 'node:path'
 import { WorkbenchError } from './errors.js'
 
-export const LIMITS = { watches: 30, keywords: 8, tags: 12, exclude: 12, word: 40, name: 40, videos: 4000, runs: 60, downloads: 300, renders: 200, seen: 3000, history: 48, topics: 10, topicCenter: 12 }
+export const LIMITS = { watches: 30, keywords: 8, tags: 12, exclude: 12, word: 40, name: 40, videos: 4000, runs: 60, downloads: 300, renders: 200, projects: 50, seen: 3000, history: 48, topics: 10, topicCenter: 12 }
 export const DAY_OPTIONS = [1, 3, 7, 14, 30]
 export const COOKIE_BROWSERS = ['none', 'chrome', 'edge', 'safari', 'firefox']
 export const TAG_MODES = ['any', 'all']
@@ -18,7 +18,7 @@ const RENDER_FINISHED = new Set(['done', 'failed', 'cancelled'])
 const defaultSettings = () => ({ downloadDir: null, schedule: { enabled: false, time: '09:00' }, browserCookies: 'none', pageFallback: false })
 
 export function emptyState() {
-  return { version: 1, revision: 0, settings: defaultSettings(), watches: [], videos: {}, fans: {}, runs: [], downloads: [], renders: [], topics: [], topicCenter: null, lastScheduledDate: null }
+  return { version: 1, revision: 0, settings: defaultSettings(), watches: [], videos: {}, fans: {}, runs: [], downloads: [], renders: [], projects: [], activeProject: null, topics: [], topicCenter: null, lastScheduledDate: null }
 }
 
 export function words(value, maximum) {
@@ -183,6 +183,10 @@ function sanitize(raw) {
   state.runs = Array.isArray(raw.runs) ? raw.runs : []
   state.downloads = Array.isArray(raw.downloads) ? raw.downloads.filter(item => item && typeof item.id === 'string' && typeof item.bvid === 'string') : []
   state.renders = Array.isArray(raw.renders) ? raw.renders.filter(item => item && typeof item.id === 'string' && typeof item.downloadId === 'string' && Array.isArray(item.effects)) : []
+  state.projects = Array.isArray(raw.projects) ? raw.projects.flatMap(project => {
+    try { return [projectInput(project, { partial: false, preserve: true })] } catch { return [] }
+  }).slice(0, LIMITS.projects) : []
+  state.activeProject = typeof raw.activeProject === 'string' && state.projects.some(project => project.id === raw.activeProject) ? raw.activeProject : null
   state.topics = Array.isArray(raw.topics) ? raw.topics.filter(item => item && typeof item.id === 'string' && Array.isArray(item.items)).slice(0, LIMITS.topics) : []
   if (raw.topicCenter && typeof raw.topicCenter === 'object' && !Array.isArray(raw.topicCenter)) {
     const value = raw.topicCenter
@@ -220,6 +224,8 @@ export function prune(state) {
   if (state.topicCenter && Array.isArray(state.topicCenter.topics) && state.topicCenter.topics.length > LIMITS.topicCenter) {
     state.topicCenter.topics = state.topicCenter.topics.slice(0, LIMITS.topicCenter)
   }
+  if (state.projects.length > LIMITS.projects) state.projects = state.projects.slice(-LIMITS.projects)
+  if (!state.projects.some(project => project.id === state.activeProject)) state.activeProject = null
   for (const video of Object.values(state.videos)) {
     if (Array.isArray(video?.history) && video.history.length > LIMITS.history) video.history = video.history.slice(-LIMITS.history)
   }
@@ -229,6 +235,85 @@ export function prune(state) {
   for (const watch of state.watches) for (const bvid of watch.lastRun?.matched || []) kept.add(bvid)
   const candidates = bvids.filter(bvid => !kept.has(bvid)).sort((left, right) => (state.videos[left].lastSeenAt || 0) - (state.videos[right].lastSeenAt || 0))
   for (const bvid of candidates.slice(0, bvids.length - LIMITS.videos)) delete state.videos[bvid]
+}
+
+const PROJECT_TARGETS = ['youtube', 'tiktok']
+const cleanText = (value, maximum) => typeof value === 'string'
+  ? value.replace(/[\0-\x1f\x7f]/g, '').replace(/\s+/g, ' ').trim().slice(0, maximum)
+  : ''
+
+function projectTopic(value) {
+  if (value === null || value === undefined) return null
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new WorkbenchError('Invalid project topic.', 400, 'PROJECT_INVALID')
+  const topic = {
+    id: cleanText(value.id, 200),
+    title: cleanText(value.title, 1000),
+    why: cleanText(value.why, 2000),
+    platforms: Array.isArray(value.platforms) ? [...new Set(value.platforms.filter(item => typeof item === 'string').map(item => item.slice(0, 40)))].slice(0, 8) : [],
+    url: typeof value.url === 'string' && /^https:\/\//.test(value.url) ? value.url.slice(0, 2000) : null
+  }
+  if (!topic.id && !topic.title) throw new WorkbenchError('Invalid project topic.', 400, 'PROJECT_INVALID')
+  return topic
+}
+
+export function projectInput(value, { partial = false, preserve = false } = {}) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new WorkbenchError('Invalid project.', 400, 'PROJECT_INVALID')
+  const result = {}
+  if (!partial || Object.hasOwn(value, 'title')) {
+    if (value.title !== undefined && typeof value.title !== 'string') throw new WorkbenchError('Invalid project title.', 400, 'PROJECT_INVALID')
+    const rawTitle = typeof value.title === 'string' ? value.title.replace(/[\0-\x1f\x7f]/g, '') : value.title
+    if (typeof rawTitle === 'string' && rawTitle.length > 60) {
+      throw new WorkbenchError('Invalid project title.', 400, 'PROJECT_INVALID')
+    }
+    const title = cleanText(rawTitle, 60)
+    if (!partial && !title) throw new WorkbenchError('A project title is required.', 400, 'PROJECT_INVALID')
+    if (title) result.title = title
+  }
+  if (!partial || Object.hasOwn(value, 'targets')) {
+    if (!Array.isArray(value.targets)) throw new WorkbenchError('Choose one or two target platforms.', 400, 'PROJECT_INVALID')
+    const targets = [...new Set(value.targets)]
+    if (!targets.length || targets.length > 2 || targets.some(item => !PROJECT_TARGETS.includes(item))) {
+      throw new WorkbenchError('Choose one or two target platforms.', 400, 'PROJECT_INVALID')
+    }
+    result.targets = targets
+  }
+  if (!partial || Object.hasOwn(value, 'topic')) result.topic = projectTopic(value.topic)
+  if (!partial || Object.hasOwn(value, 'watchId')) result.watchId = value.watchId === null || value.watchId === undefined ? null : typeof value.watchId === 'string' ? value.watchId : (() => { throw new WorkbenchError('Invalid project watch.', 400, 'PROJECT_INVALID') })()
+  if (!partial || Object.hasOwn(value, 'downloadIds')) result.downloadIds = Array.isArray(value.downloadIds) ? [...new Set(value.downloadIds.filter(item => typeof item === 'string'))] : []
+  if (!partial || Object.hasOwn(value, 'renderIds')) result.renderIds = Array.isArray(value.renderIds) ? [...new Set(value.renderIds.filter(item => typeof item === 'string'))] : []
+  if (!partial || Object.hasOwn(value, 'publish')) {
+    if (value.publish === undefined || value.publish === null) result.publish = undefined
+    else if (!value.publish || typeof value.publish !== 'object' || Array.isArray(value.publish)) throw new WorkbenchError('Invalid project package.', 400, 'PROJECT_INVALID')
+    else {
+      const publish = { ...value.publish }
+      publish.ytTitle = cleanText(publish.ytTitle, 100)
+      publish.tkTitle = cleanText(publish.tkTitle, 100)
+      publish.description = cleanText(publish.description, 1200)
+      publish.transform = cleanText(publish.transform, 300)
+      publish.tagsYt = Array.isArray(publish.tagsYt) ? publish.tagsYt.filter(item => typeof item === 'string').map(item => cleanText(item, 30)).filter(Boolean).slice(0, 15) : []
+      publish.tagsTk = Array.isArray(publish.tagsTk) ? publish.tagsTk.filter(item => typeof item === 'string').map(item => cleanText(item, 20)).filter(Boolean).slice(0, 10) : []
+      publish.sources = Array.isArray(publish.sources) ? publish.sources.filter(item => item && typeof item === 'object' && typeof item.url === 'string').slice(0, 8).map(item => ({
+        url: item.url.slice(0, 2000), title: cleanText(item.title, 300), author: cleanText(item.author, 120), license: cleanText(item.license, 120)
+      })) : []
+      publish.coverAt = Number.isFinite(publish.coverAt) ? publish.coverAt : null
+      publish.coverFile = typeof publish.coverFile === 'string' ? publish.coverFile.slice(0, 2000) : null
+      publish.checks = publish.checks && typeof publish.checks === 'object' ? { ...publish.checks } : {}
+      publish.links = publish.links && typeof publish.links === 'object' ? { youtube: publish.links.youtube || null, tiktok: publish.links.tiktok || null } : { youtube: null, tiktok: null }
+      publish.at = Number.isFinite(publish.at) ? publish.at : null
+      result.publish = publish
+    }
+  }
+  if (preserve) {
+    result.id = typeof value.id === 'string' ? value.id : ''
+    result.createdAt = Number.isFinite(value.createdAt) ? value.createdAt : 0
+    result.updatedAt = Number.isFinite(value.updatedAt) ? value.updatedAt : result.createdAt
+    if (!result.id || !result.title || !Array.isArray(result.targets)) throw new WorkbenchError('Invalid project.', 400, 'PROJECT_INVALID')
+    result.downloadIds ||= []
+    result.renderIds ||= []
+    result.watchId ??= null
+    if (value.publish === undefined) delete result.publish
+  }
+  return result
 }
 
 /** JSON state with serialized, atomic writes. A damaged file is kept aside instead of being overwritten. */
