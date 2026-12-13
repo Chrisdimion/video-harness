@@ -187,7 +187,7 @@
 
 - `at` 取 0–86400，最多两位小数；非法 → 400 `COVER_INVALID`。
 - 选片同上（最新 `done` 成片）；没有 → 409 `PROJECT_NEEDS_RENDER`。
-- 用 ffmpeg 抽一帧到 `<downloadDir>/封面/<projectId>-<centiseconds>.jpg`（宽 720，`-q:v 3`），已存在直接复用。
+- 用 ffmpeg 抽一帧到 `<downloadDir>/封面/<projectId>-<centiseconds>.jpg`，画布固定 1280×720（`force_original_aspect_ratio=increase` 后居中裁切，竖版成片也是 16:9），`-q:v 3`，已存在直接复用。
 - 无 ffmpeg → 503 `COVERS_UNAVAILABLE`。
 - 写入 `publish.coverAt` / `publish.coverFile`，同时补 `checks.cover = true`。
 - 返回 `{ coverUrl }`。
