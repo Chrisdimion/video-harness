@@ -197,7 +197,7 @@ window.__ModuleLoader__.load({
         'error.TOPIC_QUERY_REQUIRED': '先写一句我的定位或主题，再出选题。',
         'error.TOPIC_CENTER_FAILED': '这次没有扫成，过一会儿再试。',
         'error.BREAKDOWN_UNSUPPORTED': '这个链接没有可拆的原片。',
-        'error.BREAKDOWN_BLOCKED': '平台拦住了原片，这条只能按公开数据拆。',
+        'error.BREAKDOWN_BLOCKED': '平台拦住了原片，这次没拆成，可以重试。',
         'error.BREAKDOWN_TIMEOUT': '拆解超时了，再试一次。',
         'error.BREAKDOWN_INVALID': '模型这次没给出可用的拆解，再试一次。',
         'error.BREAKDOWN_FAILED': '这条没拆成，可以重试。',
@@ -590,7 +590,7 @@ window.__ModuleLoader__.load({
         'error.TOPIC_QUERY_REQUIRED': 'Add a positioning line or topic first, then draft.',
         'error.TOPIC_CENTER_FAILED': 'This scan did not go through. Try again in a moment.',
         'error.BREAKDOWN_UNSUPPORTED': 'This link has no source video to break down.',
-        'error.BREAKDOWN_BLOCKED': 'The platform blocked the source; this one is read from public data only.',
+        'error.BREAKDOWN_BLOCKED': 'The platform blocked the source, so this breakdown did not run. You can retry.',
         'error.BREAKDOWN_TIMEOUT': 'The breakdown timed out. Try again.',
         'error.BREAKDOWN_INVALID': 'The model did not return a usable breakdown. Try again.',
         'error.BREAKDOWN_FAILED': 'This one did not break down. You can retry.',
@@ -2808,8 +2808,8 @@ small{color:#8b867f}
         if (!state || state.status === 'queued' || state.status === 'running') {
           const stage = { meta: t('tcBreakStageMeta'), subs: t('tcBreakStageSubs'), model: t('tcBreakStageModel') }[state?.stage] || t('tcBreakStageMeta')
           return h('div', { className: 'vw-tc-break', 'data-state': 'running', role: 'status', 'aria-live': 'polite' },
-            h('span', { className: 'vw-tc-break-bar', 'aria-hidden': 'true' }, h('i', null)),
-            h('span', { className: 'vw-tc-break-stage' }, stage))
+            h('span', { className: 'vw-tc-break-stage' }, h('i', { 'aria-hidden': 'true' }), stage),
+            h('span', { className: 'vw-tc-break-bar', 'aria-hidden': 'true' }))
         }
         if (state.status === 'failed') {
           return h('div', { className: 'vw-tc-break', 'data-state': 'failed', role: 'status' },
@@ -5932,17 +5932,18 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-rep-meta i{font-style:normal}
 .vw-tc-rep-box{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:4px;min-width:0;border-radius:8px}
 .vw-tc-rep-box>.vw-tc-rep{grid-column:1;grid-row:1;min-width:0}
-.vw-tc-break-btn{grid-column:2;grid-row:1;align-self:start;margin-top:5px;height:19px;padding:0 6px;border:0;border-radius:5px;background:transparent;box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-4);font-family:inherit;font-size:10px;line-height:19px;white-space:nowrap;cursor:pointer;transition:color .16s,background .16s,box-shadow .16s}
+.vw-tc-break-btn{grid-column:2;grid-row:1;align-self:start;margin-top:3px;height:23px;padding:0 8px;border:0;border-radius:6px;background:transparent;box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-4);font-family:inherit;font-size:10.5px;line-height:23px;white-space:nowrap;cursor:pointer;transition:color .16s,background .16s,box-shadow .16s}
+.vw-tc-rep-box[data-open=true]>.vw-tc-rep{background:var(--vw-hover)}
 .vw-tc-break-btn:hover{color:var(--vw-ink);background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-accent)}
 .vw-tc-break-btn[aria-expanded=true]{color:var(--vw-ink);background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-accent)}
 .vw-tc-break-btn[data-state=running]{color:var(--vw-accent)}
-.vw-tc-break-btn[data-state=failed]{color:#b45309}
+.vw-tc-break-btn[data-state=failed]{color:var(--vw-hot)}
 .vw-tc-break{grid-column:1/-1;grid-row:2;display:flex;flex-direction:column;gap:7px;margin:3px 0 4px;padding:9px 10px;border-radius:8px;background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-line);animation:vw-fade .18s ease}
-.vw-tc-break[data-state=running]{flex-direction:row;align-items:center;gap:8px}
-.vw-tc-break-bar{position:relative;flex:1 1 auto;height:2px;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--vw-ink-4) 22%,transparent)}
-.vw-tc-break-bar i{position:absolute;inset:0 auto 0 0;width:38%;border-radius:2px;background:var(--vw-accent);animation:vw-sweep 1.4s ease-in-out infinite alternate}
-.vw-tc-break-stage{flex:0 0 auto;color:var(--vw-ink-3);font-size:10px;line-height:14px;letter-spacing:.02em}
-.vw-tc-break-note{margin:0;color:#b45309;font-size:10px;line-height:15px}
+.vw-tc-break[data-state=running]{flex-direction:row;align-items:center;gap:9px;min-height:26px}
+.vw-tc-break-bar{flex:1 1 auto;height:3px;border-radius:2px;overflow:hidden;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--vw-accent) 70%,transparent),transparent) 0 0/45% 100% no-repeat,color-mix(in srgb,var(--vw-ink-4) 20%,transparent);animation:vw-shimmer 1.6s linear infinite}
+.vw-tc-break-stage{display:flex;flex:0 0 auto;align-items:center;gap:6px;color:var(--vw-ink-3);font-size:10.5px;line-height:15px;letter-spacing:.02em;white-space:nowrap}
+.vw-tc-break-stage i{flex:none;width:5px;height:5px;border-radius:50%;background:var(--vw-accent);animation:vw-pulse 1.4s ease-in-out infinite}
+.vw-tc-break-note{margin:0;padding-left:8px;border-left:2px solid var(--vw-hot);color:color-mix(in srgb,var(--vw-hot) 70%,var(--vw-ink));font-size:10.5px;line-height:15px}
 .vw-tc-break-hook{display:flex;flex-direction:column;gap:2px;margin:0;color:var(--vw-ink-2);font-size:11.5px;line-height:17px}
 .vw-tc-break-hook b,.vw-tc-break-fact b{color:var(--vw-ink-4);font-size:10px;line-height:14px;font-weight:500;letter-spacing:.02em}
 .vw-tc-break-fact{margin:0;color:var(--vw-ink-2);font-size:11.5px;line-height:17px}

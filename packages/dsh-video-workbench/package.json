@@ -1,6 +1,6 @@
 {
   "name": "dsh-video-workbench",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Bilibili topic board plus a cross-platform topic center for DSH Desktop: keyword watches with engagement, rate, duration, copyright, audience and freshness filters; measured growth and rank movement; a weighted heat score; subtitle-aware summaries; account sign-in; a local media library; re-cuts (silence removal, jump cuts, frame drop, light sweep) in original, 9:16 or 16:9 frames; and projects that carry one idea from topic to reference clips to re-cut to a bilingual publish package with covers, source attribution and pre-publish checks. The topic center scans X, YouTube, TikTok and Reddit through Monid's free tier, clusters the same topic across platforms, scores heat, and explains each topic with representative posts, angles, audience questions and a cover wall.",
   "type": "module",
   "main": "./index.js",
