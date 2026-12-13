@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, parse } from 'node:path'
 import { WorkbenchError } from './errors.js'
 
-export const LIMITS = { watches: 30, keywords: 8, tags: 12, exclude: 12, word: 40, name: 40, videos: 4000, runs: 60, downloads: 300, renders: 200, projects: 50, seen: 3000, history: 48, topics: 10, topicCenter: 12 }
+export const LIMITS = { watches: 30, keywords: 8, tags: 12, exclude: 12, word: 40, name: 40, videos: 4000, runs: 60, downloads: 300, renders: 200, projects: 50, seen: 3000, history: 48, topics: 10, topicCenter: 12, breakdowns: 60 }
 export const DAY_OPTIONS = [1, 3, 7, 14, 30]
 export const COOKIE_BROWSERS = ['none', 'chrome', 'edge', 'safari', 'firefox']
 export const TAG_MODES = ['any', 'all']
@@ -201,7 +201,28 @@ function sanitize(raw) {
         related: Array.isArray(topic.related) ? topic.related.slice(0, 6) : []
       }]
     }).slice(0, LIMITS.topicCenter) : []
-    state.topicCenter = { ...value, scanning: false, topics }
+    const breakdowns = {}
+    if (value.breakdowns && typeof value.breakdowns === 'object' && !Array.isArray(value.breakdowns)) {
+      for (const [url, item] of Object.entries(value.breakdowns)) {
+        if (typeof url !== 'string' || url.length > 500 || !item || typeof item !== 'object') continue
+        breakdowns[url] = {
+          ...item,
+          hook: typeof item.hook === 'string' ? item.hook.slice(0, 200) : '',
+          visual: typeof item.visual === 'string' ? item.visual.slice(0, 240) : '',
+          why: typeof item.why === 'string' ? item.why.slice(0, 240) : '',
+          timeline: Array.isArray(item.timeline) ? item.timeline.slice(0, 8) : [],
+          highlights: Array.isArray(item.highlights) ? item.highlights.slice(0, 4) : [],
+          shoot: Array.isArray(item.shoot) ? item.shoot.slice(0, 6) : [],
+          basis: Array.isArray(item.basis) ? item.basis.slice(0, 5) : []
+        }
+      }
+      const entries = Object.entries(breakdowns)
+      if (entries.length > LIMITS.breakdowns) {
+        entries.sort((left, right) => (Number(right[1]?.generatedAt) || 0) - (Number(left[1]?.generatedAt) || 0))
+        for (const [url] of entries.slice(LIMITS.breakdowns)) delete breakdowns[url]
+      }
+    }
+    state.topicCenter = { ...value, scanning: false, topics, breakdowns }
   }
   state.lastScheduledDate = typeof raw.lastScheduledDate === 'string' ? raw.lastScheduledDate : null
   return state

@@ -156,7 +156,7 @@ export async function withTimeout(parent, ms, code, task) {
   }
 }
 
-async function prepare(ctx, signal) {
+export async function prepare(ctx, signal) {
   const llm = ctx.get?.('llm') || ctx.llm
   const defaults = ctx.get?.('agentDefaultModel') || ctx.agentDefaultModel
   let selection = null
@@ -169,7 +169,7 @@ async function prepare(ctx, signal) {
   return { call, selection }
 }
 
-async function streamText(call, system, content, signal) {
+export async function streamText(call, system, content, signal) {
   const blocks = new Map()
   let finish = null
   let size = 0

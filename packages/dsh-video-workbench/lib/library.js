@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
-import { stat } from 'node:fs/promises'
+import { realpath, rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { delimiter, dirname } from 'node:path'
+import { delimiter, dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { defaultDownloadDir } from './downloads.js'
 import { WorkbenchError } from './errors.js'
 import { probeArgs, silenceArgs, silenceIntervals } from './renders.js'
@@ -69,6 +69,28 @@ function itemMetadata(video, item) {
     pic: video?.pic ?? null,
     typename: video?.typename ?? null
   }
+}
+
+function normalizeSelection(selection) {
+  const items = selection?.items
+  if (items === undefined) {
+    throw new WorkbenchError('Select at least one library item.', 400, 'LIBRARY_SELECTION_EMPTY')
+  }
+  if (!Array.isArray(items)) throw new WorkbenchError('Invalid library selection.', 400, 'LIBRARY_SELECTION_INVALID')
+  if (!items.length) throw new WorkbenchError('Select at least one library item.', 400, 'LIBRARY_SELECTION_EMPTY')
+  if (items.length > 200 || items.some(item => !item || typeof item !== 'object' || Array.isArray(item)
+    || !['source', 'render'].includes(item.kind) || typeof item.id !== 'string' || item.id.length > 200)) {
+    throw new WorkbenchError('Invalid library selection.', 400, 'LIBRARY_SELECTION_INVALID')
+  }
+  const unique = []
+  const seen = new Set()
+  for (const item of items) {
+    const key = `${item.kind}\0${item.id}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push({ kind: item.kind, id: item.id })
+  }
+  return { items: unique, files: selection?.files === true }
 }
 
 export function createLibrary({ store, tools, downloads, renders, config = {} }) {
@@ -264,9 +286,134 @@ export function createLibrary({ store, tools, downloads, renders, config = {} })
     }
   }
 
+  async function removeFile(path, root) {
+    if (typeof path !== 'string' || !path) return 'kept'
+    let canonicalRoot
+    try { canonicalRoot = await realpath(root) }
+    catch { canonicalRoot = resolve(root) }
+    let canonicalPath
+    try { canonicalPath = await realpath(path) }
+    catch (error) {
+      if (error?.code === 'ENOENT') return 'removed'
+      return 'kept'
+    }
+    const pathFromRoot = relative(canonicalRoot, canonicalPath)
+    if (!pathFromRoot || pathFromRoot === '..' || pathFromRoot.startsWith(`..${sep}`) || isAbsolute(pathFromRoot)) {
+      return 'outside'
+    }
+    try {
+      await rm(path, { force: true })
+      return 'removed'
+    } catch (error) {
+      return error?.code === 'ENOENT' ? 'removed' : 'kept'
+    }
+  }
+
+  async function deleteLibrary(selection) {
+    const normalized = normalizeSelection(selection)
+    const result = { removed: 0, cascade: 0, removedFiles: 0, keptFiles: 0, skipped: [] }
+    const filesToRemove = []
+    const stillUsed = new Set()
+    let root = defaultDownloadDir(home)
+    await store.update(async draft => {
+      const sourceById = new Map(draft.downloads.map(item => [item.id, item]))
+      const renderById = new Map(draft.renders.map(item => [item.id, item]))
+      const selectedSources = normalized.items.filter(item => item.kind === 'source')
+      const selectedRenders = normalized.items.filter(item => item.kind === 'render')
+      const sourceDeletes = new Set()
+      const renderDeletes = new Set()
+      const cascadeRenders = new Set()
+      const skipped = new Set()
+      const skip = (item, reason) => {
+        const key = `${item.kind}\0${item.id}\0${reason}`
+        if (skipped.has(key)) return
+        skipped.add(key)
+        result.skipped.push({ ...item, reason })
+      }
+
+      for (const selected of selectedSources) {
+        const item = sourceById.get(selected.id)
+        if (!item) {
+          skip(selected, 'MISSING')
+          continue
+        }
+        if (ACTIVE.has(item.status)) {
+          skip(selected, 'ACTIVE')
+          continue
+        }
+        if (draft.renders.some(render => render.downloadId === item.id && ACTIVE.has(render.status))) {
+          skip(selected, 'ACTIVE')
+          continue
+        }
+        sourceDeletes.add(item.id)
+        result.removed++
+        filesToRemove.push({ kind: 'source', id: item.id, path: item.file })
+      }
+
+      for (const sourceId of sourceDeletes) {
+        for (const render of draft.renders.filter(item => item.downloadId === sourceId)) {
+          if (renderDeletes.has(render.id)) continue
+          renderDeletes.add(render.id)
+          cascadeRenders.add(render.id)
+          result.cascade++
+          filesToRemove.push({ kind: 'render', id: render.id, path: render.output })
+        }
+      }
+
+      for (const selected of selectedRenders) {
+        const item = renderById.get(selected.id)
+        if (!item) {
+          skip(selected, 'MISSING')
+          continue
+        }
+        if (cascadeRenders.has(item.id)) continue
+        if (ACTIVE.has(item.status)) {
+          skip(selected, 'ACTIVE')
+          continue
+        }
+        renderDeletes.add(item.id)
+        result.removed++
+        filesToRemove.push({ kind: 'render', id: item.id, path: item.output })
+      }
+
+      draft.downloads = draft.downloads.filter(item => !sourceDeletes.has(item.id))
+      draft.renders = draft.renders.filter(item => !renderDeletes.has(item.id))
+      const removedDownloadIds = sourceDeletes
+      const removedRenderIds = renderDeletes
+      for (const project of draft.projects) {
+        if (Array.isArray(project.downloadIds)) project.downloadIds = project.downloadIds.filter(id => !removedDownloadIds.has(id))
+        if (Array.isArray(project.renderIds)) project.renderIds = project.renderIds.filter(id => !removedRenderIds.has(id))
+      }
+      for (const item of draft.downloads) if (item.file) stillUsed.add(item.file)
+      for (const item of draft.renders) if (item.output) stillUsed.add(item.output)
+      root = draft.settings.downloadDir || defaultDownloadDir(home)
+    })
+    if (normalized.files) {
+      const handled = new Set()
+      for (const file of filesToRemove) {
+        if (file.path && handled.has(file.path)) continue
+        if (file.path) handled.add(file.path)
+        if (file.path && stillUsed.has(file.path)) {
+          result.keptFiles++
+          continue
+        }
+        const outcome = await removeFile(file.path, root)
+        if (outcome === 'removed') result.removedFiles++
+        else {
+          result.keptFiles++
+          if (outcome === 'outside') result.skipped.push({ kind: file.kind, id: file.id, reason: 'OUTSIDE_ROOT' })
+        }
+      }
+    } else {
+      result.keptFiles += filesToRemove.length
+    }
+    return result
+  }
+
   return {
     list,
     analyze,
+    delete: deleteLibrary,
     dispose() {
       disposed = true
       for (const child of running) child.kill?.('SIGTERM')

@@ -681,6 +681,112 @@ describe('video workbench client', () => {
     expect(calls.some(entry => entry.url.endsWith('/downloads') && entry.method === 'DELETE')).toBe(true)
   })
 
+  it('enters library multi-select with checkboxes and a live count', async () => {
+    const { container } = await setup()
+    await openTab(container, 'library')
+    const tools = () => container.querySelector('.vw-lib-tools')
+    expect(tools().querySelector('[data-action="select"]').textContent).toBe('选择')
+    await act(async () => { tools().querySelector('[data-action="select"]').click() })
+    expect(tools().querySelector('[data-action="select"]').textContent).toBe('取消')
+    expect(container.querySelectorAll('.vw-asset .vw-pick')).toHaveLength(2)
+    expect(container.querySelector('.vw-lib-bulk [aria-live="polite"]').textContent).toBe('已选 0')
+    expect(container.querySelector('.vw-lib-bulk [data-action="delete"]').disabled).toBe(true)
+    const card = container.querySelector('.vw-asset[data-asset="d1"]')
+    await act(async () => { card.click() })
+    expect(card.getAttribute('data-picked')).toBe('true')
+    expect(container.querySelector('.vw-lib-bulk [aria-live="polite"]').textContent).toBe('已选 1')
+    expect(container.querySelector('.vw-lib-bulk [data-action="delete"]').disabled).toBe(false)
+    card.focus()
+    await press({ key: 'Enter' }, card)
+    expect(card.getAttribute('data-picked')).toBe('false')
+  })
+
+  it('deletes two picked assets with files off and cascades originals', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { calls, container } = await setup(route({
+      '/library/delete': () => ({
+        body: { removed: 2, cascade: 1, removedFiles: 0, keptFiles: 2, skipped: [], library: libraryPayload([doneRender]) }
+      })
+    }))
+    await openTab(container, 'library')
+    await act(async () => { container.querySelector('[data-action="select"]').click() })
+    await act(async () => { container.querySelector('.vw-asset[data-asset="d1"]').click() })
+    await act(async () => { container.querySelector('.vw-asset[data-asset="r1"]').click() })
+    expect(container.querySelector('.vw-bulk-count').textContent).toBe('已选 2')
+    await act(async () => { container.querySelector('[data-action="delete"]').click() })
+    const call = calls.find(entry => entry.url.endsWith('/library/delete'))
+    expect(call.method).toBe('POST')
+    expect(call.body).toEqual({ items: [{ kind: 'render', id: 'r1' }, { kind: 'source', id: 'd1' }], files: false })
+    expect(window.confirm).toHaveBeenCalledWith('删除 2 个素材记录？本地文件会保留。\n原片被删会连带移除它剪出的成片。')
+    expect(container.querySelector('.vw-lib-bulk')).toBeNull()
+    expect(container.querySelector('.vw-lib-tools [data-action="select"]').textContent).toBe('选择')
+    expect([...container.querySelectorAll('.vw-asset')].map(node => node.getAttribute('data-asset'))).toEqual(['r1'])
+  })
+
+  it('deletes local files when the checkbox is on and asks before doing it', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { calls, container } = await setup(route({
+      '/library/delete': () => ({
+        body: { removed: 1, cascade: 0, removedFiles: 1, keptFiles: 0, skipped: [], library: libraryPayload([doneSource]) }
+      })
+    }))
+    await openTab(container, 'library')
+    await act(async () => { container.querySelector('[data-action="select"]').click() })
+    await act(async () => { container.querySelector('.vw-asset[data-asset="r1"]').click() })
+    await act(async () => { container.querySelector('.vw-bulk-files input').click() })
+    await act(async () => { container.querySelector('[data-action="delete"]').click() })
+    expect(window.confirm).toHaveBeenCalledWith('删除 1 个素材并删除本地文件？此操作不可撤销。')
+    expect(calls.find(entry => entry.url.endsWith('/library/delete')).body).toEqual({ items: [{ kind: 'render', id: 'r1' }], files: true })
+  })
+
+  it('selects only the assets left by the current filter', async () => {
+    const { container } = await setup()
+    await openTab(container, 'library')
+    await act(async () => { container.querySelector('[data-action="select"]').click() })
+    const kinds = [...container.querySelectorAll('.vw-lib-tools .vw-seg button')]
+    await act(async () => { kinds[2].click() })
+    const selectAll = () => [...container.querySelectorAll('.vw-lib-bulk button')].find(node => ['全选', '全不选'].includes(node.textContent))
+    expect(selectAll().textContent).toBe('全选')
+    await act(async () => { selectAll().click() })
+    expect(container.querySelector('.vw-bulk-count').textContent).toBe('已选 1')
+    expect(container.querySelector('.vw-asset[data-asset="r1"]').getAttribute('data-picked')).toBe('true')
+    expect(selectAll().textContent).toBe('全不选')
+    await act(async () => { kinds[0].click() })
+    expect(container.querySelector('.vw-asset[data-asset="d1"]').getAttribute('data-picked')).toBe('false')
+    expect(container.querySelector('.vw-asset[data-asset="r1"]').getAttribute('data-picked')).toBe('true')
+    await act(async () => { selectAll().click() })
+    expect(container.querySelector('.vw-bulk-count').textContent).toBe('已选 2')
+  })
+
+  it('refreshes the list from the delete response without another /library request', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { calls, container } = await setup(route({
+      '/library/delete': () => ({
+        body: { removed: 1, cascade: 0, removedFiles: 0, keptFiles: 1, skipped: [{ kind: 'source', id: 'd2', reason: 'ACTIVE' }], library: libraryPayload([doneRender]) }
+      })
+    }))
+    await openTab(container, 'library')
+    await act(async () => { container.querySelector('[data-action="select"]').click() })
+    await act(async () => { container.querySelector('.vw-asset[data-asset="d1"]').click() })
+    const before = calls.filter(entry => entry.url.endsWith('/library')).length
+    await act(async () => { container.querySelector('[data-action="delete"]').click() })
+    expect(calls.filter(entry => entry.url.endsWith('/library')).length).toBe(before)
+    expect([...container.querySelectorAll('.vw-asset')].map(node => node.getAttribute('data-asset'))).toEqual(['r1'])
+    expect(container.querySelector('.vw-toast').textContent).toBe('已删除 1 个素材，跳过 1 项（进行中的任务不能删）')
+  })
+
+  it('exits library multi-select with Escape', async () => {
+    const { container } = await setup()
+    await openTab(container, 'library')
+    await act(async () => { container.querySelector('[data-action="select"]').click() })
+    await act(async () => { container.querySelector('.vw-asset[data-asset="d1"]').click() })
+    expect(container.querySelector('.vw-bulk-count').textContent).toBe('已选 1')
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-lib-bulk')).toBeNull()
+    expect(container.querySelector('.vw-pick')).toBeNull()
+    expect(container.querySelector('.vw-lib-tools [data-action="select"]').textContent).toBe('选择')
+  })
+
   it('opens a finished asset in a player dialog with a real video and its actions', async () => {
     const { calls, container } = await setup(route({ '/downloads/action': () => ({ body: {} }) }))
     await openTab(container, 'library')
@@ -2061,6 +2167,95 @@ describe('video workbench client', () => {
     expect(covers[0].querySelector('i').textContent).toBe('赞率 2.0%')
     expect(covers[1].querySelector('i')).toBeNull()
     expect(container.textContent).not.toContain('0.0×')
+  })
+
+  const repPost = {
+    platform: 'youtube', title: 'Historic Market in Yunnan', author: 'farm',
+    url: 'https://www.youtube.com/watch?v=mEzL4oiPSiw', thumbnail: '', play: 2400000, likes: 51000, comments: 890
+  }
+  const repPayload = (representative = [repPost]) => ({
+    snapshot: {
+      at: 1765000000000, source: {}, scanning: false, intervalMinutes: 120, enabled: true,
+      platforms: ['x', 'youtube', 'tiktok', 'reddit'], sources: ['x', 'youtube', 'tiktok', 'reddit'], platformStats: [],
+      topics: [{ id: 't1', title: '云南古集', heat: 900, why: '有量', tags: [], representative, related: [] }]
+    }
+  })
+
+  it('breaks a representative video down in place, with the button outside the link', async () => {
+    const breakdown = {
+      status: 'done',
+      result: {
+        url: repPost.url, platform: 'youtube', title: repPost.title, hook: '镜头直接怼进人堆',
+        timeline: [{ t: '00:24', label: '赶集开场', note: '俯拍人流再落下' }],
+        highlights: [{ t: '00:30', why: '摊主砍价最常被回看' }],
+        visual: '手持跟拍', why: '集市声音密度高', shoot: ['先去早市收声', '前 3 秒给最挤的摊位'],
+        basis: ['public', 'meta', 'subs'], model: 'test-model', generatedAt: 1
+      }
+    }
+    const { calls, container } = await setup(topicRoutes({
+      '/topic-center': () => ({ body: repPayload() }),
+      '/topic-center/breakdown': () => ({ body: { breakdown } })
+    }))
+    await openTab(container, 'topics')
+    await openLegacy(container)
+    const box = container.querySelector('.vw-tc-rep-box')
+    expect(box.querySelector('a.vw-tc-rep')).not.toBeNull()
+    const trigger = box.querySelector('.vw-tc-break-btn')
+    expect(trigger.closest('a')).toBeNull()
+    expect(trigger.textContent).toBe('拆解')
+    expect(container.querySelector('.vw-tc-break')).toBeNull()
+    await act(async () => { trigger.click() })
+    await act(async () => {})
+    const posted = calls.filter(entry => entry.url.endsWith('/topic-center/breakdown') && entry.method === 'POST').pop()
+    expect(posted.body.url).toBe(repPost.url)
+    expect(posted.body.item.play).toBe(2400000)
+    const panel = container.querySelector('.vw-tc-break')
+    expect(panel.getAttribute('data-state')).toBe('done')
+    expect(panel.querySelector('.vw-tc-break-hook').textContent).toContain('镜头直接怼进人堆')
+    expect(panel.querySelector('.vw-tc-break-steps time').textContent).toBe('00:24')
+    expect(panel.querySelectorAll('.vw-tc-break-shoot li')).toHaveLength(2)
+    expect(panel.textContent).not.toContain('只拿到公开数据')
+    expect(trigger.textContent).toBe('收起')
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    await act(async () => { trigger.click() })
+    expect(container.querySelector('.vw-tc-break')).toBeNull()
+    expect(trigger.textContent).toBe('拆解')
+  })
+
+  it('marks a public-data-only breakdown and retries a failed one', async () => {
+    const publicOnly = {
+      status: 'done',
+      result: {
+        url: repPost.url, platform: 'youtube', title: repPost.title, hook: '', timeline: [], highlights: [],
+        visual: '', why: '播放撑起来的热', shoot: [], basis: ['public'], note: 'BREAKDOWN_BLOCKED', generatedAt: 1
+      }
+    }
+    let reply = { status: 'failed', error: 'SOMETHING_NEW' }
+    const { calls, container } = await setup(topicRoutes({
+      '/topic-center': () => ({ body: repPayload() }),
+      '/topic-center/breakdown': entry => {
+        if (entry.method === 'POST') return { body: { breakdown: reply } }
+        return { body: { breakdown: publicOnly } }
+      }
+    }))
+    await openTab(container, 'topics')
+    await openLegacy(container)
+    await act(async () => { container.querySelector('.vw-tc-break-btn').click() })
+    await act(async () => {})
+    let panel = container.querySelector('.vw-tc-break')
+    expect(panel.getAttribute('data-state')).toBe('failed')
+    expect(panel.textContent).toContain('这条没拆成')
+    const retry = panel.querySelector('.vw-tc-break-act')
+    expect(retry.textContent).toBe('重试')
+    reply = publicOnly
+    await act(async () => { retry.click() })
+    await act(async () => {})
+    panel = container.querySelector('.vw-tc-break')
+    expect(panel.getAttribute('data-state')).toBe('done')
+    expect(panel.querySelector('.vw-tc-break-note').textContent).toContain('只拿到公开数据')
+    expect(panel.textContent).toContain('播放撑起来的热')
+    expect(panel.querySelector('.vw-tc-break-steps')).toBeNull()
+    expect(calls.filter(entry => entry.url.endsWith('/topic-center/breakdown') && entry.method === 'POST')).toHaveLength(2)
   })
 
   it('drafts two topics, with format and evidence chips, and wires known evidence to the sheet', async () => {

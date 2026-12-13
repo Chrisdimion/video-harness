@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import Schema from '@deepseek-ai/schemastery'
 import { PLATFORMS, createAccounts } from './lib/accounts.js'
 import { createBilibili } from './lib/bilibili.js'
+import { createBreakdowns } from './lib/breakdown.js'
 import { createDownloads, defaultDownloadDir } from './lib/downloads.js'
 import { createDemand } from './lib/demand.js'
 import { WorkbenchError } from './lib/errors.js'
@@ -208,6 +209,11 @@ export function apply(ctx, config, network = {}) {
     view: async watchId => board(await store.read(), watchId, summaries, clock())
   })
   const topicCenter = createTopicCenter({ ctx, store, cross, clock, logger: ctx.logger, complete: network.complete })
+  const breakdowns = createBreakdowns({
+    ctx, store, logger: ctx.logger, clock,
+    tools: network.tools || tools, spawnImpl: network.spawn, fetchImpl: network.fetchImpl,
+    settings: async () => (await store.read()).settings
+  })
   const schedule = createSchedule({
     store, clock: network.clock, logger: ctx.logger,
     trigger: watchIds => runner.enqueue(watchIds, 'schedule'),
@@ -224,6 +230,7 @@ export function apply(ctx, config, network = {}) {
       schedule.stop()
       runner.dispose()
       summaries.dispose()
+      breakdowns.dispose()
       downloads.dispose()
       renders.dispose()
       library.dispose()
@@ -395,6 +402,17 @@ export function apply(ctx, config, network = {}) {
     const topic = await topicCenter.detail(params.get('id') || '')
     if (!topic) throw new WorkbenchError('未找到这个选题。', 404, 'TOPIC_NOT_FOUND')
     return { topic }
+  })
+
+  /** Break one representative video down: metadata and captions first, the model second. */
+  route('/topic-center/breakdown', ['GET', 'POST', 'DELETE'], async (request, params) => {
+    if (request.method === 'GET') return { breakdown: await breakdowns.status(params.get('url') || '') }
+    if (request.method === 'DELETE') {
+      breakdowns.cancel(params.get('url') || '')
+      return { breakdown: await breakdowns.status(params.get('url') || '') }
+    }
+    const body = await readJson(request)
+    return { breakdown: await breakdowns.request({ url: body?.url, item: body?.item }) }
   })
 
   /** Comment demand for the current scope: rule-based buckets with the loudest quotes kept as evidence. */
@@ -594,6 +612,12 @@ export function apply(ctx, config, network = {}) {
   route('/media', ['GET', 'HEAD'], async (request, params) => media.response(request, params))
 
   route('/library', ['GET'], async () => library.list())
+
+  route('/library/delete', ['POST'], async request => {
+    const body = await readJson(request)
+    const result = await library.delete(body)
+    return { ...result, library: await library.list() }
+  })
 
   route('/analyze', ['GET'], async (request, params) => ({
     ...(await library.analyze(params.get('downloadId'), params))

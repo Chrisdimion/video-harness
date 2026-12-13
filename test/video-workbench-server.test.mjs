@@ -1726,6 +1726,142 @@ describe('video workbench 0.4 media and library', () => {
     expect(harness.calls.filter(item => item.args.includes('-show_format'))).toHaveLength(2)
   })
 
+  it('deletes selected library records, cascades renders, detaches projects and returns the refreshed library', async () => {
+    const { call, instance, root } = await server({ tools: async () => ({ ytDlp: null, ffmpeg: null, ffprobe: null }) })
+    const libraryRoot = join(root, 'library')
+    await mkdir(libraryRoot, { recursive: true })
+    const source = join(libraryRoot, 'source.mp4')
+    const directRender = join(libraryRoot, 'direct-render.mp4')
+    const cascadeRender = join(libraryRoot, 'cascade-render.mp4')
+    await Promise.all([writeFile(source, 'source'), writeFile(directRender, 'direct'), writeFile(cascadeRender, 'cascade')])
+    await instance.store.update(state => {
+      state.settings.downloadDir = libraryRoot
+      state.downloads.push({ id: 'source-1', bvid: 'BV1xx411c7mD', title: '源片', status: 'done', file: source, createdAt: NOW })
+      state.renders.push(
+        { id: 'render-direct', downloadId: 'other-source', title: '直删', status: 'done', output: directRender, effects: [], createdAt: NOW },
+        { id: 'render-cascade', downloadId: 'source-1', title: '级联', status: 'done', output: cascadeRender, effects: [], createdAt: NOW }
+      )
+      state.projects.push({
+        id: 'project-1', title: '项目', targets: ['youtube'], topic: '主题',
+        downloadIds: ['source-1', 'keep-source'], renderIds: ['render-direct', 'render-cascade'],
+        createdAt: NOW, updatedAt: NOW
+      })
+    })
+
+    const result = await call('/library/delete', {
+      method: 'POST',
+      body: { items: [
+        { kind: 'source', id: 'source-1' },
+        { kind: 'render', id: 'render-direct' },
+        { kind: 'source', id: 'source-1' }
+      ] }
+    })
+    expect(result.status).toBe(200)
+    expect(result.body).toMatchObject({ removed: 2, cascade: 1, removedFiles: 0, keptFiles: 3, skipped: [] })
+    expect(result.body.library.items.map(item => item.id)).toEqual([])
+    expect(result.body.library).toEqual(await call('/library').then(response => response.body))
+    const state = await instance.store.read()
+    expect(state.projects[0]).toMatchObject({ downloadIds: ['keep-source'], renderIds: [] })
+    expect(await stat(source)).toBeTruthy()
+    expect(await stat(directRender)).toBeTruthy()
+    expect(await stat(cascadeRender)).toBeTruthy()
+  })
+
+  it('skips active or missing records and safely removes files under the library root', async () => {
+    const { call, instance, root } = await server({ tools: async () => ({ ytDlp: null, ffmpeg: null, ffprobe: null }) })
+    const libraryRoot = join(root, 'library')
+    await mkdir(libraryRoot, { recursive: true })
+    const outsideRoot = await directory('vwb-outside-')
+    const activeSource = join(libraryRoot, 'active.mp4')
+    const activeRender = join(libraryRoot, 'active-render.mp4')
+    const insideRender = join(libraryRoot, 'inside-render.mp4')
+    const outsideSource = join(outsideRoot, 'outside.mp4')
+    await Promise.all([
+      writeFile(activeSource, 'active'),
+      writeFile(activeRender, 'active-render'),
+      writeFile(insideRender, 'inside'),
+      writeFile(outsideSource, 'outside')
+    ])
+    await instance.store.update(state => {
+      state.settings.downloadDir = libraryRoot
+      state.downloads.push(
+        { id: 'active-source', bvid: 'BV1xx411c7mD', status: 'queued', file: activeSource, createdAt: NOW },
+        { id: 'outside-source', bvid: 'BV1xx411c7mD', status: 'done', file: outsideSource, createdAt: NOW }
+      )
+      state.renders.push(
+        { id: 'active-render', downloadId: 'active-source', status: 'running', output: activeRender, effects: [], createdAt: NOW },
+        { id: 'inside-render', downloadId: 'outside-source', status: 'done', output: insideRender, effects: [], createdAt: NOW }
+      )
+    })
+
+    const result = await call('/library/delete', {
+      method: 'POST',
+      body: { files: true, items: [
+        { kind: 'source', id: 'active-source' },
+        { kind: 'render', id: 'active-render' },
+        { kind: 'source', id: 'missing' },
+        { kind: 'source', id: 'outside-source' },
+        { kind: 'render', id: 'inside-render' }
+      ] }
+    })
+    expect(result.body).toMatchObject({ removed: 1, cascade: 1, removedFiles: 1, keptFiles: 1 })
+    expect(result.body.skipped).toEqual(expect.arrayContaining([
+      { kind: 'source', id: 'active-source', reason: 'ACTIVE' },
+      { kind: 'render', id: 'active-render', reason: 'ACTIVE' },
+      { kind: 'source', id: 'missing', reason: 'MISSING' },
+      { kind: 'source', id: 'outside-source', reason: 'OUTSIDE_ROOT' }
+    ]))
+    expect(await stat(activeSource)).toBeTruthy()
+    expect(await stat(activeRender)).toBeTruthy()
+    expect(await stat(outsideSource)).toBeTruthy()
+    expect(await stat(insideRender).catch(() => null)).toBeNull()
+    const state = await instance.store.read()
+    expect(state.downloads.some(item => item.id === 'active-source')).toBe(true)
+    expect(state.renders.some(item => item.id === 'active-render')).toBe(true)
+    expect(state.downloads.some(item => item.id === 'outside-source')).toBe(false)
+  })
+
+  it('keeps a source whose re-cut is still rendering and keeps files other records still use', async () => {
+    const { call, instance, root } = await server({ tools: async () => ({ ytDlp: null, ffmpeg: null, ffprobe: null }) })
+    const libraryRoot = join(root, 'library')
+    await mkdir(libraryRoot, { recursive: true })
+    const busySource = join(libraryRoot, 'busy.mp4')
+    const shared = join(libraryRoot, 'shared.mp4')
+    await Promise.all([writeFile(busySource, 'busy'), writeFile(shared, 'shared')])
+    await instance.store.update(state => {
+      state.settings.downloadDir = libraryRoot
+      state.downloads.push(
+        { id: 'busy-source', bvid: 'BV1xx411c7mD', status: 'done', file: busySource, createdAt: NOW },
+        { id: 'shared-a', bvid: 'BV1xx411c7mD', status: 'done', file: shared, createdAt: NOW },
+        { id: 'shared-b', bvid: 'BV1xx411c7mD', status: 'done', file: shared, createdAt: NOW }
+      )
+      state.renders.push(
+        { id: 'busy-render', downloadId: 'busy-source', status: 'running', output: join(libraryRoot, 'busy-render.mp4'), effects: [], createdAt: NOW }
+      )
+    })
+
+    const result = await call('/library/delete', {
+      method: 'POST',
+      body: { files: true, items: [{ kind: 'source', id: 'busy-source' }, { kind: 'source', id: 'shared-a' }] }
+    })
+    expect(result.body).toMatchObject({ removed: 1, cascade: 0, removedFiles: 0, keptFiles: 1 })
+    expect(result.body.skipped).toEqual([{ kind: 'source', id: 'busy-source', reason: 'ACTIVE' }])
+    expect(await stat(busySource)).toBeTruthy()
+    expect(await stat(shared)).toBeTruthy()
+    const state = await instance.store.read()
+    expect(state.downloads.map(item => item.id)).toEqual(expect.arrayContaining(['busy-source', 'shared-b']))
+    expect(state.downloads.some(item => item.id === 'shared-a')).toBe(false)
+    expect(state.renders.some(item => item.id === 'busy-render')).toBe(true)
+  })
+
+  it('validates library deletion selections', async () => {
+    const { call } = await server()
+    expect((await call('/library/delete', { method: 'POST', body: {} })).body.error.code).toBe('LIBRARY_SELECTION_EMPTY')
+    expect((await call('/library/delete', { method: 'POST', body: { items: [] } })).body.error.code).toBe('LIBRARY_SELECTION_EMPTY')
+    expect((await call('/library/delete', { method: 'POST', body: { items: {} } })).body.error.code).toBe('LIBRARY_SELECTION_INVALID')
+    expect((await call('/library/delete', { method: 'POST', body: { items: [{ kind: 'clip', id: 'x' }] } })).body.error.code).toBe('LIBRARY_SELECTION_INVALID')
+  })
+
   it('returns null probe fields when ffprobe is unavailable and reports missing files', async () => {
     const { call, instance, root } = await server({ tools: async () => ({ ytDlp: null, ffmpeg: null, ffprobe: null }) })
     const source = join(root, 'source.mp4')

@@ -116,6 +116,13 @@ window.__ModuleLoader__.load({
         waiting: '等待', needRetry: '需重试', statusDownloading: '下载中', statusQueued: '排队中', downloadInterrupted: '下载被中断，可以重试',
         clearRecords: '清除记录', confirmClearDownloads: '清除下载记录？本地文件不会删除，已完成的原片会从素材里移除。',
         confirmClearRenders: '清除剪辑记录？成片文件不会删除。', libraryFailed: '读取素材失败，先显示本机记录。',
+        libSelect: '选择', libSelectDone: '取消', libSelected: '已选 {count}', libSelectAll: '全选', libSelectNone: '全不选',
+        libDelete: '删除', libDeleteFiles: '同时删除本地文件', libDeleteFilesHint: '默认只删记录，文件保留',
+        confirmDeleteAssets: '删除 {count} 个素材记录？本地文件会保留。',
+        confirmDeleteAssetsFiles: '删除 {count} 个素材并删除本地文件？此操作不可撤销。',
+        confirmDeleteAssetsCascade: '原片被删会连带移除它剪出的成片。',
+        libDeleted: '已删除 {count} 个素材', libDeletedSkipped: '已删除 {count} 个素材，跳过 {skipped} 项（进行中的任务不能删）',
+        libDeletedKept: '{count} 个文件不在素材目录内，已保留',
         player: '播放素材', playFailed: '这个文件播不了，可以在文件夹中打开。', finishedAt: '完成于 {time}',
         noSources: '先下载一条原片', noSourcesText: '剪辑只处理已下载到本地的视频。看板里点「下载」，完成后回到这里。',
         compare: '对比', compareBefore: '原片', compareAfter: '剪辑后', stampRender: '成片', stampPreview: '预览',
@@ -189,6 +196,12 @@ window.__ModuleLoader__.load({
         tcLoadFailed: '选题中心没有加载出来，可以再试一次。',
         'error.TOPIC_QUERY_REQUIRED': '先写一句我的定位或主题，再出选题。',
         'error.TOPIC_CENTER_FAILED': '这次没有扫成，过一会儿再试。',
+        'error.BREAKDOWN_UNSUPPORTED': '这个链接没有可拆的原片。',
+        'error.BREAKDOWN_BLOCKED': '平台拦住了原片，这条只能按公开数据拆。',
+        'error.BREAKDOWN_TIMEOUT': '拆解超时了，再试一次。',
+        'error.BREAKDOWN_INVALID': '模型这次没给出可用的拆解，再试一次。',
+        'error.BREAKDOWN_FAILED': '这条没拆成，可以重试。',
+        'error.BREAKDOWN_CANCELLED': '拆解已取消。',
         tcLaneLabel: '来源',
         tcLaneSettings: '来源设置',
         tcLaneOff: '已关闭', tcLaneNeedKey: '需要 Key',
@@ -219,6 +232,12 @@ window.__ModuleLoader__.load({
         tcWhyLabel: '为什么值得做：',
         tcMakeShort: '做成小号帖', tcMakeLong: '写长文', tcCopyBiz: '复制给商务', tcCopyWechat: '复制微信前 10',
         tcRepresentative: '代表帖（点击去原帖）',
+        tcBreak: '拆解', tcBreakClose: '收起',
+        tcBreakStageMeta: '读原片信息', tcBreakStageSubs: '取字幕',
+        tcBreakStageModel: '拆结构', tcBreakPublic: '只拿到公开数据，没取到原片；下面的结论来自标题和播放表现。',
+        tcBreakHook: '开头 3 秒', tcBreakTimeline: '结构', tcBreakHighlights: '最常重播',
+        tcBreakVisual: '画面与节奏', tcBreakWhy: '为什么起量', tcBreakShoot: '照着拍',
+        tcBreakCopy: '复制拆解', tcBreakCopied: '拆解已复制', tcBreakRetry: '重试',
         tcAngles: '可以从这几个角度写', tcQuestions: '观众可能在追问',
         tcCovers: '同题爆款封面墙', tcNoRep: '这条还没有代表帖。',
         tcPlays: '播放 {n}', tcLikeRate: '赞率 {value}%',
@@ -439,6 +458,13 @@ window.__ModuleLoader__.load({
         waiting: 'Waiting', needRetry: 'Retry needed', statusDownloading: 'Downloading', statusQueued: 'Queued', downloadInterrupted: 'Download interrupted. You can retry.',
         clearRecords: 'Clear records', confirmClearDownloads: 'Clear download records? Files stay on disk, but finished originals leave the library.',
         confirmClearRenders: 'Clear re-cut records? Output files stay on disk.', libraryFailed: 'Could not load the library. Showing local records.',
+        libSelect: 'Select', libSelectDone: 'Cancel', libSelected: '{count} selected', libSelectAll: 'Select all', libSelectNone: 'Select none',
+        libDelete: 'Delete', libDeleteFiles: 'Also delete local files', libDeleteFilesHint: 'Records only by default; files stay on disk',
+        confirmDeleteAssets: 'Delete {count} asset records? Local files stay on disk.',
+        confirmDeleteAssetsFiles: 'Delete {count} assets and their local files? This cannot be undone.',
+        confirmDeleteAssetsCascade: 'Deleting an original also removes the re-cuts made from it.',
+        libDeleted: 'Deleted {count} assets', libDeletedSkipped: 'Deleted {count} assets, skipped {skipped} in-progress item(s)',
+        libDeletedKept: '{count} file(s) outside the library folder were kept',
         player: 'Play asset', playFailed: 'This file cannot be played here. Open it in its folder instead.', finishedAt: 'Finished {time}',
         noSources: 'Download an original first', noSourcesText: 'The studio only works on videos saved to this computer. Download one from the board, then come back.',
         compare: 'Compare', compareBefore: 'Original', compareAfter: 'Re-cut', stampRender: 'Output', stampPreview: 'Preview',
@@ -563,6 +589,12 @@ window.__ModuleLoader__.load({
         tcLoadFailed: 'The topic center did not load. Try again.',
         'error.TOPIC_QUERY_REQUIRED': 'Add a positioning line or topic first, then draft.',
         'error.TOPIC_CENTER_FAILED': 'This scan did not go through. Try again in a moment.',
+        'error.BREAKDOWN_UNSUPPORTED': 'This link has no source video to break down.',
+        'error.BREAKDOWN_BLOCKED': 'The platform blocked the source; this one is read from public data only.',
+        'error.BREAKDOWN_TIMEOUT': 'The breakdown timed out. Try again.',
+        'error.BREAKDOWN_INVALID': 'The model did not return a usable breakdown. Try again.',
+        'error.BREAKDOWN_FAILED': 'This one did not break down. You can retry.',
+        'error.BREAKDOWN_CANCELLED': 'The breakdown was cancelled.',
         tcLaneLabel: 'Sources',
         tcLaneSettings: 'Sources',
         tcLaneOff: 'Off', tcLaneNeedKey: 'Needs key',
@@ -593,6 +625,12 @@ window.__ModuleLoader__.load({
         tcWhyLabel: 'Why it works: ',
         tcMakeShort: 'Make a short post', tcMakeLong: 'Write long form', tcCopyBiz: 'Copy for business', tcCopyWechat: 'Copy top 10 for WeChat',
         tcRepresentative: 'Representative posts (open source)',
+        tcBreak: 'Break down', tcBreakClose: 'Close',
+        tcBreakStageMeta: 'Reading source', tcBreakStageSubs: 'Fetching captions',
+        tcBreakStageModel: 'Breaking it down', tcBreakPublic: 'Only public data came back — no source video. The notes below rest on the title and its performance.',
+        tcBreakHook: 'First 3 seconds', tcBreakTimeline: 'Structure', tcBreakHighlights: 'Most replayed',
+        tcBreakVisual: 'Picture and pace', tcBreakWhy: 'Why it took off', tcBreakShoot: 'Shoot it like this',
+        tcBreakCopy: 'Copy breakdown', tcBreakCopied: 'Breakdown copied', tcBreakRetry: 'Retry',
         tcAngles: 'Angles you can take', tcQuestions: 'What viewers are likely asking',
         tcCovers: 'Hit covers on this topic', tcNoRep: 'No representative post yet.',
         tcPlays: '{n} plays', tcLikeRate: '{value}% likes',
@@ -1454,6 +1492,7 @@ window.__ModuleLoader__.load({
       return `${size >= 100 || unit === 0 ? Math.round(size) : size.toFixed(1)} ${units[unit]}`
     }
     const fileName = path => String(path || '').split(/[\\/]/).pop()
+    const assetKey = item => `${item.kind}:${item.id}`
     const dirName = path => {
       const text = String(path || '')
       const index = Math.max(text.lastIndexOf('/'), text.lastIndexOf('\\'))
@@ -1591,7 +1630,12 @@ window.__ModuleLoader__.load({
         const timer = setInterval(() => { void load() }, active ? 2500 : 6000)
         return () => clearInterval(timer)
       }, [watching, active, load])
-      return { view, load }
+      const apply = useCallback(data => {
+        pending.current?.abort()
+        pending.current = null
+        if (alive.current) setView({ ready: true, data, error: null })
+      }, [])
+      return { view, load, apply }
     }
 
     /** Topics are draft-only, so they load lazily with the tab rather than on mount. */
@@ -2180,13 +2224,14 @@ window.__ModuleLoader__.load({
         children)
     }
 
-    function AssetCard({ t, item, aspect, actions, onOpen, onAction }) {
+    function AssetCard({ t, item, aspect, actions, onOpen, onAction, selectMode = false, picked = false, onToggle }) {
       const done = item.status === 'done'
       const active = isActive(item)
       const failed = !done && !active
       const missing = done && item.exists === false
       const meta = [item.author, Number.isFinite(item.fans) ? t('fansShort', { count: compact(item.fans) }) : null].filter(Boolean).join(' · ')
       const thumb = h(Thumb, { item },
+        selectMode ? h('span', { className: 'vw-pick', 'aria-hidden': 'true' }, h(Icon, { name: 'check', size: 11 })) : null,
         h('span', { className: `vw-type${item.kind === 'source' ? ' vw-type-raw' : ''}` }, t(item.kind === 'render' ? 'libRenders' : 'libSources')),
         aspect ? h('span', { className: 'vw-aspect', 'data-aspect': aspect }, aspect) : null,
         done && Number.isFinite(item.duration) ? h('span', { className: 'vw-mini' }, timecode(item.duration)) : null,
@@ -2199,8 +2244,24 @@ window.__ModuleLoader__.load({
           : missing ? h('span', { className: 'vw-warn' }, t('sourceMissing'))
             : active ? t(item.status === 'queued' ? 'statusQueued' : item.kind === 'render' ? 'renderRunning' : 'statusDownloading')
               : specText(t, item) || t(STATUS_KEY[item.status] || item.status)))
-      return h('article', { className: 'vw-asset', 'data-asset': item.id, 'data-kind': item.kind, 'data-status': item.status },
-        done && !missing ? h('button', { type: 'button', className: 'vw-asset-main', onClick: () => onOpen(item), 'aria-label': `${t('player')} · ${item.title || item.id}` }, thumb, info)
+      return h('article', {
+        className: 'vw-asset', 'data-asset': item.id, 'data-kind': item.kind, 'data-status': item.status,
+        'data-select': selectMode ? 'true' : undefined, 'data-picked': selectMode ? (picked ? 'true' : 'false') : undefined,
+        role: selectMode ? 'checkbox' : undefined, 'aria-checked': selectMode ? (picked ? 'true' : 'false') : undefined,
+        'aria-label': selectMode ? t('pick', { title: item.title || item.id }) : undefined, tabIndex: selectMode ? 0 : undefined,
+        onClick: selectMode ? event => {
+          if (event.target.closest?.('button,input,label')) return
+          onToggle?.(item)
+        } : undefined,
+        onKeyDown: selectMode ? event => {
+          if ((event.key !== 'Enter' && event.key !== ' ') || event.target !== event.currentTarget) return
+          event.preventDefault()
+          onToggle?.(item)
+        } : undefined
+      },
+        done && !missing
+          ? selectMode ? h('div', { className: 'vw-asset-main' }, thumb, info)
+            : h('button', { type: 'button', className: 'vw-asset-main', onClick: () => onOpen(item), 'aria-label': `${t('player')} · ${item.title || item.id}` }, thumb, info)
           : h('div', { className: 'vw-asset-main' }, thumb, info),
         active ? h('div', { className: 'vw-asset-prog' },
           h('i', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': percent(item.progress), 'aria-label': item.title || item.id }, h('b', { style: { width: `${percent(item.progress)}%` } })),
@@ -2670,7 +2731,112 @@ small{color:#8b867f}
           h('small', null, t('tcHeat'))))
     }
 
-    function TopicDetail({ t, topic, rank, quota, calls, onCopy, onCopyWechat, onMake }) {
+    function TopicDetail({ t, topic, rank, quota, calls, onCopy, onCopyWechat, onMake, onNotify }) {
+      const [breaks, setBreaks] = useState({})
+      const [openRep, setOpenRep] = useState('')
+      const alive = useRef(true)
+      useEffect(() => {
+        alive.current = true
+        return () => { alive.current = false }
+      }, [])
+      const patchBreak = (url, value) => setBreaks(current => ({ ...current, [url]: value }))
+      const errorText = code => {
+        const key = `error.${code || 'BREAKDOWN_FAILED'}`
+        const text = t(key)
+        return text === key ? t('error.BREAKDOWN_FAILED') : text
+      }
+      /**
+       * The source is read on the host (yt-dlp), then broken down by the default model. A blocked source
+       * still returns a result from public data, so the row never dead-ends.
+       */
+      const runBreak = async (item, { retry = false } = {}) => {
+        const url = String(item?.url || '')
+        if (!url) return
+        if (!retry && openRep === url) { setOpenRep(''); return }
+        setOpenRep(url)
+        const known = breaks[url]
+        if (!retry && known && known.status !== 'failed') return
+        patchBreak(url, { status: 'queued', stage: 'meta' })
+        try {
+          const posted = await request('/topic-center/breakdown', {
+            method: 'POST',
+            body: {
+              url,
+              item: {
+                platform: item.platform, title: item.title, author: item.author,
+                play: item.play, likes: item.likes, comments: item.comments
+              }
+            }
+          })
+          let state = posted?.breakdown || { status: 'running', stage: 'meta' }
+          patchBreak(url, state)
+          for (let tick = 0; tick < 150 && state.status !== 'done' && state.status !== 'failed'; tick += 1) {
+            await new Promise(resolve => setTimeout(resolve, 1200))
+            if (!alive.current) return
+            const polled = await request(`/topic-center/breakdown?url=${encodeURIComponent(url)}`)
+            state = polled?.breakdown || state
+            patchBreak(url, state)
+          }
+          if (state.status !== 'done' && state.status !== 'failed') patchBreak(url, { status: 'failed', error: 'BREAKDOWN_TIMEOUT' })
+        } catch (error) {
+          if (alive.current) patchBreak(url, { status: 'failed', error: error?.code || 'UNAVAILABLE' })
+        }
+      }
+      const copyBreak = async (state, url) => {
+        const result = state?.result || {}
+        const timeline = Array.isArray(result.timeline) ? result.timeline : []
+        const highlights = Array.isArray(result.highlights) ? result.highlights : []
+        const shoot = Array.isArray(result.shoot) ? result.shoot : []
+        const text = [
+          result.title || '',
+          result.hook ? `${t('tcBreakHook')}：${result.hook}` : '',
+          timeline.length ? `${t('tcBreakTimeline')}\n${timeline.map(point => `${point.t ? `${point.t} ` : ''}${point.label}${point.note ? ` — ${point.note}` : ''}`).join('\n')}` : '',
+          highlights.length ? `${t('tcBreakHighlights')}\n${highlights.map(point => `${point.t ? `${point.t} ` : ''}${point.why}`).join('\n')}` : '',
+          result.visual ? `${t('tcBreakVisual')}：${result.visual}` : '',
+          result.why ? `${t('tcBreakWhy')}：${result.why}` : '',
+          shoot.length ? `${t('tcBreakShoot')}\n${shoot.map((line, index) => `${index + 1}. ${line}`).join('\n')}` : '',
+          url
+        ].filter(Boolean).join('\n\n')
+        onNotify?.((await copyText(text)) ? t('tcBreakCopied') : t('tcCopyFailed'))
+      }
+      const breakPanel = (item, url, state) => {
+        const result = state?.result || {}
+        const timeline = Array.isArray(result.timeline) ? result.timeline : []
+        const highlights = Array.isArray(result.highlights) ? result.highlights : []
+        const shoot = Array.isArray(result.shoot) ? result.shoot : []
+        const basis = Array.isArray(result.basis) ? result.basis : []
+        if (!state || state.status === 'queued' || state.status === 'running') {
+          const stage = { meta: t('tcBreakStageMeta'), subs: t('tcBreakStageSubs'), model: t('tcBreakStageModel') }[state?.stage] || t('tcBreakStageMeta')
+          return h('div', { className: 'vw-tc-break', 'data-state': 'running', role: 'status', 'aria-live': 'polite' },
+            h('span', { className: 'vw-tc-break-bar', 'aria-hidden': 'true' }, h('i', null)),
+            h('span', { className: 'vw-tc-break-stage' }, stage))
+        }
+        if (state.status === 'failed') {
+          return h('div', { className: 'vw-tc-break', 'data-state': 'failed', role: 'status' },
+            h('p', { className: 'vw-tc-break-fact' }, errorText(state.error)),
+            h('button', { type: 'button', className: 'vw-tc-break-act', onClick: () => void runBreak(item, { retry: true }) }, t('tcBreakRetry')))
+        }
+        return h('div', { className: 'vw-tc-break', 'data-state': 'done' },
+          basis.includes('subs') ? null : h('p', { className: 'vw-tc-break-note' }, t('tcBreakPublic')),
+          result.hook ? h('p', { className: 'vw-tc-break-hook' }, h('b', null, t('tcBreakHook')), h('span', null, result.hook)) : null,
+          timeline.length ? h('div', { className: 'vw-tc-break-sec' },
+            h('h4', null, t('tcBreakTimeline')),
+            h('ol', { className: 'vw-tc-break-steps' }, timeline.map((point, at) => h('li', { key: at },
+              h('time', null, point.t || '—'),
+              h('span', null, h('b', null, point.label), point.note ? h('em', null, point.note) : null))))) : null,
+          highlights.length ? h('div', { className: 'vw-tc-break-sec' },
+            h('h4', null, t('tcBreakHighlights')),
+            h('ul', { className: 'vw-tc-break-peaks' }, highlights.map((point, at) => h('li', { key: at },
+              h('time', null, point.t || '—'), h('span', null, point.why))))) : null,
+          result.visual ? h('p', { className: 'vw-tc-break-fact' }, h('b', null, t('tcBreakVisual')), result.visual) : null,
+          result.why ? h('p', { className: 'vw-tc-break-fact' }, h('b', null, t('tcBreakWhy')), result.why) : null,
+          shoot.length ? h('div', { className: 'vw-tc-break-sec' },
+            h('h4', null, t('tcBreakShoot')),
+            h('ol', { className: 'vw-tc-break-shoot' }, shoot.map((line, at) => h('li', { key: at }, line)))) : null,
+          h('div', { className: 'vw-tc-break-foot' },
+            h('button', { type: 'button', className: 'vw-tc-break-act', onClick: () => void copyBreak(state, url) }, t('tcBreakCopy')),
+            result.model ? h('small', null, String(result.model)) : null))
+      }
       if (!topic) {
         return h('aside', { className: 'vw-tc-detail vw-tc-detail-empty' }, h('p', { className: 'vw-tc-note' }, t('tcDetailEmpty')))
       }
@@ -2720,15 +2886,24 @@ small{color:#8b867f}
             const author = [String(item?.author || '').trim(), handle].filter(Boolean)
               .filter((part, at, all) => at === 0 || part.replace(/^@/, '') !== String(all[0]).replace(/^@/, ''))
               .join(' · ') || tcPlatformName(t, item?.platform)
-            return h('a', {
-              key: item?.url || index, className: 'vw-tc-rep', href: item?.url || undefined, target: '_blank',
-              rel: 'noreferrer noopener', title: item?.title || t('tcOpenLink'), 'data-nothumb': isX ? 'true' : 'false'
-            },
-              isX ? null : h(CrossThumb, { thumbnail: item?.thumbnail }),
-              h('span', { className: 'vw-tc-rep-body' },
-                h('span', { className: 'vw-tc-rep-title' }, item?.title || t('tcUntitled')),
-                author ? h('span', { className: 'vw-tc-rep-author' }, author) : null,
-                metrics.length ? h('span', { className: 'vw-tc-rep-meta' }, metrics.map((text, at) => h('i', { key: at }, text))) : null))
+            const url = String(item?.url || '')
+            const state = url ? breaks[url] : null
+            const opened = Boolean(url) && openRep === url
+            return h('div', { key: url || index, className: 'vw-tc-rep-box', 'data-open': opened ? 'true' : 'false' },
+              h('a', {
+                className: 'vw-tc-rep', href: url || undefined, target: '_blank',
+                rel: 'noreferrer noopener', title: item?.title || t('tcOpenLink'), 'data-nothumb': isX ? 'true' : 'false'
+              },
+                isX ? null : h(CrossThumb, { thumbnail: item?.thumbnail }),
+                h('span', { className: 'vw-tc-rep-body' },
+                  h('span', { className: 'vw-tc-rep-title' }, item?.title || t('tcUntitled')),
+                  author ? h('span', { className: 'vw-tc-rep-author' }, author) : null,
+                  metrics.length ? h('span', { className: 'vw-tc-rep-meta' }, metrics.map((text, at) => h('i', { key: at }, text))) : null)),
+              url ? h('button', {
+                type: 'button', className: 'vw-tc-break-btn', 'data-state': state?.status || 'idle',
+                'aria-expanded': opened ? 'true' : 'false', onClick: () => void runBreak(item)
+              }, opened ? t('tcBreakClose') : t('tcBreak')) : null,
+              opened ? breakPanel(item, url, state) : null)
           })) : h('p', { className: 'vw-tc-note' }, t('tcNoRep'))),
         angles.length ? h('section', { className: 'vw-tc-sec' },
           h('h3', null, t('tcAngles')),
@@ -2920,6 +3095,7 @@ small{color:#8b867f}
               h('em', null, t('tcTake')))) : null))),
         h(TopicDetail, {
           t, topic: active, rank: Math.max(0, activeIndex), quota: snapshot?.quota, calls,
+          onNotify: notify,
           onMake: onMakeTopic && active ? () => onMakeTopic(active) : null,
           onCopy: kind => {
             if (!active) return
@@ -3039,10 +3215,14 @@ small{color:#8b867f}
           : null))
     }
 
-    function LibraryView({ t, lib, error, dir, project, records, onOpen, onAction, onClear, onStudio, onBoard, onPackage }) {
+    function LibraryView({ t, lib, error, dir, project, records, onOpen, onAction, onClear, onStudio, onBoard, onPackage, onLibrary, notify, fail }) {
       const [query, setQuery] = useState('')
       const [kind, setKind] = useState('all')
       const [scope, setScope] = useState('project')
+      const [selectMode, setSelectMode] = useState(false)
+      const [picked, setPicked] = useState(() => new Set())
+      const [deleteFiles, setDeleteFiles] = useState(false)
+      const [deleting, setDeleting] = useState(false)
       const projectId = project?.id || null
       useEffect(() => { setScope('project') }, [projectId])
       const scoped = Boolean(project) && scope === 'project'
@@ -3054,10 +3234,76 @@ small{color:#8b867f}
         && (!needle || [item.title, item.author, item.bvid, fileName(item.file)].join('\n').toLocaleLowerCase().includes(needle)))
       const active = visible.filter(item => item.status !== 'done')
       const done = visible.filter(item => item.status === 'done')
+      const pickedItems = items.filter(item => picked.has(assetKey(item)))
+      const allVisiblePicked = visible.length > 0 && visible.every(item => picked.has(assetKey(item)))
       const recent = items.filter(item => item.status === 'done' && item.exists !== false).slice(0, 3)
       const latestSource = items.find(item => item.kind === 'source' && item.status === 'done' && item.exists !== false)
       const clearable = items.some(item => item.kind === 'source' && item.status !== 'queued' && item.status !== 'running')
       const recordOf = item => item.kind === 'render' ? (records || []).find(entry => entry.id === item.id) || null : null
+      useEffect(() => {
+        setPicked(current => {
+          const alive = new Set(items.map(assetKey))
+          if (![...current].some(key => !alive.has(key))) return current
+          return new Set([...current].filter(key => alive.has(key)))
+        })
+      }, [items])
+      useEffect(() => { setPicked(new Set()) }, [scope, projectId])
+      useEffect(() => {
+        if (!selectMode) return
+        const onKey = event => {
+          if (event.key !== 'Escape') return
+          setSelectMode(false)
+          setPicked(new Set())
+          setDeleteFiles(false)
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [selectMode])
+      const togglePicked = item => setPicked(current => {
+        const next = new Set(current)
+        const key = assetKey(item)
+        if (next.has(key)) next.delete(key); else next.add(key)
+        return next
+      })
+      const toggleSelectMode = () => {
+        setSelectMode(value => !value)
+        setPicked(new Set())
+        setDeleteFiles(false)
+      }
+      const toggleVisiblePicked = () => setPicked(current => {
+        const next = new Set(current)
+        if (visible.every(item => next.has(assetKey(item)))) visible.forEach(item => next.delete(assetKey(item)))
+        else visible.forEach(item => next.add(assetKey(item)))
+        return next
+      })
+      const removePicked = async () => {
+        if (!pickedItems.length || deleting) return
+        const count = pickedItems.length
+        const cascade = pickedItems.some(item => item.kind === 'source')
+        const question = `${t(deleteFiles ? 'confirmDeleteAssetsFiles' : 'confirmDeleteAssets', { count })}${cascade ? `\n${t('confirmDeleteAssetsCascade')}` : ''}`
+        if (!window.confirm(question)) return
+        setDeleting(true)
+        try {
+          const reply = await request('/library/delete', {
+            method: 'POST',
+            body: { items: pickedItems.map(item => ({ kind: item.kind, id: item.id })), files: deleteFiles }
+          })
+          setPicked(new Set())
+          setSelectMode(false)
+          setDeleteFiles(false)
+          if (reply?.library) onLibrary?.(reply.library)
+          const removed = Number(reply?.removed ?? count) + Number(reply?.cascade || 0)
+          const skipped = Array.isArray(reply?.skipped) ? reply.skipped : []
+          const active = skipped.filter(item => item?.reason === 'ACTIVE').length
+          const outside = skipped.filter(item => item?.reason === 'OUTSIDE_ROOT').length
+          const message = t(active ? 'libDeletedSkipped' : 'libDeleted', { count: removed, skipped: active })
+          notify?.(outside ? `${message} · ${t('libDeletedKept', { count: outside })}` : message)
+        } catch (error) {
+          fail(error)
+        } finally {
+          setDeleting(false)
+        }
+      }
       const actionsOf = item => {
         if (item.status !== 'done' || item.exists === false) return null
         if (item.kind === 'source') return [{ key: 'studio', icon: 'scissors', label: t('toStudio'), onClick: () => onStudio(item.id) }]
@@ -3068,6 +3314,7 @@ small{color:#8b867f}
         h('h2', { className: 'vw-lib-group-label' }, h('span', null, t(label === 'active' ? 'groupActive' : 'groupDone')), h('em', null, String(list.length))),
         h('div', { className: 'vw-asset-grid' }, list.map(item => h(AssetCard, {
           key: `${item.kind}-${item.id}`, t, item, onOpen, onAction,
+          selectMode, picked: picked.has(assetKey(item)), onToggle: togglePicked,
           aspect: item.kind === 'render' ? aspectOf(item, recordOf(item)) : null, actions: actionsOf(item)
         })))) : null
       return h('div', { className: 'vw-library' },
@@ -3088,7 +3335,22 @@ small{color:#8b867f}
               ['all', 'sources', 'renders'].map(id => h('button', { key: id, type: 'button', 'aria-pressed': kind === id ? 'true' : 'false', onClick: () => setKind(id) },
                 t(id === 'all' ? 'libAll' : id === 'sources' ? 'libSources' : 'libRenders')))),
             h('span', { className: 'vw-grow' }),
-            clearable ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: onClear }, h(Icon, { name: 'trash', size: 13 }), t('clearRecords')) : null),
+            items.length ? h('button', {
+              type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'select', 'aria-pressed': selectMode ? 'true' : 'false',
+              onClick: toggleSelectMode
+            }, h(Icon, { name: selectMode ? 'close' : 'check', size: 13 }), selectMode ? t('libSelectDone') : t('libSelect')) : null,
+            clearable && !selectMode ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: onClear }, h(Icon, { name: 'trash', size: 13 }), t('clearRecords')) : null,
+            selectMode ? h('div', { className: 'vw-lib-bulk', role: 'group', 'aria-label': t('libSelect') },
+              h('b', { className: 'vw-bulk-count', 'aria-live': 'polite' }, t('libSelected', { count: pickedItems.length })),
+              h('button', { type: 'button', className: 'vw-ghost', disabled: !visible.length, onClick: toggleVisiblePicked }, allVisiblePicked ? t('libSelectNone') : t('libSelectAll')),
+              h('button', {
+                type: 'button', className: 'vw-ghost vw-outline vw-bulk-del', 'data-action': 'delete',
+                disabled: !pickedItems.length || deleting, onClick: () => { void removePicked() }
+              }, h(Icon, { name: 'trash', size: 13 }), t('libDelete')),
+              h('label', { className: 'vw-bulk-files' },
+                h('input', { type: 'checkbox', checked: deleteFiles, onChange: event => setDeleteFiles(event.target.checked) }),
+                t('libDeleteFiles')),
+              h('small', { className: 'vw-bulk-hint' }, t('libDeleteFilesHint'))) : null),
           error ? h('p', { className: 'vw-note vw-warn-line', role: 'status' }, t('libraryFailed')) : null,
           !items.length ? h('div', { className: 'vw-empty' },
             h('span', { className: 'vw-empty-frame', 'aria-hidden': 'true' }, h(Icon, { name: 'film', size: 22 })),
@@ -4871,7 +5133,7 @@ small{color:#8b867f}
             })
               : tab === 'library' ? h(LibraryView, {
                 t, lib, error: libError, dir: lib.dir || data?.state?.settings?.downloadDir || null,
-                project, records: renderRecords, onPackage: setPackId,
+                project, records: renderRecords, onPackage: setPackId, notify, fail, onLibrary: library.apply,
                 onOpen: setPlayer, onAction: itemAction, onClear: clearDownloads, onStudio: goStudio, onBoard: () => goTab('board')
               })
                 : tab === 'publish' ? h(PublishView, {
@@ -5668,6 +5930,36 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-rep-author{overflow:hidden;color:var(--vw-ink-3);font-size:10px;line-height:14px;text-overflow:ellipsis;white-space:nowrap}
 .vw-tc-rep-meta{display:flex;gap:7px;flex-wrap:wrap;color:var(--vw-ink-4);font-size:10px;line-height:14px;font-variant-numeric:tabular-nums}
 .vw-tc-rep-meta i{font-style:normal}
+.vw-tc-rep-box{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:4px;min-width:0;border-radius:8px}
+.vw-tc-rep-box>.vw-tc-rep{grid-column:1;grid-row:1;min-width:0}
+.vw-tc-break-btn{grid-column:2;grid-row:1;align-self:start;margin-top:5px;height:19px;padding:0 6px;border:0;border-radius:5px;background:transparent;box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-4);font-family:inherit;font-size:10px;line-height:19px;white-space:nowrap;cursor:pointer;transition:color .16s,background .16s,box-shadow .16s}
+.vw-tc-break-btn:hover{color:var(--vw-ink);background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-accent)}
+.vw-tc-break-btn[aria-expanded=true]{color:var(--vw-ink);background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-accent)}
+.vw-tc-break-btn[data-state=running]{color:var(--vw-accent)}
+.vw-tc-break-btn[data-state=failed]{color:#b45309}
+.vw-tc-break{grid-column:1/-1;grid-row:2;display:flex;flex-direction:column;gap:7px;margin:3px 0 4px;padding:9px 10px;border-radius:8px;background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-line);animation:vw-fade .18s ease}
+.vw-tc-break[data-state=running]{flex-direction:row;align-items:center;gap:8px}
+.vw-tc-break-bar{position:relative;flex:1 1 auto;height:2px;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--vw-ink-4) 22%,transparent)}
+.vw-tc-break-bar i{position:absolute;inset:0 auto 0 0;width:38%;border-radius:2px;background:var(--vw-accent);animation:vw-sweep 1.4s ease-in-out infinite alternate}
+.vw-tc-break-stage{flex:0 0 auto;color:var(--vw-ink-3);font-size:10px;line-height:14px;letter-spacing:.02em}
+.vw-tc-break-note{margin:0;color:#b45309;font-size:10px;line-height:15px}
+.vw-tc-break-hook{display:flex;flex-direction:column;gap:2px;margin:0;color:var(--vw-ink-2);font-size:11.5px;line-height:17px}
+.vw-tc-break-hook b,.vw-tc-break-fact b{color:var(--vw-ink-4);font-size:10px;line-height:14px;font-weight:500;letter-spacing:.02em}
+.vw-tc-break-fact{margin:0;color:var(--vw-ink-2);font-size:11.5px;line-height:17px}
+.vw-tc-break-fact b{margin-right:6px}
+.vw-tc-break-sec{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vw-tc-break-sec h4{margin:0;color:var(--vw-ink-4);font-size:10px;line-height:14px;font-weight:500;letter-spacing:.04em}
+.vw-tc-break-steps,.vw-tc-break-peaks,.vw-tc-break-shoot{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.vw-tc-break-steps li,.vw-tc-break-peaks li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:7px;align-items:start;color:var(--vw-ink-2);font-size:11px;line-height:16px}
+.vw-tc-break-steps time,.vw-tc-break-peaks time{color:var(--vw-accent);font-family:var(--vw-serif);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums}
+.vw-tc-break-steps b{display:block;color:var(--vw-ink);font-weight:500}
+.vw-tc-break-steps em{display:block;color:var(--vw-ink-3);font-size:10.5px;line-height:15px;font-style:normal}
+.vw-tc-break-shoot li{position:relative;padding-left:14px;color:var(--vw-ink-2);font-size:11px;line-height:16px}
+.vw-tc-break-shoot li::before{content:counter(list-item);position:absolute;left:1px;color:var(--vw-ink-4);font-size:10px;font-variant-numeric:tabular-nums}
+.vw-tc-break-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:2px}
+.vw-tc-break-foot small{overflow:hidden;color:var(--vw-ink-4);font-size:9.5px;line-height:13px;text-overflow:ellipsis;white-space:nowrap}
+.vw-tc-break-act{align-self:flex-start;height:22px;padding:0 9px;border:0;border-radius:6px;background:transparent;box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-2);font-family:inherit;font-size:10.5px;line-height:22px;cursor:pointer;transition:color .16s,box-shadow .16s}
+.vw-tc-break-act:hover{color:var(--vw-ink);box-shadow:inset 0 0 0 .5px var(--vw-accent)}
 .vw-tc-angles{display:flex;flex-direction:column;gap:4px;padding-left:17px;list-style:decimal;color:var(--vw-ink-2);font-size:11.5px;line-height:17px}
 .vw-tc-angles li{padding-left:1px;word-break:break-word}
 .vw-tc-angles li::marker{color:var(--vw-accent);font-family:var(--vw-serif);font-style:italic}
@@ -6180,6 +6472,22 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 }
 @media (prefers-reduced-motion:reduce){.vw-root *,.vw-root *::before,.vw-root *::after{animation:none!important;transition:none!important}}
 body:not([data-ds-dark-theme]) .vw-ambient i{opacity:.55}
+.vw-asset[data-select="true"]{cursor:pointer}
+.vw-asset[data-select="true"]:focus-visible{outline:2px solid var(--vw-accent);outline-offset:2px}
+.vw-asset[data-select="true"] .vw-type{left:30px}
+.vw-asset[data-picked="true"]{background:color-mix(in srgb,var(--vw-primary) 7%,var(--vw-card));box-shadow:inset 0 0 0 1.5px var(--vw-primary)}
+.vw-asset[data-picked="true"]:hover{box-shadow:inset 0 0 0 1.5px var(--vw-primary),var(--dsw-elevation-prominent)}
+.vw-pick{position:absolute;left:6px;top:6px;z-index:3;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--vw-media) 62%,transparent);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--vw-on-media) 30%,transparent);color:transparent;transition:background .15s,color .15s}
+.vw-asset[data-picked="true"] .vw-pick{background:var(--vw-primary);color:var(--vw-on-primary);box-shadow:none}
+.vw-lib-bulk{display:flex;align-items:center;gap:12px;flex:1 0 100%;flex-wrap:wrap;padding:9px 12px;border-radius:12px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-lib-bulk .vw-bulk-count{font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vw-lib-bulk button{height:30px;font-size:12px}
+.vw-bulk-del{color:var(--vw-error);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--vw-error) 38%,transparent)}
+.vw-bulk-del:disabled{opacity:.4}
+.vw-bulk-files{display:inline-flex;align-items:center;gap:6px;color:var(--vw-ink-2);font-size:12px;white-space:nowrap;cursor:pointer}
+.vw-bulk-files input{width:15px;height:15px;margin:0;accent-color:var(--vw-primary)}
+.vw-lib-bulk .vw-bulk-hint{color:var(--vw-ink-4);font-size:10.5px;line-height:15px}
+@container vw (max-width:620px){.vw-lib-bulk{gap:8px;padding:8px 10px}.vw-lib-bulk .vw-bulk-hint{flex-basis:100%}}
 `
 
 
