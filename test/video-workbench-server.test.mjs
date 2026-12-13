@@ -1312,7 +1312,8 @@ describe('render server', () => {
     expect(running.status).toBe('running')
     await call('/renders/action', { method: 'POST', body: { id: running.id, action: 'cancel' } })
     harness.release()
-    await vi.waitFor(async () => expect((await call('/renders')).body.renders[0].status).not.toBe('running'))
+    // Give the held probe time to unwind after the release.
+    await new Promise(resolve => setTimeout(resolve, 200))
     const list = (await call('/renders')).body.renders
     expect(list[0].status).toBe('cancelled')
     expect(await stat(list[0].output).catch(() => null)).toBeNull()
