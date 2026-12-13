@@ -1141,6 +1141,7 @@ describe('render store', () => {
 /** Fake ffprobe/ffmpeg: probe, silence lines, a cached loop bake, then a render with split progress chunks. */
 function renderSpawner({ duration = 60, outputDuration = null, width = 1920, height = 1080, silences = [], control = {} } = {}) {
   const calls = []
+  const pending = []
   const spawn = (command, args) => {
     calls.push({ command, args })
     const child = new EventEmitter()
@@ -1166,8 +1167,14 @@ function renderSpawner({ duration = 60, outputDuration = null, width = 1920, hei
           child.stderr.emit('data', Buffer.from('Invalid data found\n')); closed = true; child.emit('close', 1); return
         }
         const measured = outputDuration !== null && /[\\/]剪辑[\\/]/.test(target) ? outputDuration : duration
-        child.stdout.emit('data', Buffer.from(JSON.stringify({ format: { duration: String(measured) }, streams: [{ codec_type: 'video', width, height }] })))
-        closed = true; child.emit('close', 0); return
+        const answer = () => {
+          if (closed) return
+          child.stdout.emit('data', Buffer.from(JSON.stringify({ format: { duration: String(measured) }, streams: [{ codec_type: 'video', width, height }] })))
+          closed = true; child.emit('close', 0)
+        }
+        // Hold the post-render probe so a cancel can land while it is open.
+        if (control.holdOutputProbe && /[\\/]剪辑[\\/]/.test(target)) { pending.push(answer); return }
+        answer(); return
       }
       if (args.some(arg => String(arg).startsWith('silencedetect='))) {
         if (control.silenceFail) { child.stderr.emit('data', Buffer.from('silence detection failed\n')); closed = true; child.emit('close', 1); return }
@@ -1184,7 +1191,7 @@ function renderSpawner({ duration = 60, outputDuration = null, width = 1920, hei
     return child
   }
   const tools = async () => ({ ytDlp: '/fake/bin/yt-dlp', ffmpeg: '/fake/bin/ffmpeg', ffprobe: '/fake/bin/ffprobe', ffmpegDir: '/fake/bin' })
-  return { calls, spawn, tools, control }
+  return { calls, spawn, tools, control, release: () => pending.splice(0).forEach(answer => answer()) }
 }
 
 async function seedRenderSource(instance, root) {
@@ -1296,22 +1303,19 @@ describe('render server', () => {
   })
 
   it('keeps a cancel that lands while the output is being measured', async () => {
-    const probeGate = {}
-    const harness = renderSpawner({ duration: 60, outputDuration: 23.5 })
-    const spawn = (command, args) => {
-      const child = harness.spawn(command, args)
-      // Hold the post-render probe open so a cancel can arrive inside that window.
-      if (command === harness.tools.ffprobe && String(args.at(-1) || '').includes('/剪辑/') && !probeGate.done) child.hold = true
-      return child
-    }
-    const { call, instance, root } = await server({ spawn, tools: harness.tools })
+    const harness = renderSpawner({ duration: 60, outputDuration: 23.5, control: { holdOutputProbe: true } })
+    const { call, instance, root } = await server({ spawn: harness.spawn, tools: harness.tools })
     await seedRenderSource(instance, root)
-    const created = await call('/renders', { method: 'POST', body: { downloadId: 'd1', effects: [{ type: 'decimate', fps: 12 }], trim: { start: 10, end: 35 } } })
-    const settled = await settledRenders(call, renders => renders[0].status === 'done')
-    expect(settled[0].duration).toBeCloseTo(23.5, 3)
-    await call('/renders/action', { method: 'POST', body: { id: created.body.id, action: 'cancel' } })
+    await call('/renders', { method: 'POST', body: { downloadId: 'd1', effects: [{ type: 'decimate', fps: 12 }], trim: { start: 10, end: 35 } } })
+    await vi.waitFor(() => expect(harness.calls.some(entry => /[\\/]剪辑[\\/]/.test(String(entry.args.at(-1) || '')))).toBe(true))
+    const running = (await call('/renders')).body.renders[0]
+    expect(running.status).toBe('running')
+    await call('/renders/action', { method: 'POST', body: { id: running.id, action: 'cancel' } })
+    harness.release()
+    await vi.waitFor(async () => expect((await call('/renders')).body.renders[0].status).not.toBe('running'))
     const list = (await call('/renders')).body.renders
-    expect(list[0].status).toBe('done')
+    expect(list[0].status).toBe('cancelled')
+    expect(await stat(list[0].output).catch(() => null)).toBeNull()
   })
 
   it('decimates without touching audio and jump-cuts video with audio', async () => {
