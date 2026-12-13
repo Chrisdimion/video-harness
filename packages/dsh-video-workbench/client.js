@@ -123,6 +123,27 @@ window.__ModuleLoader__.load({
         topicsEmptyText: '先在看板里挑几条视频，再按需求挑一个方向生成选题。',
         topicsSub: '样本 {videos} 条视频 · 需求评论 {comments} 条 · 生成于 {time}',
         topicsNoTime: '样本 {videos} 条视频 · 需求评论 {comments} 条 · 还没生成',
+        tcEmptyLead: '先在上面的「我想做」里写一句方向，比如 {hint}；四路来源会去 X / YouTube / TikTok / Reddit 找同题内容。',
+        tcDirectionExamples: '农村赶集、乡村生活、赶集小吃',
+        tcHeroTitle: '不知道做什么？先定个方向，再挑一条开做',
+        tcHeroText: '写一句你想做的内容，四路免费来源会把同题爆款聚成榜。选中一条点「开做这条」，它会变成一部片子，带着监控、素材和剪辑一路走到底。',
+        tcStep1: '定方向',
+        tcStep2: '看榜',
+        tcStep3: '开做这条',
+        tcDirectionLabel: '我想做',
+        tcDirectionEmpty: '比如：农村赶集、乡村生活、赶集小吃',
+        tcBriefMore: '加对标账号（可选）',
+        tcBriefLess: '收起对标账号',
+        tcBriefNote: '填了就看对标账号在发什么，不填也会按定位搜。',
+        tcScanHint: '约 {calls} 次请求 · 免费额度',
+        tcBoardHint: '榜上的热搜词来自 X / YouTube / TikTok / Reddit。',
+        tcListHead: '题目',
+        tcListHeadHeat: '热度',
+        tcListHeadDo: '开做',
+        tcTake: '开做',
+        tcPickHint: '点一条看理由，或直接开做',
+        tcShowLegacy: '想从 B 站看板生成？',
+        tcLegacyHint: '另一条路：先在看板挑样片，再让模型按评论区需求出选题。',
         focusPlaceholder: '想做的方向，可留空（最多 200 字）',
         draftTopics: '生成选题',
         drafting: '生成中…',
@@ -175,8 +196,9 @@ window.__ModuleLoader__.load({
         tcTargets: '对标账号', tcTargetsPlaceholder: '@X 账号 或 r/版块，逗号分隔',
         tcFilterAll: '全部', tcFilterUp: '还在涨', tcFilterVideo: '适合视频',
         tcFilterGoods: '商品可借势', tcFilterUntried: '没做过的',
+        tcTrendUp: '还在涨', tcTrendFresh: '刚起量', tcTrendHot: '热门',
         tcFilterEmpty: '这个筛选下没有选题，换一个看看。',
-        tcSelectedLabel: '#{rank} 详情：{title}',
+        tcSelectedLabel: '右栏是 #{rank} 详情：{title}',
         tcDetailEmpty: '点左边任意一条，看为什么值得做、怎么落。',
         tcUntitled: '未命名选题',
         tcStoppedAt: '数据停在 {day}', tcHeat: '热度',
@@ -462,6 +484,27 @@ window.__ModuleLoader__.load({
         topicsEmptyText: 'Pick a few videos on the board, then draft topics around a direction.',
         topicsSub: '{videos} sampled videos · {comments} demand comments · drafted {time}',
         topicsNoTime: '{videos} sampled videos · {comments} demand comments · not drafted yet',
+        tcEmptyLead: 'Write a direction under “I want to make” above, e.g. {hint}; the four lanes look across X / YouTube / TikTok / Reddit.',
+        tcDirectionExamples: 'village markets, country life, market food',
+        tcHeroTitle: 'Not sure what to make? Pick a direction, then take one',
+        tcHeroText: 'Describe what you want to make. Four free lanes cluster the same topic across platforms into one board; take a row and it becomes a project with its own watch, clips and cut.',
+        tcStep1: 'Set a direction',
+        tcStep2: 'Read the board',
+        tcStep3: 'Take one',
+        tcDirectionLabel: 'I want to make',
+        tcDirectionEmpty: 'e.g. village markets, country life, market food',
+        tcBriefMore: 'Add benchmark accounts (optional)',
+        tcBriefLess: 'Hide benchmark accounts',
+        tcBriefNote: 'Benchmarks show what those accounts post; without them the scan still follows your direction.',
+        tcScanHint: 'about {calls} calls · free tier',
+        tcBoardHint: 'Rows come from X / YouTube / TikTok / Reddit.',
+        tcListHead: 'Topic',
+        tcListHeadHeat: 'Heat',
+        tcListHeadDo: 'Take',
+        tcTake: 'Take',
+        tcPickHint: 'Open a row for the reasoning, or take it straight away',
+        tcShowLegacy: 'Prefer drafting from the Bilibili board?',
+        tcLegacyHint: 'The other path: pick samples on the board, then let the model draft topics from comments.',
         focusPlaceholder: 'Optional direction, up to 200 characters',
         draftTopics: 'Generate from board',
         drafting: 'Drafting…',
@@ -514,8 +557,9 @@ window.__ModuleLoader__.load({
         tcTargets: 'Benchmark accounts', tcTargetsPlaceholder: '@handle or r/subreddit, comma separated',
         tcFilterAll: 'All', tcFilterUp: 'Still rising', tcFilterVideo: 'Fits video',
         tcFilterGoods: 'Product angle', tcFilterUntried: 'Untried',
+        tcTrendUp: 'rising', tcTrendFresh: 'new', tcTrendHot: 'hot',
         tcFilterEmpty: 'No topic matches this filter. Try another one.',
-        tcSelectedLabel: '#{rank} details: {title}',
+        tcSelectedLabel: 'Right panel: #{rank} {title}',
         tcDetailEmpty: 'Pick a topic on the left to see why it works and how to ship it.',
         tcUntitled: 'Untitled topic',
         tcStoppedAt: 'Data as of {day}', tcHeat: 'Heat',
@@ -2454,6 +2498,7 @@ small{color:#8b867f}
           Number.isFinite(total) ? t('tcItems', { n: tcNumber(total) }) : null,
           stat?.topTitle || null
         ].filter(Boolean).join(' · ') || t('tcTopEmpty')
+      /** Compact lane pill: platform, state, and one number. Details move to the tooltip. */
       return h('article', {
         className: 'vw-tc-src', 'data-platform': platform.id, 'data-status': status,
         'data-on': on === false ? 'false' : 'true', 'data-busy': scanning ? 'true' : undefined
@@ -2466,59 +2511,76 @@ small{color:#8b867f}
             title: on === false ? t('tcSourceOffHint') : t('tcSourceOnHint'),
             onClick: () => onToggle?.(platform.id)
           }, chip)),
-        h('strong', null, big),
-        on === false ? h('small', null, t('tcSourceOff'))
-          : status === 'key' ? h('small', null, h('button', { type: 'button', className: 'vw-tc-link', onClick: onSettings }, t('tcConfigure')), ` · ${t('tcNeedKeyHint')}`)
-            : reason ? h('small', null, reason)
-              : h('small', { title: stat?.topTitle || undefined }, detail))
+        h('strong', { title: stat?.topTitle || undefined }, big),
+        h('small', { title: [detail, reason, on === false ? t('tcSourceOff') : ''].filter(Boolean).join(' · ') || undefined },
+          on === false ? t('tcSourceOff')
+            : status === 'key' ? h('button', { type: 'button', className: 'vw-tc-link', onClick: onSettings }, t('tcConfigure'))
+              : reason || detail))
     }
 
     function TopicSources({ t, stats, sources, scanning, onSettings, onToggle }) {
       const byPlatform = new Map((Array.isArray(stats) ? stats : []).map(stat => [stat?.platform, stat]))
       const picked = Array.isArray(sources) && sources.length ? sources : ['x', 'youtube', 'tiktok', 'reddit']
-      return h('section', { className: 'vw-tc-sources', 'aria-label': t('tcSourcesLabel') },
-        TC_STRIP.map(platform => h(TopicSourceCard, {
-          key: platform.id, t, platform, stat: byPlatform.get(platform.id),
-          on: picked.includes(platform.id),
-          scanning, onSettings, onToggle
-        })))
+      /** One strip instead of four cards: the lane list is a setting, not the page's subject. */
+      return h('section', { className: 'vw-tc-lanes', 'aria-label': t('tcSourcesLabel') },
+        h('span', { className: 'vw-tc-lanes-label' }, t('tcSourcesLabel')),
+        h('div', { className: 'vw-tc-sources' },
+          TC_STRIP.map(platform => h(TopicSourceCard, {
+            key: platform.id, t, platform, stat: byPlatform.get(platform.id),
+            on: picked.includes(platform.id),
+            scanning, onSettings, onToggle
+          }))))
     }
 
-    function TopicScope({ t, brief, onBrief, canScan, scanning, onScan }) {
+    function TopicScope({ t, brief, onBrief, canScan, scanning, onScan, calls }) {
       const ready = Boolean(brief.positioning.trim())
-      return h('section', { className: 'vw-tc-scope' },
-        h('label', { className: 'vw-tc-field' }, h('span', null, t('tcPositioning')),
-          h('input', {
-            type: 'text', maxLength: 120, value: brief.positioning, placeholder: t('tcPositioningPlaceholder'),
-            onChange: event => onBrief({ ...brief, positioning: event.target.value })
-          }),
-          !ready ? h('small', { className: 'vw-tc-hint' }, t('tcNeedQuery')) : null),
-        h('label', { className: 'vw-tc-field' }, h('span', null, t('tcTargets')),
-          h('input', {
-            type: 'text', maxLength: 200, value: brief.targets, placeholder: t('tcTargetsPlaceholder'),
-            onChange: event => onBrief({ ...brief, targets: event.target.value })
-          })),
-        h('div', { className: 'vw-tc-scope-action' },
+      const [briefOpen, setBriefOpen] = useState(false)
+      return h('section', { className: 'vw-tc-scope', 'data-lane': 'direction' },
+        h('div', { className: 'vw-tc-step' }, h('i', null, '1'), h('span', null, t('tcStep1'))),
+        h('div', { className: 'vw-tc-ask' },
+          h('label', { className: 'vw-tc-ask-main' },
+            h('span', { className: 'vw-tc-ask-label' }, t('tcDirectionLabel')),
+            h('input', {
+              type: 'text', maxLength: 120, value: brief.positioning, placeholder: t('tcDirectionEmpty'),
+              'aria-label': t('tcDirectionLabel'),
+              onChange: event => onBrief({ ...brief, positioning: event.target.value }),
+              onKeyDown: event => { if (event.key === 'Enter' && canScan && !scanning) onScan() }
+            })),
           h('button', {
             type: 'button', className: 'vw-primary vw-tc-scan', disabled: !canScan || scanning,
             title: !ready ? t('tcNeedQuery') : undefined, onClick: onScan
           },
             h(Icon, { name: scanning ? 'refresh' : 'spark', size: 14 }),
-            h('span', null, scanning ? t('tcScanning') : t('tcScan')))))
+            h('span', null, scanning ? t('tcScanning') : t('tcScan')))),
+        h('div', { className: 'vw-tc-ask-foot' },
+          h('button', {
+            type: 'button', className: 'vw-tc-more', 'aria-expanded': briefOpen ? 'true' : 'false',
+            onClick: () => setBriefOpen(open => !open)
+          }, h(Icon, { name: 'chevron', size: 12 }), briefOpen ? t('tcBriefLess') : t('tcBriefMore')),
+          h('small', { className: 'vw-tc-aside' },
+            ready ? t('tcScanHint', { calls: Number.isFinite(calls) ? calls : 6 }) : t('tcNeedQuery'))),
+        briefOpen ? h('div', { className: 'vw-tc-brief' },
+          h('label', { className: 'vw-tc-field' }, h('span', null, t('tcTargets')),
+            h('input', {
+              type: 'text', maxLength: 200, value: brief.targets, placeholder: t('tcTargetsPlaceholder'),
+              'aria-label': t('tcTargets'),
+              onChange: event => onBrief({ ...brief, targets: event.target.value })
+            })),
+          h('small', { className: 'vw-tc-aside' }, t('tcBriefNote'))) : null)
     }
 
     function TopicFilters({ t, value, onChange, label }) {
       const key = id => `tcFilter${id[0].toUpperCase()}${id.slice(1)}`
       return h('div', { className: 'vw-tc-filters' },
+        h('div', { className: 'vw-tc-step' }, h('i', null, '2'), h('span', null, t('tcStep2'))),
         h('div', { className: 'vw-tc-chips', role: 'group' }, TC_FILTERS.map(id => h('button', {
           key: id, type: 'button', className: 'vw-tc-chip-btn', 'aria-pressed': value === id ? 'true' : 'false',
           onClick: () => onChange(id)
         }, t(key(id))))),
-        h('span', { className: 'vw-tc-current', title: label || undefined }, label || t('tcDetailEmpty')))
+        h('span', { className: 'vw-tc-current', title: label || undefined }, label || t('tcPickHint')))
     }
 
     function TopicRow({ t, topic, rank, max, selected, onSelect }) {
-      const tags = (Array.isArray(topic.tags) ? topic.tags : []).slice(0, 4)
       const totals = tcTotals(topic)
       const top = tcTopPlatform(topic)
       const mark = TC_MARK[top] || '·'
@@ -2530,6 +2592,7 @@ small{color:#8b867f}
         Number.isFinite(totals.likes) ? t('tcSaved', { n: tcNumber(totals.likes) }) : null,
         Number.isFinite(totals.posters) ? t('tcPosters', { n: String(totals.posters) }) : null
       ].filter(Boolean)
+      const trendTag = { up: t('tcTrendUp'), fresh: t('tcTrendFresh') }[String(topic.trend || '')] || t('tcTrendHot')
       return h('button', {
         type: 'button', className: `vw-tc-row${selected ? ' vw-tc-row-on' : ''}`,
         'aria-pressed': selected ? 'true' : 'false', onClick: onSelect
@@ -2539,17 +2602,16 @@ small{color:#8b867f}
           topic.cover ? h(CrossThumb, { thumbnail: topic.cover })
             : h('span', { className: 'vw-tc-thumb-empty', 'aria-hidden': 'true' }, mark)),
         h('span', { className: 'vw-tc-row-main' },
-          h('span', { className: 'vw-tc-row-title' }, topic.title || t('tcUntitled')),
+          h('span', { className: 'vw-tc-row-title' },
+            top ? h('em', { className: 'vw-tc-src-tag', 'data-src': top }, `${tcPlatformName(t, top)} · ${trendTag}`) : null,
+            topic.title || t('tcUntitled')),
           selected ? h('span', { className: 'vw-tc-heatbar', 'aria-hidden': 'true' }, h('i', { style: { width: `${ratio}%` } })) : null,
-          tags.length ? h('span', { className: 'vw-tc-tags' }, tags.map((tag, index) => h('span', { key: index, className: 'vw-tc-tag' }, String(tag)))) : null,
-          day || topic.angle ? h('span', { className: 'vw-tc-meta' },
-            day ? h('span', null, t('tcStoppedAt', { day })) : null,
-            topic.angle ? h('span', null, String(topic.angle)) : null) : null,
-          metrics.length ? h('span', { className: 'vw-tc-meta' },
-            h('span', null, metrics.join(' / ')),
+          metrics.length || day ? h('span', { className: 'vw-tc-meta' },
+            metrics.length ? h('span', { className: 'vw-tc-metric' }, metrics.join(' · ')) : null,
             h('span', { className: 'vw-tc-dots', 'aria-hidden': 'true' }, TC_DOTS.map(([id, mark]) => h('i', {
               key: id, className: 'vw-tc-dot', 'data-on': topic.coverage?.[id] ? 'true' : 'false', title: tcPlatformName(t, id)
-            }, mark)))) : null),
+            }, mark))),
+            day ? h('span', null, t('tcStoppedAt', { day })) : null) : null),
         h('span', { className: 'vw-tc-heat' },
           h('b', null, Number.isFinite(heat) ? tcNumber(heat) : '—'),
           h('small', null, t('tcHeat'))))
@@ -2571,14 +2633,17 @@ small{color:#8b867f}
       }
       return h('aside', { className: 'vw-tc-detail', 'aria-label': topic.title || t('tcUntitled') },
         h('header', { className: 'vw-tc-detail-head' },
-          h('span', { className: 'vw-tc-detail-kicker' }, `#${rank + 1}`),
-          h('h2', null, topic.title || t('tcUntitled')),
+          h('h2', null,
+            h('span', { className: 'vw-tc-detail-kicker' }, `#${rank + 1}`),
+            h('span', null, topic.title || t('tcUntitled'))),
           tags.length ? h('div', { className: 'vw-tc-tags' }, tags.map((tag, index) => h('span', { key: index, className: 'vw-tc-tag' }, String(tag)))) : null),
         topic.why ? h('p', { className: 'vw-tc-why' }, h('b', null, t('tcWhyLabel')), topic.why) : null,
-        onMake ? h('button', { type: 'button', className: 'vw-primary vw-tc-make-main', 'data-action': 'make', onClick: onMake },
-          h(Icon, { name: 'plus', size: 13 }), t('proj.fromTopic')) : null,
+        onMake ? h('div', { className: 'vw-tc-take' },
+          h('button', { type: 'button', className: 'vw-primary vw-tc-make-main', 'data-action': 'make', onClick: onMake },
+            h(Icon, { name: 'plus', size: 14 }), t('proj.fromTopic')),
+          h('small', null, t('tcPickHint'))) : null,
         h('div', { className: 'vw-tc-actions' },
-          h('button', { type: 'button', className: 'vw-tc-act vw-tc-act-primary', onClick: () => onCopy('short') },
+          h('button', { type: 'button', className: 'vw-tc-act', onClick: () => onCopy('short') },
             h(Icon, { name: 'doc', size: 13 }), t('tcMakeShort')),
           h('button', { type: 'button', className: 'vw-tc-act', onClick: () => onCopy('long') },
             h(Icon, { name: 'doc', size: 13 }), t('tcMakeLong')),
@@ -2598,7 +2663,10 @@ small{color:#8b867f}
               Number.isFinite(item?.comments) ? `${t('tcComment')} ${tcNumber(item.comments)}` : null,
               published
             ].filter(Boolean)
-            const author = [item?.author, tcHandle(item)].filter(Boolean).join(' · ') || tcPlatformName(t, item?.platform)
+            const handle = tcHandle(item)
+            const author = [String(item?.author || '').trim(), handle].filter(Boolean)
+              .filter((part, at, all) => at === 0 || part.replace(/^@/, '') !== String(all[0]).replace(/^@/, ''))
+              .join(' · ') || tcPlatformName(t, item?.platform)
             return h('a', {
               key: item?.url || index, className: 'vw-tc-rep', href: item?.url || undefined, target: '_blank',
               rel: 'noreferrer noopener', title: item?.title || t('tcOpenLink'), 'data-nothumb': isX ? 'true' : 'false'
@@ -2637,7 +2705,7 @@ small{color:#8b867f}
       const [error, setError] = useState(null)
       const [demand, setDemand] = useState({ groups: [], sample: null, warnings: [] })
       const [demandLoading, setDemandLoading] = useState(true)
-      const [legacyOpen, setLegacyOpen] = useState(true)
+      const [legacyOpen, setLegacyOpen] = useState(false)
       const [brief, setBrief] = useState({ positioning: '', targets: '' })
       const [filter, setFilter] = useState('all')
       const [selectedId, setSelectedId] = useState(null)
@@ -2780,6 +2848,10 @@ small{color:#8b867f}
         h('div', { className: 'vw-tc-list' },
           !topics.length ? h('p', { className: 'vw-tc-note' }, t('tcTopEmpty'))
             : !filtered.length ? h('p', { className: 'vw-tc-note' }, t('tcFilterEmpty')) : null,
+          filtered.length && onMakeTopic ? h('div', { className: 'vw-tc-list-head' },
+            h('span', null, t('tcListHead')),
+            h('span', null, t('tcListHeadHeat')),
+            h('span', null, t('tcListHeadDo'))) : null,
           filtered.map((topic, index) => h('div', { key: topic?.id || index, className: 'vw-tc-item', 'data-topic': topic?.id || undefined },
             h(TopicRow, {
               t, topic, rank: index, max: maxHeat,
@@ -2789,7 +2861,9 @@ small{color:#8b867f}
             onMakeTopic ? h('button', {
               type: 'button', className: 'vw-tc-make', 'data-action': 'make', onClick: () => onMakeTopic({ ...topic, ...(details[topic?.id] || {}) }),
               'aria-label': `${t('proj.fromTopic')} · ${topic?.title || t('tcUntitled')}`, title: t('proj.fromTopic')
-            }, h(Icon, { name: 'plus', size: 14 }), h('span', null, t('proj.fromTopic'))) : null))),
+            }, h('span', { className: 'vw-tc-make-in' },
+              h(Icon, { name: 'plus', size: 12 }),
+              h('em', null, t('tcTake')))) : null))),
         h(TopicDetail, {
           t, topic: active, rank: Math.max(0, activeIndex), quota: snapshot?.quota, calls,
           onMake: onMakeTopic && active ? () => onMakeTopic(active) : null,
@@ -2807,7 +2881,7 @@ small{color:#8b867f}
           t, stats: snapshot?.platformStats, sources: snapshot?.sources ?? center.sources,
           scanning: Boolean(snapshot?.scanning), onSettings, onToggle: center.patchSources
         }),
-        h(TopicScope, { t, brief, onBrief: editBrief, canScan, scanning: center.scanning, onScan: scan }),
+        h(TopicScope, { t, brief, onBrief: editBrief, canScan, scanning: center.scanning, onScan: scan, calls }),
         !center.ready ? h(React.Fragment, null,
           h('div', { className: 'vw-tc-skel', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5].map(index => h('i', { key: index }))),
           h('div', { className: 'vw-tc-list', 'aria-hidden': 'true' }, [0, 1, 2].map(index => h('div', { key: index, className: 'vw-topic-skel' }, h('i', null), h('i', null), h('i', null)))))
@@ -2815,36 +2889,39 @@ small{color:#8b867f}
             ? h('div', { className: 'vw-empty vw-tc-empty' },
               h('span', { className: 'vw-empty-frame', 'aria-hidden': 'true' }, h(Icon, { name: 'radar', size: 22 })),
               h('h2', null, t('topicsEmpty')),
-              h('p', null, t('topicsEmptyText')),
+              h('p', null, t('tcEmptyLead', { hint: t('tcDirectionExamples') })),
               h('div', { className: 'vw-empty-actions' },
                 h('button', { type: 'button', className: 'vw-primary', disabled: !canScan || center.scanning, onClick: scan },
                   h(Icon, { name: center.scanning ? 'refresh' : 'radar', size: 14 }),
                   t(center.scanning ? 'tcScanning' : 'tcScanOnce')),
                 h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: onBoard }, h(Icon, { name: 'grid', size: 14 }), t('toBoard'))))
             : h(React.Fragment, null,
-              h(TopicFilters, { t, value: filter, onChange: setFilter, label: selectedLabel }),
+              h('div', { className: 'vw-tc-board-head' },
+                h(TopicFilters, { t, value: filter, onChange: setFilter, label: selectedLabel }),
+                h('span', { className: 'vw-tc-board-hint' }, t('tcBoardHint'))),
               detailPane))
 
       return h('div', { className: 'vw-topics' },
         h('header', { className: 'vw-topics-head vw-tc-head' },
           h('div', { className: 'vw-head-main' },
             h('h1', null, t('tcTitle')),
-            h('p', { className: 'vw-sub vw-tc-sub' },
-              h('span', null, snapshot && snapshotTime ? t('tcSnapshotAt', { time: snapshotTime }) : t('tcNoSnapshot')),
-              h('i', { className: 'vw-tc-pill', 'data-state': snapshot?.scanning ? 'scanning' : undefined },
-                snapshot
-                  ? snapshot.scanning ? t('tcBgScanning') : snapshot.version ? `v${snapshot.version}` : t('tcPillLive')
-                  : t('tcPillEmpty')))),
+            h('p', { className: 'vw-sub vw-tc-sub' }, t('tcHeroText'))),
           h('div', { className: 'vw-tc-head-actions' },
+            h('button', { type: 'button', className: 'vw-ghost vw-outline', disabled: center.loading || center.scanning, onClick: () => { void center.load() } },
+              h(Icon, { name: 'refresh', size: 14 }), t('tcRefresh')),
             h('label', { className: 'vw-tc-interval' },
               h('span', null, t('tcInterval')),
               h('select', {
                 value: String(center.interval), disabled: center.patching, 'aria-label': t('tcInterval'),
                 onChange: event => { void center.patchInterval(Number(event.target.value)) }
               }, intervals.map(minutes => h('option', { key: minutes, value: String(minutes) }, intervalLabel(minutes))))),
-            h('button', { type: 'button', className: 'vw-ghost vw-outline', disabled: center.loading || center.scanning, onClick: () => { void center.load() } },
-              h(Icon, { name: 'refresh', size: 14 }), t('tcRefresh')),
-            h('p', { className: 'vw-tc-next' }, center.interval ? t('tcNextScan', { n: nextIn }) : t('tcIntervalOff')))),
+            h('span', { className: 'vw-tc-pill', 'data-state': snapshot?.scanning ? 'scanning' : undefined },
+              snapshot
+                ? snapshot.scanning ? t('tcBgScanning') : t('tcPillLive')
+                : t('tcPillEmpty')),
+            h('span', { className: 'vw-tc-stamp', title: snapshot && snapshotTime ? t('tcSnapshotAt', { time: snapshotTime }) : undefined },
+              h('span', null, snapshot && snapshotTime ? snapshotTime : t('tcNoSnapshot')),
+              center.interval ? h('em', null, t('tcNextScan', { n: nextIn })) : null))),
         center.error ? h('p', { className: 'vw-error', role: 'alert' }, failureText(t, center.error, t('tcLoadFailed'))) : null,
         centerPane,
         h('section', { className: 'vw-tc-legacy' },
@@ -2854,6 +2931,7 @@ small{color:#8b867f}
           },
             h(Icon, { name: 'chevron', size: 14 }),
             h('b', null, t('tcLegacyTitle')),
+            h('small', null, t('tcLegacyHint')),
             items.length ? h('span', { className: 'vw-tc-legacy-count' }, String(items.length)) : null),
           legacyOpen ? h('div', { className: 'vw-tc-legacy-body' },
             h('p', { className: 'vw-note vw-tc-legacy-note' }, t(latestSet?.at ? 'topicsSub' : 'topicsNoTime', {
@@ -5351,37 +5429,59 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-interval{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 10px;border-radius:var(--vw-r-md);background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:11.5px;white-space:nowrap}
 .vw-tc-interval select{height:24px;max-width:104px;padding:0 4px;border:0;border-radius:6px;background:var(--vw-hover);color:var(--vw-ink);font-size:11.5px;outline:0}
 .vw-tc-interval select:focus-visible{outline:2px solid var(--vw-accent);outline-offset:1px}
-.vw-tc-next{flex:1 1 100%;margin:0;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;text-align:right;font-variant-numeric:tabular-nums}
+.vw-tc-stamp{display:inline-flex;align-items:center;gap:8px;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vw-tc-stamp em{font-style:normal;color:var(--vw-ink-4);opacity:.8}
 .vw-tc-scan{height:32px;padding:0 16px;font-size:13px}
-.vw-tc-sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:0}
-.vw-tc-src{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 11px 11px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
-.vw-tc-src header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.vw-tc-src b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vw-ink-2);font-size:12px;line-height:17px;font-weight:600}
-.vw-tc-chip{flex:none;max-width:100%;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--vw-ok) 12%,transparent);color:var(--vw-ok);font-size:9.5px;line-height:16px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-tc-lanes{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 8px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-tc-lanes-label{flex:none;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;letter-spacing:.04em}
+.vw-tc-sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1 1 auto;min-width:0}
+.vw-tc-src{display:flex;align-items:baseline;gap:6px;min-width:0;padding:5px 8px;border-radius:8px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-tc-src header{display:flex;align-items:center;gap:4px;flex:none;min-width:0}
+.vw-tc-src b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vw-ink-2);font-size:11px;line-height:16px;font-weight:600}
+.vw-tc-chip{flex:none;max-width:100%;padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--vw-ok) 12%,transparent);color:var(--vw-ok);font-size:9px;line-height:14px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vw-tc-chip[data-tone=idle]{background:var(--vw-hover);color:var(--vw-ink-4)}
 .vw-tc-chip[data-tone=key]{background:color-mix(in srgb,var(--vw-hot) 14%,transparent);color:var(--vw-hot)}
 .vw-tc-chip[data-tone=error]{background:color-mix(in srgb,var(--vw-error) 12%,transparent);color:var(--vw-error)}
-.vw-tc-src strong{overflow:hidden;color:var(--vw-ink);font-size:19px;line-height:25px;font-weight:500;letter-spacing:-.02em;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
-.vw-tc-src small{overflow:hidden;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;text-overflow:ellipsis;white-space:nowrap}
+.vw-tc-src strong{flex:none;overflow:hidden;color:var(--vw-ink);font-size:11.5px;line-height:16px;font-weight:500;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vw-tc-src small{flex:1 1 auto;min-width:0;overflow:hidden;color:var(--vw-ink-4);font-size:10px;line-height:15px;text-overflow:ellipsis;white-space:nowrap}
+.vw-tc-src small .vw-tc-link{font-size:10px;line-height:15px}
 /* A source card is a switch: the chip is the button, the rest of the card stays quiet. */
 .vw-tc-chip-btn{height:auto;border:0;cursor:pointer;font-family:inherit;letter-spacing:0;transition:opacity .15s ease}
 .vw-tc-chip-btn:hover{opacity:.72}
 .vw-tc-chip-btn:focus-visible{outline:2px solid var(--vw-accent);outline-offset:2px}
-.vw-tc-src[data-on=false]{box-shadow:inset 0 0 0 .5px var(--vw-line);opacity:.66}
+.vw-tc-src[data-on=false]{box-shadow:inset 0 0 0 .5px var(--vw-line);opacity:.55}
 .vw-tc-src[data-on=false] .vw-tc-chip{background:var(--vw-hover);color:var(--vw-ink-4)}
 .vw-tc-src[data-on=false] strong{color:var(--vw-ink-4)}
 .vw-tc-src[data-busy=true] strong{animation:vw-tc-pulse 1.4s ease-in-out infinite}
 @keyframes vw-tc-pulse{50%{opacity:.45}}
 .vw-tc-link{height:auto;padding:0;color:var(--vw-accent);font-size:10.5px;line-height:15px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
-.vw-tc-scope{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:start;gap:10px 12px;min-width:0;padding:11px 12px 12px;border-radius:14px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-tc-step{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--vw-ink-3);font-size:11px;line-height:16px;letter-spacing:.02em;white-space:nowrap}
+.vw-tc-step i{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:color-mix(in srgb,var(--vw-accent) 14%,transparent);color:var(--vw-accent);font-family:var(--vw-serif);font-size:10px;font-style:italic;line-height:1}
+.vw-tc-scope{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 10px;min-width:0;padding:10px 12px 8px;border-radius:14px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line)}
+.vw-tc-scope .vw-tc-step{align-self:start;padding-top:6px}
+.vw-tc-ask{display:flex;align-items:center;gap:8px;min-width:0}
+.vw-tc-ask-main{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;height:38px;padding:0 10px;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);transition:box-shadow .15s}
+.vw-tc-ask-main:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-tc-ask-main:focus-within{box-shadow:inset 0 0 0 1px var(--vw-accent)}
+.vw-tc-ask-label{flex:none;color:var(--vw-ink-4);font-size:12px;white-space:nowrap}
+.vw-tc-ask-main input{flex:1 1 auto;min-width:0;height:100%;padding:0;border:0;background:none;color:var(--vw-ink);font-size:13.5px;outline:0}
+.vw-tc-ask-main input::placeholder{color:var(--vw-ink-4)}
+.vw-tc-ask .vw-tc-scan{flex:none;height:38px;padding:0 18px;font-size:13px;border-radius:10px}
+.vw-tc-ask-foot{grid-column:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.vw-tc-more{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 2px;color:var(--vw-ink-4);font-size:11px;line-height:16px}
+.vw-tc-more:hover{color:var(--vw-ink-2)}
+.vw-tc-more svg{transition:transform .2s var(--vw-ease)}
+.vw-tc-more[aria-expanded=true] svg{transform:rotate(180deg)}
+.vw-tc-aside{color:var(--vw-ink-4);font-size:10.5px;line-height:15px}
+.vw-tc-brief{grid-column:2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px 12px;min-width:0;padding-top:2px}
 .vw-tc-field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .vw-tc-field>span{color:var(--vw-ink-4);font-size:10.5px;line-height:15px;letter-spacing:.04em}
 .vw-tc-field input{width:100%;height:32px;padding:0 10px;border:0;border-radius:9px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink);font-size:12.5px;outline:0}
 .vw-tc-field input:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
 .vw-tc-field input:focus{box-shadow:inset 0 0 0 1px var(--vw-accent)}
 .vw-tc-hint{color:var(--vw-hot);font-size:10px;line-height:14px}
-.vw-tc-scope-action{display:flex;align-items:flex-end;justify-content:flex-end;min-width:0;padding-top:19px}
-.vw-tc-scope-action .vw-tc-scan{white-space:nowrap}
+.vw-tc-board-head{display:flex;flex-direction:column;gap:6px;min-width:0}
+.vw-tc-board-hint{color:var(--vw-ink-4);font-size:10.5px;line-height:15px}
 .vw-tc-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .vw-tc-chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
 .vw-tc-chip-btn{height:27px;padding:0 11px;border-radius:999px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:11.5px;line-height:27px;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
@@ -5390,21 +5490,31 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-current{flex:1 1 220px;min-width:0;overflow:hidden;color:var(--vw-ink-4);font-size:11px;line-height:16px;text-align:right;text-overflow:ellipsis;white-space:nowrap}
 .vw-tc-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,380px);gap:14px;align-items:start;min-width:0}
 .vw-tc-list{display:flex;flex-direction:column;gap:8px;min-width:0}
-.vw-tc-row{display:grid;grid-template-columns:26px 88px minmax(0,1fr) auto;gap:10px;width:100%;padding:11px 14px 11px 10px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);color:inherit;text-align:left;transition:background .16s,box-shadow .16s}
+.vw-tc-list-head{display:grid;grid-template-columns:24px 72px minmax(0,1fr) 52px 68px;gap:9px;padding:0 12px 0 8px;color:var(--vw-ink-4);font-size:10px;line-height:14px;letter-spacing:.06em}
+.vw-tc-list-head span:nth-child(1){grid-column:3}
+.vw-tc-list-head span:nth-child(2){text-align:right}
+.vw-tc-list-head span:nth-child(3){text-align:center}
+.vw-tc-row{display:grid;grid-template-columns:24px 72px minmax(0,1fr) 52px;gap:9px;width:100%;padding:10px 12px 10px 8px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);color:inherit;text-align:left;transition:background .16s,box-shadow .16s}
 .vw-tc-row:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
 .vw-tc-row-on{background:color-mix(in srgb,var(--vw-accent) 6%,var(--vw-card));box-shadow:inset 2px 0 0 var(--vw-accent),inset 0 0 0 .5px var(--vw-line-strong)}
-.vw-tc-rank{color:var(--vw-ink-4);font-family:var(--vw-serif);font-size:20px;line-height:24px;font-style:italic;text-align:center;font-variant-numeric:tabular-nums}
+.vw-tc-rank{align-self:center;color:var(--vw-ink-4);font-family:var(--vw-serif);font-size:18px;line-height:22px;font-style:italic;text-align:center;font-variant-numeric:tabular-nums}
 .vw-tc-row-on .vw-tc-rank{color:var(--vw-accent)}
-.vw-tc-thumb{position:relative;display:block;align-self:center;width:88px;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:var(--vw-active)}
+.vw-tc-thumb{position:relative;display:block;align-self:center;width:72px;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:var(--vw-active)}
 .vw-tc-thumb .vw-cross-thumb{width:100%;height:100%;border-radius:0}
 .vw-tc-thumb-empty{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:radial-gradient(120% 120% at 20% 0%,color-mix(in srgb,var(--vw-accent) 18%,transparent),transparent 72%),var(--vw-active);color:var(--vw-ink-3);font-family:var(--vw-serif);font-size:16px;font-style:italic}
-.vw-tc-row-main{display:flex;flex-direction:column;gap:4px;min-width:0}
-.vw-tc-row-title{color:var(--vw-ink);font-size:14px;line-height:21px;font-weight:500;letter-spacing:-.01em;word-break:break-word}
+.vw-tc-row-main{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+.vw-tc-row-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--vw-ink);font-size:13.5px;line-height:19px;font-weight:500;letter-spacing:-.01em;word-break:break-word}
+.vw-tc-src-tag{display:inline-block;margin-right:6px;padding:0 5px;border-radius:4px;background:var(--vw-hover);color:var(--vw-ink-3);font-size:9.5px;line-height:15px;font-style:normal;font-weight:400;letter-spacing:.02em;white-space:nowrap;vertical-align:1px}
+.vw-tc-src-tag[data-src=x]{background:color-mix(in srgb,var(--vw-ink) 10%,transparent)}
+.vw-tc-src-tag[data-src=youtube]{background:color-mix(in srgb,#e5342a 13%,transparent);color:color-mix(in srgb,#e5342a 82%,var(--vw-ink))}
+.vw-tc-src-tag[data-src=tiktok]{background:color-mix(in srgb,#1fb9bd 13%,transparent);color:color-mix(in srgb,#1fb9bd 80%,var(--vw-ink))}
+.vw-tc-src-tag[data-src=reddit]{background:color-mix(in srgb,#ff6a2b 13%,transparent);color:color-mix(in srgb,#ff6a2b 80%,var(--vw-ink))}
 .vw-tc-heatbar{display:block;height:3px;border-radius:999px;background:var(--vw-active);overflow:hidden}
 .vw-tc-heatbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--vw-accent),var(--vw-hot));transition:width .3s var(--vw-ease)}
 .vw-tc-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
 .vw-tc-tag{max-width:100%;padding:0 7px;border-radius:6px;background:var(--vw-hover);color:var(--vw-ink-3);font-size:10px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vw-tc-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--vw-ink-4);font-size:10.5px;line-height:15px;font-variant-numeric:tabular-nums}
+.vw-tc-metric{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vw-tc-dots{display:inline-flex;align-items:center;gap:3px}
 .vw-tc-dot{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;background:var(--vw-hover);color:var(--vw-ink-4);font-size:8.5px;line-height:1;font-style:normal}
 .vw-tc-dot[data-on=true]{background:color-mix(in srgb,var(--vw-accent) 14%,transparent);color:var(--vw-accent)}
@@ -5413,11 +5523,13 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-heat small{color:var(--vw-ink-4);font-size:9.5px;line-height:13px}
 .vw-tc-detail{position:sticky;top:8px;display:flex;flex-direction:column;gap:12px;min-width:0;max-height:calc(100vh - 128px);overflow:auto;padding:14px 15px 12px;border-radius:14px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);scrollbar-width:thin}
 .vw-tc-detail-empty{justify-content:center}
-.vw-tc-detail-head{display:flex;flex-direction:column;gap:5px;min-width:0}
-.vw-tc-detail-kicker{color:var(--vw-accent);font-family:var(--vw-serif);font-size:12px;line-height:16px;font-style:italic}
+.vw-tc-detail-head{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vw-tc-detail-kicker{margin-right:6px;color:var(--vw-accent);font-family:var(--vw-serif);font-size:12px;line-height:16px;font-style:italic}
 .vw-tc-detail-head h2{color:var(--vw-ink);font-size:16px;line-height:23px;font-weight:500;letter-spacing:-.01em;word-break:break-word}
 .vw-tc-why{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--vw-accent) 7%,transparent);color:var(--vw-ink-2);font-size:12px;line-height:19px}
 .vw-tc-why b{margin-right:2px;color:var(--vw-accent);font-weight:500}
+.vw-tc-take{display:flex;flex-direction:column;gap:5px;min-width:0}
+.vw-tc-take small{color:var(--vw-ink-4);font-size:10px;line-height:14px}
 .vw-tc-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .vw-tc-act{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;min-width:0;padding:0 8px;border-radius:8px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:box-shadow .15s,color .15s,background .15s}
 .vw-tc-act svg{flex:none}
@@ -5430,11 +5542,12 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-sec>h3 em{color:var(--vw-ink-4);font-size:10px;font-style:normal;font-variant-numeric:tabular-nums}
 .vw-tc-sec>h3::after{content:"";flex:1 1 auto;height:.5px;background:var(--vw-line)}
 .vw-tc-reps{display:flex;flex-direction:column;gap:6px;min-width:0}
-.vw-tc-rep{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:start;min-width:0;padding:5px;border-radius:8px;color:inherit;transition:background .16s}
+.vw-tc-rep{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:start;min-width:0;padding:5px;border-radius:8px;color:inherit;overflow:hidden;transition:background .16s}
 .vw-tc-rep:hover{background:var(--vw-hover)}
 .vw-tc-rep[data-nothumb=true]{grid-template-columns:minmax(0,1fr);padding-left:8px;border-left:2px solid var(--vw-line)}
 .vw-tc-rep[data-nothumb=true]:hover{border-left-color:var(--vw-accent)}
-.vw-tc-rep .vw-cross-thumb{width:56px;border-radius:6px}
+.vw-tc-rep .vw-cross-thumb{width:58px;max-width:100%;border-radius:6px}
+.vw-tc-rep .vw-cross-thumb img{max-width:100%;object-fit:cover}
 .vw-tc-rep-body{display:flex;flex-direction:column;gap:2px;min-width:0}
 .vw-tc-rep-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--vw-ink);font-size:11.5px;line-height:16px;word-break:break-word}
 .vw-tc-rep-author{overflow:hidden;color:var(--vw-ink-3);font-size:10px;line-height:14px;text-overflow:ellipsis;white-space:nowrap}
@@ -5465,26 +5578,34 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-tc-legacy-count{padding:0 6px;border-radius:999px;background:var(--vw-hover);color:var(--vw-accent);font-size:10.5px;line-height:18px;font-variant-numeric:tabular-nums}
 .vw-tc-legacy-body{display:flex;flex-direction:column;gap:12px;min-width:0}
 .vw-tc-legacy-note{padding-left:2px}
-@container vw (max-width:1180px){.vw-tc-sources{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container vw (max-width:1180px){
+.vw-tc-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vw-tc-lanes{flex-wrap:wrap;gap:6px}
+.vw-tc-lanes-label{display:none}
+}
 @container vw (max-width:900px){
 .vw-tc-head{flex-direction:column;align-items:stretch;gap:10px}
 .vw-tc-head-actions{margin-left:0}
-.vw-tc-next{text-align:left}
-.vw-tc-scope{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.vw-tc-scope-action{grid-column:1/-1;padding-top:0}
+.vw-tc-scope{grid-template-columns:minmax(0,1fr)}
+.vw-tc-scope .vw-tc-step{align-self:start;padding-top:0}
+.vw-tc-ask-foot,.vw-tc-brief{grid-column:1}
+.vw-tc-brief{grid-template-columns:minmax(0,1fr)}
 .vw-tc-body{grid-template-columns:minmax(0,1fr)}
 .vw-tc-detail{position:static;max-height:none}
 }
 @container vw (max-width:620px){
-.vw-tc-sources,.vw-tc-scope{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vw-tc-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vw-tc-scope{grid-template-columns:minmax(0,1fr)}
+.vw-tc-ask{flex-wrap:wrap}
+.vw-tc-ask .vw-tc-scan{width:100%}
 .vw-tc-skel{grid-template-columns:repeat(2,minmax(0,1fr))}
-.vw-tc-scope-action .vw-tc-scan{width:100%}
 .vw-tc-current{flex-basis:100%;text-align:left}
 .vw-tc-actions{grid-template-columns:minmax(0,1fr)}
 .vw-tc-row{grid-template-columns:24px 64px minmax(0,1fr)}
 .vw-tc-thumb{width:64px}
 .vw-tc-heat{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:flex-end;gap:6px}
 .vw-tc-covers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vw-tc-list-head{display:none}
 }
 .vw-channel-field{display:flex;flex-direction:column;gap:6px}
 .vw-channel-picked{display:flex;align-items:center;gap:10px;height:34px;padding:0 6px 0 11px;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
@@ -5761,10 +5882,14 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 .vw-studio-target{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:1px!important;color:var(--vw-ink-3)}
 .vw-studio-target span+span::before{content:"·";margin-right:10px;color:var(--vw-ink-4)}
 .vw-start-hint{color:var(--vw-ink-4)}
-.vw-tc-item{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:6px;min-width:0}
-.vw-tc-make{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:11px;line-height:14px;text-align:center!important;transition:background .16s,color .16s,box-shadow .16s}
+.vw-tc-item{display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:6px;min-width:0;align-items:stretch}
+.vw-tc-make{display:flex;align-items:center;justify-content:center;padding:6px 2px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);text-align:center!important;transition:background .16s,color .16s,box-shadow .16s}
+.vw-tc-make-in{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.vw-tc-make-in em{display:block;color:inherit;font-size:11px;line-height:13px;font-style:normal;letter-spacing:0;white-space:nowrap}
+.vw-tc-make-in svg{flex:none;opacity:.7}
+.vw-tc-make:hover .vw-tc-make-in svg{opacity:1}
 .vw-tc-make:hover{background:color-mix(in srgb,var(--vw-accent) 8%,var(--vw-card));color:var(--vw-accent);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
-.vw-tc-make-main{width:100%;height:34px;border-radius:10px}
+.vw-tc-make-main{width:100%;height:38px;border-radius:10px;font-size:13px}
 .vw-target-picks{display:flex;flex-wrap:wrap;gap:8px}
 .vw-target-pick{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 1px var(--vw-line);color:var(--vw-ink-2);font-size:13px;cursor:pointer;transition:box-shadow .15s,color .15s}
 .vw-target-pick:has(input:checked){box-shadow:inset 0 0 0 1px var(--vw-accent);color:var(--vw-ink)}
@@ -5847,7 +5972,8 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 .vw-pack-line{grid-template-columns:minmax(0,1fr) auto}
 .vw-pack-line .vw-target{grid-column:1/-1;justify-self:start}
 .vw-tc-item{grid-template-columns:minmax(0,1fr)}
-.vw-tc-make{flex-direction:row;height:32px}
+.vw-tc-make{height:32px}
+.vw-tc-make-in{flex-direction:row;gap:5px}
 }
 @container vw (max-width:620px){
 .vw-pack-export-row{flex-wrap:wrap}

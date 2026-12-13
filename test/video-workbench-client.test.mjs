@@ -190,6 +190,10 @@ async function openSheet(container, bvid) {
   await act(async () => { cover.click() })
   return container.querySelector('.vw-sheet')
 }
+async function openLegacy(container) {
+  const head = container.querySelector('.vw-tc-legacy-head')
+  if (head && head.getAttribute('aria-expanded') !== 'true') await act(async () => { head.click() })
+}
 const wait = ms => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
 
 async function setup(handler) {
@@ -1483,6 +1487,7 @@ describe('video workbench client', () => {
       } })
     }))
     await act(async () => { navTab(container, 'topics').click() })
+    await openLegacy(container)
     const panel = container.querySelector('.vw-cross')
     expect(panel).not.toBeNull()
     expect([...panel.querySelectorAll('.vw-cross-col b')].map(node => node.textContent)).toEqual(['X', 'YouTube', 'TikTok', 'Reddit'])
@@ -1522,6 +1527,7 @@ describe('video workbench client', () => {
       } })
     }))
     await act(async () => { navTab(container, 'topics').click() })
+    await openLegacy(container)
     const panel = container.querySelector('.vw-cross')
     await act(async () => { setValue(panel.querySelector('input[type=search]'), '赶集') })
     await act(async () => { [...panel.querySelectorAll('button')].find(node => node.textContent.includes('刷新对标')).click() })
@@ -1544,6 +1550,7 @@ describe('video workbench client', () => {
       ] } })
     }))
     await act(async () => { navTab(container, 'topics').click() })
+    await openLegacy(container)
     const panel = container.querySelector('.vw-cross')
     await act(async () => { setValue(panel.querySelector('input[type=search]'), '赶集') })
     await act(async () => { [...panel.querySelectorAll('button')].find(node => node.textContent.includes('刷新对标')).click() })
@@ -1885,6 +1892,7 @@ describe('video workbench client', () => {
     expect(navTab(container, 'topics').textContent).toBe('选题')
     expect(navTab(container, 'topics').getAttribute('title')).toMatch(/⌘|Ctrl\+/)
     await openTab(container, 'topics')
+    await openLegacy(container)
     expect(navTab(container, 'topics').getAttribute('aria-current')).toBe('page')
     expect(container.querySelector('.vw-topics')).not.toBeNull()
     expect(container.querySelector('.vw-topics .vw-empty')).not.toBeNull()
@@ -1893,8 +1901,10 @@ describe('video workbench client', () => {
   it('shows the empty topics state when the service has no sets yet', async () => {
     const { container } = await setup(topicRoutes())
     await openTab(container, 'topics')
+    await openLegacy(container)
     expect(container.querySelector('.vw-topics .vw-empty h2').textContent).toBe('还没有选题')
-    expect(container.querySelector('.vw-topics .vw-empty p').textContent).toContain('看板')
+    expect(container.querySelector('.vw-topics .vw-empty p').textContent).toContain('我想做')
+    expect(container.querySelector('.vw-topics .vw-empty p').textContent).toContain('YouTube')
     expect(navTab(container, 'topics').querySelector('.vw-n')).toBeNull()
   })
 
@@ -1913,6 +1923,7 @@ describe('video workbench client', () => {
     }
     const { container } = await setup(topicRoutes({ '/topic-center': () => ({ body: centerPayload }) }))
     await openTab(container, 'topics')
+    await openLegacy(container)
     const cards = [...container.querySelectorAll('.vw-tc-src')]
     expect(cards.map(card => card.getAttribute('data-platform'))).toEqual(['x', 'youtube', 'tiktok', 'reddit'])
     expect(cards.map(card => card.querySelector('b').textContent)).toEqual(['X', 'YouTube', 'TikTok', 'Reddit'])
@@ -1921,6 +1932,44 @@ describe('video workbench client', () => {
     expect(cards[1].querySelector('.vw-tc-chip').textContent).toBe('免费')
     expect(container.textContent).not.toContain('小红书')
     expect(container.textContent).not.toContain('待接')
+  })
+
+  it('walks a first-time user through direction, board and take', async () => {
+    const centerPayload = {
+      snapshot: {
+        at: 1765000000000, source: { query: '农村赶集' }, scanning: false, intervalMinutes: 120, enabled: true,
+        platforms: ['youtube'], sources: ['youtube'], platformStats: [],
+        topics: [{ id: 't1', title: '山东大集羊汤', heat: 900, why: '海外对集市好奇', tags: [], representative: [] }]
+      }
+    }
+    const { container } = await setup(topicRoutes({ '/topic-center': () => ({ body: centerPayload }) }))
+    await openTab(container, 'topics')
+    await openLegacy(container)
+
+    // Three numbered steps, in reading order, without duplicate hero copy.
+    const steps = [...container.querySelectorAll('.vw-tc-step')].map(node => node.textContent)
+    expect(steps).toEqual(['1定方向', '2看榜'])
+    expect(container.querySelector('.vw-tc-ask-label').textContent).toBe('我想做')
+    expect(container.querySelector('.vw-tc-ask input').value).toBe('农村赶集')
+
+    // The lane list is a single compact strip, not four big cards.
+    expect(container.querySelectorAll('.vw-tc-sources .vw-tc-src')).toHaveLength(4)
+    expect(container.querySelector('.vw-tc-lanes .vw-tc-lanes-label').textContent).toBe('来源状态')
+
+    // Benchmarks stay folded so a newcomer sees one field, not two.
+    expect(container.querySelector('.vw-tc-brief')).toBeNull()
+    const more = container.querySelector('.vw-tc-more')
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+    await act(async () => { more.click() })
+    const brief = container.querySelector('.vw-tc-brief')
+    expect(brief.querySelector('input').getAttribute('aria-label')).toBe('对标账号')
+    expect(container.querySelector('.vw-tc-more').getAttribute('aria-expanded')).toBe('true')
+
+    // Every row carries its own primary action, and the detail repeats it once.
+    expect(container.querySelectorAll('.vw-tc-list-head span').length).toBe(3)
+    expect(container.querySelector('.vw-tc-item .vw-tc-make').textContent).toBe('开做')
+    expect(container.querySelectorAll('.vw-tc-detail [data-action="make"]')).toHaveLength(1)
+    expect(container.querySelector('.vw-tc-take small').textContent).toBe('点一条看理由，或直接开做')
   })
 
   it('labels representative plays and shows the cover like rate as a percentage', async () => {
@@ -1937,6 +1986,7 @@ describe('video workbench client', () => {
     }
     const { container } = await setup(topicRoutes({ '/topic-center': () => ({ body: centerPayload }) }))
     await openTab(container, 'topics')
+    await openLegacy(container)
     const meta = [...container.querySelectorAll('.vw-tc-rep-meta i')].map(node => node.textContent)
     expect(meta[0]).toBe('播放 240.1万')
     expect(container.textContent).not.toContain('tcPlays')
@@ -1949,6 +1999,7 @@ describe('video workbench client', () => {
   it('drafts two topics, with format and evidence chips, and wires known evidence to the sheet', async () => {
     const { calls, container } = await setup(topicRoutes())
     await openTab(container, 'topics')
+    await openLegacy(container)
     await act(async () => { setValue(container.querySelector('.vw-topic-focus input'), 'AI 短片') })
     const draft = [...container.querySelectorAll('.vw-topics-tools button')].find(node => node.textContent.includes('生成选题'))
     await act(async () => { draft.click(); await Promise.resolve() })
@@ -1973,6 +2024,7 @@ describe('video workbench client', () => {
     let status = 409
     const { container } = await setup(topicRoutes({ '/topics': entry => entry.method === 'POST' ? { status, body: { error: { code: status === 409 ? 'MODEL_REQUIRED' : 'TOPICS_FAILED' } } } : { body: { topics: [] } } }))
     await openTab(container, 'topics')
+    await openLegacy(container)
     const draft = [...container.querySelectorAll('.vw-topics-tools button')].find(node => node.textContent.includes('生成选题'))
     await act(async () => { draft.click(); await Promise.resolve() })
     expect(container.querySelector('.vw-topics .vw-error').textContent).toBe('先在 DSH 里设置默认模型，再生成选题。')
@@ -1984,6 +2036,7 @@ describe('video workbench client', () => {
   it('lists only demand groups with comments, with their counts and quotes', async () => {
     const { container } = await setup(topicRoutes())
     await openTab(container, 'topics')
+    await openLegacy(container)
     const demand = container.querySelector('.vw-demand')
     expect(demand.querySelector('.vw-demand-head').textContent).toBe('观众需求')
     expect(demand.querySelector('.vw-demand-sub').textContent).toBe('12 条视频 · 64 条评论')
@@ -2208,8 +2261,9 @@ describe('video workbench client', () => {
       }
     }))
     await openTab(container, 'topics')
+    await openLegacy(container)
     const rowMake = container.querySelector('.vw-tc-item[data-topic="tc-1"] .vw-tc-make')
-    expect(rowMake.textContent).toBe('开做这条')
+    expect(rowMake.textContent).toBe('开做')
     expect(container.querySelector('.vw-tc-detail [data-action="make"]').textContent).toBe('开做这条')
     await act(async () => { rowMake.click() })
     const dialog = container.querySelector('.vw-dialog')
