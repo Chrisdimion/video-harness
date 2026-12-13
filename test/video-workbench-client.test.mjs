@@ -268,7 +268,7 @@ describe('video workbench client', () => {
     const { container } = await setup()
     expect(container.querySelector('.vw-nav').getAttribute('aria-label')).toBe('工作台导航')
     expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
-    expect(navTab(container, 'board').textContent).toBe('看板2')
+    expect(navTab(container, 'board').textContent).toBe('找原片2')
     expect(navTab(container, 'library').textContent).toBe('素材2')
     await openTab(container, 'library')
     expect(navTab(container, 'board').getAttribute('aria-current')).toBeNull()
@@ -286,7 +286,7 @@ describe('video workbench client', () => {
     expect(navTab(container, 'library').getAttribute('aria-current')).toBe('page')
     await press({ key: '4', ctrlKey: true })
     expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
-    await press({ key: '1', metaKey: true })
+    await press({ key: '2', metaKey: true })
     expect(navTab(container, 'board').getAttribute('aria-current')).toBe('page')
     const search = container.querySelector('.vw-search')
     search.focus()
@@ -1888,7 +1888,8 @@ describe('video workbench client', () => {
   it('adds a fourth topics tab and opens it from the nav', async () => {
     const { container } = await setup(topicRoutes())
     const tabs = [...container.querySelectorAll('.vw-nav [data-tab]')]
-    expect(tabs.map(node => node.getAttribute('data-tab'))).toEqual(['board', 'topics', 'library', 'studio'])
+    expect(tabs.map(node => node.getAttribute('data-tab'))).toEqual(['topics', 'board', 'library', 'studio', 'publish'])
+    expect(navTab(container, 'publish').textContent).toBe('发布')
     expect(navTab(container, 'topics').textContent).toBe('选题')
     expect(navTab(container, 'topics').getAttribute('title')).toMatch(/⌘|Ctrl\+/)
     await openTab(container, 'topics')
@@ -2112,7 +2113,7 @@ describe('video workbench client', () => {
     await act(async () => { plugin.apply(host.ctx) })
     const container = await mount(host)
     await act(async () => {})
-    expect([...container.querySelectorAll('.vw-nav button')].map(node => node.firstChild.textContent)).toEqual(['Board', 'Topics', 'Library', 'Studio'])
+    expect([...container.querySelectorAll('.vw-nav button')].map(node => node.firstChild.textContent)).toEqual(['Topics', 'Clips', 'Library', 'Cut', 'Publish'])
     await openTab(container, 'studio')
     expect(container.querySelector('.vw-start').textContent).toBe('Start re-cut')
   })
@@ -2158,6 +2159,7 @@ describe('video workbench client', () => {
     expect(next.textContent).toBe('下一步 · 去剪辑')
     await act(async () => { next.click() })
     expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
+    await act(async () => { container.querySelector('.vw-projbar [data-action="more"]').click() })
     await act(async () => { container.querySelector('.vw-projbar [data-action="clear"]').click() })
     expect(bodyOf(calls, '/projects/active')).toEqual({ id: null })
     expect(container.querySelector('.vw-toast').textContent).toBe('已清除当前片子，片子本身还在')
@@ -2288,6 +2290,7 @@ describe('video workbench client', () => {
 
   it('keeps the create dialog open and explains a failed create', async () => {
     const { container } = await setup(route({ state: projectState(), '/projects': () => ({ status: 409, body: { error: { code: 'PROJECT_LIMIT' } } }) }))
+    await act(async () => { container.querySelector('.vw-projbar [data-action="more"]').click() })
     await act(async () => { container.querySelector('.vw-projbar [data-action="new"]').click() })
     const dialog = container.querySelector('.vw-dialog')
     expect(dialog.querySelector('button[type="submit"]').disabled).toBe(true)
@@ -2371,7 +2374,8 @@ describe('video workbench client', () => {
       }
     }))
     try {
-      await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+      await openTab(container, 'publish')
+      await act(async () => { container.querySelector('.vw-pub-row').click() })
       const sheet = container.querySelector('.vw-pack')
       expect(sheet.getAttribute('aria-label')).toBe('发布包 · 农村赶集')
       const checks = [...sheet.querySelectorAll('.vw-pack-checks li')]
@@ -2424,7 +2428,8 @@ describe('video workbench client', () => {
       state: () => projectState(current, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
       '/projects/package': () => { current = packed; return { body: { project: packed } } }
     }))
-    await act(async () => { container.querySelector('.vw-steps [data-stage="package"] button').click() })
+    await openTab(container, 'publish')
+    await act(async () => { container.querySelector('.vw-pub-row').click() })
     const generate = container.querySelector('.vw-pack [data-action="generate"]')
     expect(generate.disabled).toBe(false)
     await act(async () => { generate.click() })
@@ -2435,7 +2440,8 @@ describe('video workbench client', () => {
 
   it('disables package generation with a visible reason when the project has no finished re-cut', async () => {
     const { container } = await setup(route({ state: projectState({ ...projectBase, renderIds: [], stage: 'clip' }) }))
-    await act(async () => { container.querySelector('.vw-steps [data-stage="package"] button').click() })
+    await openTab(container, 'publish')
+    await act(async () => { container.querySelector('.vw-pub-row').click() })
     expect(container.querySelector('.vw-pack [data-action="generate"]').disabled).toBe(true)
     expect(container.querySelector('.vw-pack [data-reason="render"]').textContent).toBe('这个片子还没有完成的成片。先去剪辑台剪一条，再回来生成。')
   })
@@ -2452,7 +2458,8 @@ describe('video workbench client', () => {
       })
     }))
     try {
-      await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+      await openTab(container, 'publish')
+      await act(async () => { container.querySelector('.vw-pub-row').click() })
       const sheet = container.querySelector('.vw-pack')
       const button = sheet.querySelector('[data-action="export"]')
       expect(button.textContent).toBe('导出发布工程')
@@ -2474,7 +2481,8 @@ describe('video workbench client', () => {
       state: () => projectState(packed, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
       '/projects/export': () => ({ status: 503, body: { error: { code: 'EXPORT_UNAVAILABLE' } } })
     }))
-    await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+    await openTab(container, 'publish')
+    await act(async () => { container.querySelector('.vw-pub-row').click() })
     const sheet = container.querySelector('.vw-pack')
     await act(async () => { sheet.querySelector('[data-action="export"]').click() })
     expect(sheet.querySelector('.vw-pack-export-error').textContent).toBe('导出没成功，确认 ffmpeg 可用后再试')
@@ -2487,7 +2495,8 @@ describe('video workbench client', () => {
       state: () => projectState(packed, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
       '/projects/export': () => new Promise(resolve => { release = () => resolve({ body: { dir: '/tmp/export', files: [], warnings: [] } }) })
     }))
-    await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+    await openTab(container, 'publish')
+    await act(async () => { container.querySelector('.vw-pub-row').click() })
     const button = container.querySelector('.vw-pack [data-action="export"]')
     await act(async () => { button.click() })
     expect(button.disabled).toBe(true)
@@ -2502,10 +2511,46 @@ describe('video workbench client', () => {
       state: () => projectState(packed, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }),
       '/projects/export': () => ({ status: 409, body: { error: { code: 'PROJECT_NEEDS_PACKAGE' } } })
     }))
-    await act(async () => { container.querySelector('.vw-projbar [data-action="next"]').click() })
+    await openTab(container, 'publish')
+    await act(async () => { container.querySelector('.vw-pub-row').click() })
     const sheet = container.querySelector('.vw-pack')
     await act(async () => { sheet.querySelector('[data-action="export"]').click() })
     expect(sheet.querySelector('.vw-pack-export-error').textContent).toBe('先生成发布包。')
+  })
+
+  it('walks a new visitor from the publish tab back to the two ways in', async () => {
+    const { container } = await setup(route({ state: projectState({ ...projectBase, stage: 'topic', downloadIds: [], watchId: null }, { projects: [] }) }))
+    await openTab(container, 'publish')
+    const empty = container.querySelector('.vw-pub-empty')
+    expect(empty.querySelector('h2').textContent).toBe('还没有可以发布的片子')
+    expect([...empty.querySelectorAll('.vw-empty-actions button')].map(node => node.textContent)).toEqual(['从选题开始', '去看板挑选'])
+    await act(async () => { empty.querySelector('.vw-empty-actions .vw-primary').click() })
+    expect(navTab(container, 'topics').getAttribute('aria-current')).toBe('page')
+  })
+
+  it('lists the finished and the still-cutting projects on the publish tab', async () => {
+    const cutting = { ...projectBase, id: 'p2', title: '赶集翻车', stage: 'clip' }
+    const live = { ...packed, id: 'p3', title: '已经发出去的', stage: 'published', publish: { ...packed.publish, links: { tiktok: 'https://www.tiktok.com/@farm/video/9' } } }
+    const { container } = await setup(route({ state: projectState(packed, { projects: [packed, cutting, live], activeProject: 'p1' }) }))
+    await openTab(container, 'publish')
+    const sections = [...container.querySelectorAll('.vw-pub-sec')]
+    expect(sections.map(node => node.querySelector('h2').textContent)).toEqual(['待发布2', '已发布1'])
+    const rows = [...sections[0].querySelectorAll('.vw-pub-row')]
+    expect(rows.map(node => node.textContent)).toEqual(['农村赶集TikTok发布包', '赶集翻车TikTok还在剪，剪完再来'])
+    expect(rows[0].getAttribute('data-stage')).toBeNull()
+    expect(rows[0].closest('li').getAttribute('data-stage')).toBe('package')
+    expect(sections[1].querySelector('.vw-pub-row').closest('li').getAttribute('data-stage')).toBe('published')
+  })
+
+  it('opens the package sheet from a publish row and closes it again', async () => {
+    const { container } = await setup(route({ state: projectState(packed, { renders: [{ id: 'r1', downloadId: 'd1', status: 'done', aspect: '9:16', effects: [] }] }) }))
+    await openTab(container, 'publish')
+    await act(async () => { container.querySelector('.vw-pub-row').click() })
+    expect(container.querySelector('.vw-pack').getAttribute('aria-label')).toBe('发布包 · 农村赶集')
+    expect(container.querySelector('.vw-pack-scrim')).not.toBeNull()
+    await press({ key: 'Escape' })
+    expect(container.querySelector('.vw-pack')).toBeNull()
+    expect(navTab(container, 'publish').getAttribute('aria-current')).toBe('page')
   })
 
   it('renders the project bar in English', async () => {
@@ -2517,7 +2562,8 @@ describe('video workbench client', () => {
     await act(async () => {})
     const bar = container.querySelector('.vw-projbar')
     expect(bar.querySelector('[data-action="next"]').textContent).toBe('Next · Re-cut')
-    expect([...bar.querySelectorAll('.vw-steps li')].map(node => node.textContent.slice(1))).toEqual(['Topic', 'References', 'Cutting', 'Package', 'Published'])
+    expect([...bar.querySelectorAll('.vw-steps li')].map(node => node.getAttribute('data-stage'))).toEqual(['topic', 'reference', 'clip', 'package', 'published'])
+    expect(bar.querySelector('.vw-projbar-now').textContent).toBe('Cutting')
     const copy = host.dictionaries.get('video-workbench').en
     expect(copy['pack.export']).toBe('Export publish project')
     expect(copy['pack.exportHint']).toBe('For Maitian: YouTube fills automatically, TikTok gets copy only — the last click is yours.')

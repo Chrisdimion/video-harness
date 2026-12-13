@@ -18,7 +18,17 @@ window.__ModuleLoader__.load({
         title: '视频工作台',
         description: '按关键词盯 B 站近期视频，按增速与播放/粉丝比挑选题，读字幕摘要，下载到素材库并剪辑。',
         'sidebar.opening': '正在打开视频工作台…',
-        nav: '工作台导航', 'tab.board': '看板', 'tab.topics': '选题', 'tab.library': '素材', 'tab.studio': '剪辑', inProgress: '进行中',
+        nav: '工作台导航', 'tab.topics': '选题', 'tab.board': '找原片', 'tab.library': '素材', 'tab.studio': '剪辑', 'tab.publish': '发布', inProgress: '进行中',
+        pubEmptyTitle: '还没有可以发布的片子',
+        pubEmptyText: '从「选题」挑一条开做，走过看板、素材、剪辑，成片出来就到这里生成标题、封面和发布包。',
+        pubPick: '从选题开始',
+        pubAgain: '再来一条',
+        pubDone: '已发布',
+        pubDoneEmpty: '还没有发出去过。回填链接后，片子会留在这里。',
+        pubSub: '成片出来就到这里：生成双语标题、封面和标签，填回链接就完成发布。',
+        pubReadyBody: '待发布',
+        pubDoneBody: '已发布',
+        pubCutting: '还在剪，剪完再来',
         run: '扫描', running: '扫描中', stop: '停止', all: '全部监控', refresh: '刷新',
         addWatch: '新建监控', editWatch: '编辑监控', settings: '设置',
         keywords: '关键词', minPlay: '最低播放', maxFans: '粉丝上限', days: '时间范围', tags: '必须包含标签',
@@ -267,7 +277,7 @@ window.__ModuleLoader__.load({
         'error.INTERRUPTED': '上次剪辑被中断，可以重试。',
         'error.RENDER_NOT_FOUND': '这条剪辑任务已不存在。',
         'error.RENDER_FAILED': '剪辑失败，可以重试。',
-        'proj.bar': '当前片子', 'proj.label': '片子', 'proj.steps': '片子进度', 'proj.failed': '没有成功，请重试。',
+        'proj.bar': '当前片子', 'proj.label': '片子', 'proj.more': '更多操作', 'proj.steps': '片子进度', 'proj.failed': '没有成功，请重试。',
         'proj.stage.topic': '选题', 'proj.stage.reference': '找参考', 'proj.stage.clip': '剪片中', 'proj.stage.package': '发布包', 'proj.stage.published': '已发布',
         'proj.step.done': '已完成', 'proj.step.now': '当前', 'proj.step.todo': '未开始',
         'proj.next.topic': '下一步 · 去看板找参考', 'proj.next.reference': '下一步 · 去素材', 'proj.next.clip': '下一步 · 去剪辑',
@@ -328,7 +338,17 @@ window.__ModuleLoader__.load({
         title: 'Video Workbench',
         description: 'Watch Bilibili by keyword, rank by growth and play-to-follower ratio, read subtitle-based summaries, then download and re-cut the videos you pick.',
         'sidebar.opening': 'Opening the video workbench…',
-        nav: 'Workbench navigation', 'tab.board': 'Board', 'tab.topics': 'Topics', 'tab.library': 'Library', 'tab.studio': 'Studio', inProgress: 'In progress',
+        nav: 'Workbench navigation', 'tab.topics': 'Topics', 'tab.board': 'Clips', 'tab.library': 'Library', 'tab.studio': 'Cut', 'tab.publish': 'Publish', inProgress: 'In progress',
+        pubEmptyTitle: 'Nothing to publish yet',
+        pubEmptyText: 'Take one topic, walk it through the board, library and cut, and the finished version lands here for titles, covers and the publish package.',
+        pubPick: 'Start from topics',
+        pubAgain: 'Start another',
+        pubDone: 'Published',
+        pubDoneEmpty: 'Nothing sent out yet. Add a link and the project stays here.',
+        pubSub: 'Once a cut is ready it lands here: bilingual titles, covers and tags, then paste the link and it is out.',
+        pubReadyBody: 'To publish',
+        pubDoneBody: 'Published',
+        pubCutting: 'Still cutting',
         run: 'Scan', running: 'Scanning', stop: 'Stop', all: 'All watches', refresh: 'Refresh',
         addWatch: 'New watch', editWatch: 'Edit watch', settings: 'Settings',
         keywords: 'Keywords', minPlay: 'Min plays', maxFans: 'Max followers', days: 'Time range', tags: 'Required tags',
@@ -577,7 +597,7 @@ window.__ModuleLoader__.load({
         tcNextScan: 'Next scan · in about {n} min', tcIntervalOff: 'Interval scanning is off',
         tcLegacyTitle: 'Draft from the board',
         tcLike: 'likes', tcComment: 'comments', tcOpenLink: 'Open source post',
-        'proj.bar': 'Current project', 'proj.label': 'Project', 'proj.steps': 'Project progress', 'proj.failed': 'That did not work. Try again.',
+        'proj.bar': 'Current project', 'proj.label': 'Project', 'proj.more': 'More actions', 'proj.steps': 'Project progress', 'proj.failed': 'That did not work. Try again.',
         'proj.stage.topic': 'Topic', 'proj.stage.reference': 'References', 'proj.stage.clip': 'Cutting', 'proj.stage.package': 'Package', 'proj.stage.published': 'Published',
         'proj.step.done': 'done', 'proj.step.now': 'current', 'proj.step.todo': 'not started',
         'proj.next.topic': 'Next · Find references', 'proj.next.reference': 'Next · Open library', 'proj.next.clip': 'Next · Re-cut',
@@ -710,6 +730,10 @@ window.__ModuleLoader__.load({
       return downloadIds.length ? 'reference' : 'topic'
     }
 
+    function projectsOfStage(data, wanted) {
+      return projectList(data).filter(item => !wanted || projectStage(item, data) === wanted)
+    }
+
     function projectHas(project, item) {
       if (!project || !item) return false
       const downloads = idList(project.downloadIds)
@@ -823,7 +847,9 @@ window.__ModuleLoader__.load({
       grid: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
       trash: 'M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12M10 11v4M14 11v4',
       copy: 'M9 9h10v10H9zM5 15V5h10',
-      doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h6M10 16h6'
+      doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h6M10 16h6',
+      dots: 'M6 12h.01M12 12h.01M18 12h.01',
+      send: 'M4 12l16-8-6 16-3-6-7-2z'
     }
     const Icon = ({ name, size = 16 }) => h('svg', {
       width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
@@ -1394,7 +1420,7 @@ window.__ModuleLoader__.load({
         h('button', { className: 'vw-ghost', onClick: () => onPick(group) }, t('creatorVideos')))))
     }
 
-    const TABS = ['board', 'topics', 'library', 'studio']
+    const TABS = ['topics', 'board', 'library', 'studio', 'publish']
     const SHEET_DEFAULT = 432
     const SHEET_MIN = 360
     const SHEET_MAX = 960
@@ -1815,7 +1841,7 @@ window.__ModuleLoader__.load({
         h('span', null, label))
     }
 
-    function TopNav({ t, tab, onTab, counts, pulses, runnerLabel, account, onAccounts, onSettings, action }) {
+    function TopNav({ t, tab, onTab, counts, pulses, runnerLabel, account, onAccounts, onSettings, action, chip }) {
       return h('header', { className: 'vw-toolbar', 'data-dsh-workbench-toolbar': '' },
         h('div', { className: 'vw-brand' }, h('span', { className: 'vw-logo' }, h(Icon, { name: 'radar', size: 14 })), h('b', null, t('title'))),
         h('nav', { className: 'vw-nav', 'aria-label': t('nav'), 'data-dsh-no-drag': '' },
@@ -1826,6 +1852,7 @@ window.__ModuleLoader__.load({
           t(`tab.${id}`),
           counts[id] ? h('span', { className: 'vw-n' }, String(counts[id])) : null,
           pulses[id] ? h('i', { className: 'vw-pulse', role: 'img', 'aria-label': t('inProgress') }) : null))),
+        chip || null,
         runnerLabel ? h('span', { className: 'vw-runner', role: 'status' }, h('i', null), h('span', null, runnerLabel)) : null,
         h('span', { className: 'vw-grow' }),
         h('button', { className: `vw-account${account ? ' vw-signed' : ''}`, onClick: onAccounts, 'aria-label': t('accounts'), title: t('accounts'), 'data-dsh-no-drag': '' },
@@ -3891,33 +3918,70 @@ small{color:#8b867f}
         h(Queue, { t, items: queue, records, project, onAction, onClear, onPackage }))
     }
 
-    function ProjectBar({ t, project, stage, onStep, onNext, onSwitch, onNew, onClear }) {
+    function ProjectBar({ t, project, stage, onNext, onSwitch, onNew, onClear }) {
+      const [menu, setMenu] = useState(false)
       if (!project) {
         return h('div', { className: 'vw-projbar vw-projbar-idle', role: 'region', 'aria-label': t('proj.bar'), 'data-dsh-no-drag': '' },
-          h('span', { className: 'vw-projbar-label' }, t('proj.none')),
-          h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'switch', onClick: onSwitch }, t('proj.pick')),
-          h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'new', onClick: onNew }, h(Icon, { name: 'plus', size: 13 }), t('proj.new')))
+          h('button', { type: 'button', className: 'vw-chip-btn', 'data-action': 'switch', onClick: onSwitch }, h(Icon, { name: 'grid', size: 13 }), t('proj.pick')),
+          h('button', { type: 'button', className: 'vw-chip-btn', 'data-action': 'new', onClick: onNew }, h(Icon, { name: 'plus', size: 13 }), t('proj.new')))
       }
       const at = STAGES.indexOf(stage)
       return h('div', { className: 'vw-projbar', role: 'region', 'aria-label': t('proj.bar'), 'data-project': project.id, 'data-stage': stage, 'data-dsh-no-drag': '' },
-        h('span', { className: 'vw-projbar-label' }, t('proj.label')),
-        h('b', { className: 'vw-projbar-title', title: project.title || '' }, project.title || ''),
+        h('button', { type: 'button', className: 'vw-projbar-pick', 'data-action': 'switch', onClick: onSwitch, 'aria-label': t('proj.switch'), title: t('proj.switch') },
+          h('b', { className: 'vw-projbar-title' }, project.title || '')),
         targetsOf(project).map(id => h('span', { key: id, className: 'vw-target', 'data-target': id }, TARGET_NAMES[id])),
         h('ol', { className: 'vw-steps', 'aria-label': t('proj.steps') }, STAGES.map((id, index) => {
           const state = index < at ? 'done' : index === at ? 'now' : 'todo'
-          return h('li', { key: id, 'data-stage': id, 'data-state': state },
+          return h('li', { key: id, 'data-stage': id, 'data-state': state, title: `${t(`proj.stage.${id}`)} · ${t(`proj.step.${state}`)}` },
             index ? h('i', { className: 'vw-step-line', 'aria-hidden': 'true' }) : null,
-            h('button', {
-              type: 'button', onClick: () => onStep(id), 'aria-current': state === 'now' ? 'step' : undefined,
-              'aria-label': `${t(`proj.stage.${id}`)} · ${t(`proj.step.${state}`)}`
-            },
-            h('span', { className: 'vw-step-mark', 'aria-hidden': 'true' }, state === 'done' ? '✓' : state === 'now' ? '●' : '○'),
-            h('span', null, t(`proj.stage.${id}`))))
+            h('span', { className: 'vw-step-mark', 'aria-hidden': 'true' }, state === 'done' ? '✓' : state === 'now' ? '●' : '○'))
         })),
+        h('span', { className: 'vw-projbar-now' }, t(`proj.stage.${stage}`)),
         h('button', { type: 'button', className: 'vw-primary vw-projbar-next', 'data-action': 'next', onClick: onNext }, t(`proj.next.${stage}`)),
-        h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'switch', onClick: onSwitch }, t('proj.switch')),
-        h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'new', onClick: onNew }, h(Icon, { name: 'plus', size: 13 }), t('proj.new')),
-        h('button', { type: 'button', className: 'vw-icon', 'data-action': 'clear', onClick: onClear, 'aria-label': t('proj.clear'), title: t('proj.clear') }, h(Icon, { name: 'close', size: 14 })))
+        h('span', { className: 'vw-projbar-more' },
+          h('button', {
+            type: 'button', className: 'vw-icon', 'data-action': 'more', 'aria-expanded': menu ? 'true' : 'false',
+            'aria-label': t('proj.more'), title: t('proj.more'), onClick: () => setMenu(open => !open)
+          }, h(Icon, { name: 'dots', size: 14 })),
+          menu ? h('div', { className: 'vw-menu', role: 'menu' },
+            h('button', { type: 'button', role: 'menuitem', 'data-action': 'new', onClick: () => { setMenu(false); onNew() } }, h(Icon, { name: 'plus', size: 13 }), t('proj.new')),
+            h('button', { type: 'button', role: 'menuitem', 'data-action': 'clear', onClick: () => { setMenu(false); onClear() } }, h(Icon, { name: 'close', size: 13 }), t('proj.clear'))) : null))
+    }
+
+    function PublishView({ t, data, onOpenPack, onTopics, onBoard }) {
+      const published = projectsOfStage(data, 'published')
+      const ready = projectsOfStage(data, 'package')
+      const cutting = projectsOfStage(data, 'clip')
+      const open = [...ready, ...cutting]
+      if (!published.length && !open.length) {
+        return h('div', { className: 'vw-empty vw-pub-empty' },
+          h('span', { className: 'vw-empty-frame', 'aria-hidden': 'true' }, h(Icon, { name: 'send', size: 22 })),
+          h('h2', null, t('pubEmptyTitle')),
+          h('p', null, t('pubEmptyText')),
+          h('div', { className: 'vw-empty-actions' },
+            h('button', { type: 'button', className: 'vw-primary', onClick: onTopics }, h(Icon, { name: 'spark', size: 14 }), t('pubPick')),
+            h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: onBoard }, h(Icon, { name: 'grid', size: 14 }), t('toBoard'))))
+      }
+      const row = item => h('li', { key: item.id, 'data-stage': projectStage(item, data) },
+        h('button', { type: 'button', className: 'vw-pub-row', onClick: () => onOpenPack(item.id) },
+          h('b', null, item.title || ''),
+          targetsOf(item).map(id => h('span', { key: id, className: 'vw-target', 'data-target': id }, TARGET_NAMES[id])),
+          h('span', { className: 'vw-grow' }),
+          h('span', { className: 'vw-note' }, t(projectStage(item, data) === 'clip' ? 'pubCutting' : item.publish ? 'pack.open' : 'pack.generate')),
+          h(Icon, { name: 'chevron', size: 14 })))
+      return h('div', { className: 'vw-pub' },
+        h('header', { className: 'vw-pub-head' },
+          h('div', { className: 'vw-head-main' },
+            h('h1', null, t('tab.publish')),
+            h('p', { className: 'vw-sub' }, t('pubSub'))),
+          h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: onTopics }, h(Icon, { name: 'plus', size: 14 }), t('pubAgain'))),
+        open.length ? h('section', { className: 'vw-pub-sec' },
+          h('h2', null, t('pubReadyBody'), h('em', null, String(open.length))),
+          h('ul', { className: 'vw-pub-list' }, open.map(row))) : null,
+        published.length ? h('section', { className: 'vw-pub-sec' },
+          h('h2', null, t('pubDoneBody'), h('em', null, String(published.length))),
+          h('ul', { className: 'vw-pub-list' }, published.map(row))) : null,
+        !published.length ? h('p', { className: 'vw-note' }, t('pubDoneEmpty')) : null)
     }
 
     function ProjectDialog({ t, initial, onSubmit, onClose }) {
@@ -3989,7 +4053,7 @@ small{color:#8b867f}
         children)
     }
 
-    function PackageSheet({ t, project, render, rendering, notify, onClose, onGenerate, onCover, onTransform, onPublish, onExport, onCopy, onCopyPath, onStudio }) {
+    function PackageSheet({ t, project, render, rendering, notify, onClose, onGenerate, onCover, onTransform, onPublish, onExport, onCopy, onCopyPath, onStudio, inline }) {
       const ref = useRef(null)
       useTrap(ref)
       const publish = project.publish && typeof project.publish === 'object' ? project.publish : null
@@ -4102,8 +4166,12 @@ small{color:#8b867f}
       const sources = Array.isArray(publish.sources) ? publish.sources.filter(item => item && typeof item === 'object') : []
       const transformSaved = Boolean(savedTransform.trim())
       return h(React.Fragment, null,
-        h('div', { className: 'vw-pack-scrim', onMouseDown: onClose, 'aria-hidden': 'true' }),
-        h('aside', { className: 'vw-pack', ref, tabIndex: -1, role: 'dialog', 'aria-modal': 'true', 'aria-label': `${t('pack.title')} · ${project.title || ''}`, 'data-dsh-no-drag': '' },
+        inline ? null : h('div', { className: 'vw-pack-scrim', onMouseDown: onClose, 'aria-hidden': 'true' }),
+        h('aside', {
+          className: `vw-pack${inline ? ' vw-pack-inline' : ''}`, ref, tabIndex: -1,
+          role: inline ? 'region' : 'dialog', 'aria-modal': inline ? undefined : 'true',
+          'aria-label': `${t('pack.title')} · ${project.title || ''}`, 'data-dsh-no-drag': ''
+        },
           head,
           h('div', { className: 'vw-pack-body' },
             h(PackSection, { name: 'titles', title: t('pack.titles') },
@@ -4534,7 +4602,7 @@ small{color:#8b867f}
         if (id === 'topic') goTab('topics')
         else if (id === 'reference') { if (projectWatch) setWatchId(projectWatch); goTab('board') }
         else if (id === 'clip') goStudio(projectSource(project))
-        else setPackId(project.id)
+        else goTab('publish')
       }
       const nextStep = () => {
         if (!project) return
@@ -4542,7 +4610,7 @@ small{color:#8b867f}
         else if (stage === 'reference') goTab('library')
         else if (stage === 'clip') goStage('clip')
         else if (stage === 'published' && latestLink(project)) window.open(latestLink(project), '_blank', 'noopener,noreferrer')
-        else setPackId(project.id)
+        else goTab('publish')
       }
       const generatePackage = id => attempt(async () => {
         const reply = await request('/projects/package', { method: 'POST', body: { id } })
@@ -4646,7 +4714,8 @@ small{color:#8b867f}
         board: (data?.board || []).length,
         topics: topics.latest?.items?.length || 0,
         library: lib.stats.sources + lib.stats.renders,
-        studio: renderItems.filter(isActive).length
+        studio: renderItems.filter(isActive).length,
+        publish: projects.filter(item => projectStage(item, data) === 'package').length
       }
       const pulses = { board: busy, topics: drafting, library: downloading, studio: rendering }
 
@@ -4751,12 +4820,12 @@ small{color:#8b867f}
         h('div', { className: 'vw-ambient', 'aria-hidden': 'true' }, h('i', null), h('i', null), h('i', null)),
         h(TopNav, {
           t, tab, onTab: goTab, counts, pulses, runnerLabel, account: activeAccount,
-          onAccounts: () => setAccountsOpen(true), onSettings: () => setSettings(true), action: scanAction
+          onAccounts: () => setAccountsOpen(true), onSettings: () => setSettings(true), action: scanAction,
+          chip: project || projects.length ? h(ProjectBar, {
+            t, project, stage, onNext: nextStep,
+            onSwitch: () => setPicker({}), onNew: () => setProjectDialog({ title: '' }), onClear: () => { void chooseProject(null) }
+          }) : null
         }),
-        project || projects.length ? h(ProjectBar, {
-          t, project, stage, onStep: goStage, onNext: nextStep,
-          onSwitch: () => setPicker({}), onNew: () => setProjectDialog({ title: '' }), onClear: () => { void chooseProject(null) }
-        }) : null,
         h('div', { ref: viewRef, className: 'vw-view', 'data-view': tab },
           tab === 'board' ? board
             : tab === 'topics' ? h(TopicsView, {
@@ -4770,6 +4839,12 @@ small{color:#8b867f}
                 project, records: renderRecords, onPackage: setPackId,
                 onOpen: setPlayer, onAction: itemAction, onClear: clearDownloads, onStudio: goStudio, onBoard: () => goTab('board')
               })
+                : tab === 'publish' ? h(PublishView, {
+                  t, data,
+                  onOpenPack: id => setPackId(id),
+                  onTopics: () => goTab('topics'),
+                  onBoard: () => goTab('board')
+                })
                 : h(StudioView, {
                   t, sources, renders: renderItems, records: renderRecords, project, onPackage: setPackId, selectedId: studioId, onSelect: setStudioId,
                   onSubmit: startRender, onAction: itemAction, onClear: clearRenders, onBoard: () => goTab('board')
@@ -5837,33 +5912,49 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 }
 .vw-grow{flex:1 1 auto;min-width:0}
 .vw-player-head>.vw-icon:last-child{margin-left:auto}
-.vw-projbar{position:relative;z-index:19;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;margin:0 16px 8px;padding:6px 8px 6px 14px;border-radius:var(--vw-r-lg);background:var(--vw-glass);backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 0 0 .5px var(--vw-line),var(--dsw-elevation-soft);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap;overscroll-behavior-x:contain}
-.vw-projbar::-webkit-scrollbar{display:none}
+.vw-projbar{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:34px;max-width:48vw;padding:0 4px 0 6px;border-radius:999px;background:var(--vw-glass);backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 0 0 .5px var(--vw-line);white-space:nowrap}
 .vw-projbar>*{flex:none}
-.vw-projbar-label{font-size:11px;line-height:16px;color:var(--vw-ink-4);letter-spacing:.04em}
-.vw-projbar-title{max-width:18ch;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;line-height:20px;font-weight:600;color:var(--vw-ink)}
-.vw-projbar-idle .vw-projbar-label{margin-right:4px;font-size:12px;color:var(--vw-ink-3)}
-.vw-projbar .vw-primary{height:30px;border-radius:999px;padding:0 13px;font-size:12px}
-.vw-projbar .vw-ghost{height:30px;border-radius:999px;font-size:12px}
-.vw-projbar .vw-icon{width:30px;height:30px;border-radius:50%}
+.vw-projbar-idle{gap:2px;padding:0;background:none;backdrop-filter:none;box-shadow:none}
+.vw-chip-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;background:var(--vw-glass);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:12px;transition:background .16s,color .16s}
+.vw-chip-btn:hover{background:var(--vw-hover);color:var(--vw-ink)}
+.vw-projbar-pick{display:flex;align-items:center;min-width:0;max-width:16ch;height:26px;padding:0 7px;border-radius:999px;color:var(--vw-ink)}
+.vw-projbar-pick:hover{background:var(--vw-hover)}
+.vw-projbar-title{overflow:hidden;text-overflow:ellipsis;font-size:12.5px;line-height:18px;font-weight:600}
+.vw-projbar-now{max-width:9ch;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--vw-ink-3)}
+.vw-projbar .vw-primary{height:26px;border-radius:999px;padding:0 10px;font-size:11.5px;font-weight:500}
+.vw-projbar .vw-icon{width:26px;height:26px;border-radius:50%}
 .vw-projbar .vw-icon:hover{background:var(--vw-hover);color:var(--vw-ink)}
-.vw-projbar-next{margin-left:auto}
+.vw-projbar-next{max-width:17ch;overflow:hidden;text-overflow:ellipsis}
+.vw-projbar-more{position:relative;display:flex}
+.vw-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:40;display:flex;flex-direction:column;min-width:186px;padding:4px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line-strong),0 16px 32px -12px rgba(0,0,0,.5)}
+.vw-menu button{display:flex;align-items:center;gap:8px;height:32px;padding:0 9px;border-radius:8px;color:var(--vw-ink-2);font-size:12.5px;text-align:left;white-space:nowrap}
+.vw-menu button:hover{background:var(--vw-hover);color:var(--vw-ink)}
 .vw-target{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--vw-accent) 12%,transparent);color:var(--vw-accent);font-size:10.5px;font-weight:500;line-height:20px;white-space:nowrap}
 .vw-target[data-on=false]{background:var(--vw-hover);color:var(--vw-ink-4)}
-.vw-steps{display:flex;align-items:center;margin:0 4px}
+.vw-steps{display:flex;align-items:center;margin:0 2px}
 .vw-steps li{display:flex;align-items:center}
-.vw-step-line{display:block;width:14px;height:1px;margin:0 2px;background:var(--vw-line-strong)}
+.vw-step-line{display:block;width:11px;height:1px;margin:0 1px;background:var(--vw-line-strong)}
 .vw-steps li:is([data-state=done],[data-state=now]) .vw-step-line{background:var(--vw-ok)}
-.vw-steps button{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:999px;color:var(--vw-ink-4);font-size:12px;white-space:nowrap;transition:background .15s,color .15s}
-.vw-steps button:hover{background:var(--vw-hover);color:var(--vw-ink)}
-.vw-steps li[data-state=done] button{color:var(--vw-ink-2)}
+.vw-step-mark{display:grid;place-items:center;width:14px;height:14px;font-size:10px;line-height:1;color:var(--vw-ink-4)}
 .vw-steps li[data-state=done] .vw-step-mark{color:var(--vw-ok)}
-.vw-steps li[data-state=now] button{background:color-mix(in srgb,var(--vw-hot) 14%,transparent);color:var(--vw-ink);font-weight:500}
-.vw-steps li[data-state=now] .vw-step-mark{color:var(--vw-hot)}
-.vw-step-mark{font-size:10px;line-height:1}
+.vw-steps li[data-state=now] .vw-step-mark{color:var(--vw-hot);font-size:8px}
 .vw-projline{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:8px}
 .vw-selbar .vw-outline{height:30px;border-radius:999px}
 .vw-lib-scope{margin-bottom:12px}
+.vw-pub{display:flex;flex-direction:column;gap:22px;min-height:100%;padding:6px 26px 32px;max-width:920px}
+.vw-pub-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:0 0 4px}
+.vw-pub-head h1{margin:5px 0 0;font-size:30px;line-height:38px;font-weight:300;letter-spacing:-.02em}
+.vw-pub-sec{display:flex;flex-direction:column;gap:9px}
+.vw-pub-sec h2{display:flex;align-items:center;gap:8px;font-size:11.5px;line-height:16px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--vw-ink-4)}
+.vw-pub-sec h2 em{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:999px;background:var(--vw-hover);color:var(--vw-ink-3);font-style:normal;font-size:10.5px;letter-spacing:0}
+.vw-pub-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.vw-pub-row{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:10px 12px;border-radius:12px;background:var(--vw-card);box-shadow:inset 0 0 0 .5px var(--vw-line);text-align:left;transition:background .16s,box-shadow .16s}
+.vw-pub-row:hover{background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-pub-row b{overflow:hidden;text-overflow:ellipsis;max-width:24ch;font-size:13.5px;font-weight:500;white-space:nowrap}
+.vw-pub-row .vw-icon,.vw-pub-row svg{flex:none;color:var(--vw-ink-4)}
+.vw-pub-row .vw-note{margin-left:auto}
+.vw-pub-empty{padding:64px 24px}
+.vw-pack-inline{position:static;width:auto;max-width:none;border-left:0;box-shadow:none;background:transparent;animation:none}
 .vw-aspect{position:absolute;left:6px;bottom:5px;height:16px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,var(--vw-accent) 80%,var(--vw-media));color:var(--vw-on-media);font-size:9px;line-height:16px;font-variant-numeric:tabular-nums}
 .vw-aspect-tag{display:inline-block;margin-right:5px;padding:0 4px;border-radius:3px;background:color-mix(in srgb,var(--vw-accent) 14%,transparent);color:var(--vw-accent);font-style:normal;font-size:9px;line-height:13px;font-variant-numeric:tabular-nums}
 .vw-asset-acts{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 1px}
