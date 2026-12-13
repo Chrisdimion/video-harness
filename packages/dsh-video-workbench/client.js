@@ -6072,6 +6072,80 @@ button.vw-q-act:hover{background:var(--vw-active);color:var(--vw-ink)}
 .vw-pack-export-path{order:2;flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .vw-pack-export-copy{order:3}
 }
+/* Topic center layout refinements. */
+.vw-topics{gap:12px;padding:10px 22px 30px}
+.vw-tc-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:14px 28px}
+.vw-tc-head .vw-head-main{min-width:0}
+.vw-tc-head h1{margin-top:0}
+.vw-tc-sub{display:-webkit-box;max-width:780px;margin-top:6px;overflow:hidden;line-height:20px;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vw-tc-head-actions{align-self:start;justify-content:flex-end;max-width:100%;padding-top:1px}
+.vw-tc-head-actions .vw-ghost{height:34px}
+.vw-tc-interval{height:34px}
+.vw-tc-pill{height:22px;line-height:22px;padding:0 9px}
+.vw-tc-stamp{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.vw-tc-lanes{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:stretch;gap:10px;padding:10px}
+.vw-tc-lanes-label{display:flex;align-items:center;padding:0 4px;color:var(--vw-ink-3);font-size:11px;font-weight:500;letter-spacing:.04em}
+.vw-tc-sources{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vw-tc-src{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-height:70px;padding:9px 10px;border-radius:10px}
+.vw-tc-src header{justify-content:space-between;width:100%}
+.vw-tc-src b{font-size:12px}
+.vw-tc-src strong{font-size:13px;line-height:18px}
+.vw-tc-src small{display:block;min-height:15px;line-height:15px}
+.vw-tc-scope{grid-template-columns:auto minmax(0,1fr);gap:8px 14px;padding:12px 14px 10px}
+.vw-tc-scope .vw-tc-step{padding-top:8px;font-weight:500}
+.vw-tc-step i{width:18px;height:18px;font-size:11px}
+.vw-tc-ask-main{height:44px;padding:0 12px}
+.vw-tc-ask-label{color:var(--vw-accent);font-weight:500}
+.vw-tc-ask-main input{font-size:14px}
+.vw-tc-ask .vw-tc-scan{height:44px;padding:0 20px}
+.vw-tc-ask-foot{gap:12px}
+.vw-tc-current{justify-self:end;max-width:360px;padding:3px 8px;border-radius:6px;background:var(--vw-hover);text-align:left}
+.vw-tc-board-head{gap:8px;padding-top:2px}
+.vw-tc-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.vw-tc-chips{min-width:0}
+.vw-tc-board-hint{padding-left:2px}
+.vw-tc-body{grid-template-columns:minmax(0,1fr) minmax(340px,370px);gap:16px}
+.vw-tc-list{gap:9px}
+.vw-tc-list-head{padding-bottom:2px}
+.vw-tc-item{grid-template-columns:minmax(0,1fr) 60px;gap:8px}
+.vw-tc-row{grid-template-columns:28px 86px minmax(0,1fr) 58px;gap:10px;padding:11px 12px 11px 8px;min-height:82px}
+.vw-tc-rank{font-size:19px}
+.vw-tc-thumb{width:86px;border-radius:8px}
+.vw-tc-row-title{font-size:14px;line-height:20px}
+.vw-tc-meta{gap:7px;font-size:10.5px}
+.vw-tc-heat b{font-size:18px}
+.vw-tc-make{border-radius:10px}
+.vw-tc-make-in em{font-size:10.5px}
+.vw-tc-detail{top:10px;max-height:calc(100vh - 182px);padding:16px 16px 14px;border-top:2px solid color-mix(in srgb,var(--vw-accent) 65%,transparent)}
+.vw-tc-detail-head h2{font-size:17px;line-height:24px}
+.vw-tc-why{font-size:12.5px;line-height:20px}
+.vw-tc-sec{gap:8px}
+.vw-tc-legacy{margin-top:2px}
+@container vw (max-width:1180px){
+  .vw-tc-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container vw (max-width:900px){
+  .vw-tc-head{display:flex;flex-direction:column;gap:10px}
+  .vw-tc-head-actions{justify-content:flex-start}
+  .vw-tc-sub{max-width:none}
+  .vw-tc-lanes{grid-template-columns:minmax(0,1fr)}
+  .vw-tc-lanes-label{padding:0}
+  .vw-tc-body{grid-template-columns:minmax(0,1fr)}
+  .vw-tc-detail{position:static;max-height:none}
+}
+@container vw (max-width:620px){
+  .vw-topics{padding:8px 14px 24px}
+  .vw-tc-head-actions{align-items:stretch}
+  .vw-tc-head-actions .vw-tc-stamp{flex-basis:100%;max-width:none}
+  .vw-tc-scope{padding:10px}
+  .vw-tc-ask-main{height:42px}
+  .vw-tc-ask .vw-tc-scan{height:40px}
+  .vw-tc-filters{grid-template-columns:minmax(0,1fr)}
+  .vw-tc-current{justify-self:start;max-width:100%}
+  .vw-tc-row{grid-template-columns:26px 72px minmax(0,1fr);gap:8px}
+  .vw-tc-thumb{width:72px}
+  .vw-tc-heat{grid-column:1/-1}
+}
 @media (prefers-reduced-motion:reduce){.vw-root *,.vw-root *::before,.vw-root *::after{animation:none!important;transition:none!important}}
 body:not([data-ds-dark-theme]) .vw-ambient i{opacity:.55}
 `

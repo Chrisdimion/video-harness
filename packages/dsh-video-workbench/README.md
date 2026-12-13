@@ -34,7 +34,7 @@
 在 DSH Desktop 的对话里让 Agent 直接安装打包产物：
 
 ```text
-install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.7.5.tgz", replace: true })
+install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.7.6.tgz", replace: true })
 ```
 
 或在「工作台市场 → 已安装」里安装本地 `.tgz`，然后重启 Harness（右下角「重启 Harness」，不用退出应用）。
