@@ -72,6 +72,46 @@ describe('video workbench projects', () => {
     expect(result.body.project.watchId).toBeNull()
   })
 
+  it('attaches reference clips, detaches one, and moves the project to clip stage', async () => {
+    const { call, instance } = await server()
+    const created = await call('/projects', { method: 'POST', body: { title: '附片', targets: ['tiktok'] } })
+    const id = created.body.project.id
+    const attached = await call('/projects/attach', { method: 'POST', body: { id, bvids: ['BV1xx411c7mD', 'BV1yy411c7mE'] } })
+    expect(attached.status).toBe(200)
+    expect(attached.body.project.stage).toBe('reference')
+    expect(attached.body.project.downloadIds).toHaveLength(2)
+    expect(attached.body.project.counts).toMatchObject({ downloads: 2, downloadsDone: 0 })
+
+    const downloads = attached.body.project.downloadIds
+    const detached = await call('/projects/detach', { method: 'POST', body: { id, downloadId: downloads[0] } })
+    expect(detached.status).toBe(200)
+    expect(detached.body.project.downloadIds).toEqual([downloads[1]])
+    const missing = await call('/projects/detach', { method: 'POST', body: { id: 'nope', downloadId: downloads[1] } })
+    expect(missing.status).toBe(404)
+    expect(missing.body.error.code).toBe('PROJECT_NOT_FOUND')
+    expect((await instance.store.read()).projects[0].downloadIds).toEqual([downloads[1]])
+  })
+
+  it('keeps the active project consistent when switching, deleting and reloading state', async () => {
+    const { call, instance } = await server()
+    const first = await call('/projects', { method: 'POST', body: { title: '第一条', targets: ['tiktok'] } })
+    const second = await call('/projects', { method: 'POST', body: { title: '第二条', targets: ['youtube'] } })
+    expect((await call('/projects/active', { method: 'POST', body: { id: first.body.project.id } })).body.activeProject).toBe(first.body.project.id)
+    const cleared = await call('/projects/active', { method: 'POST', body: { id: null } })
+    expect(cleared.body.activeProject).toBeNull()
+    expect((await call('/projects/active', { method: 'POST', body: { id: 'gone' } })).body.error.code).toBe('PROJECT_NOT_FOUND')
+
+    await call('/projects/active', { method: 'POST', body: { id: second.body.project.id } })
+    const removed = await call('/projects/delete', { method: 'POST', body: { id: second.body.project.id } })
+    expect(removed.body.projects.map(item => item.id)).toEqual([first.body.project.id])
+    expect(removed.body.activeProject).toBeNull()
+    expect((await call('/projects/delete', { method: 'POST', body: { id: 'gone' } })).status).toBe(404)
+
+    const state = await instance.store.read()
+    expect(state.projects).toHaveLength(1)
+    expect(state.activeProject).toBeNull()
+  })
+
   it('generates a package, computes checks, and rejects invalid publish links', async () => {
     const llm = {
       prepareCall: async () => ({

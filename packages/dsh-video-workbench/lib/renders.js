@@ -596,7 +596,17 @@ export function createRenders({ store, downloads, tools, config = {} }) {
         return
       }
       if (outcome.code === 0) {
-        await change(id, { status: 'done', progress: 100, duration: probed.duration, finishedAt: clock(), message: lastSpeed || undefined })
+        const finished = await execute({ command: found.ffprobe, args: probeArgs(output), id, ffmpegDir: found.ffmpegDir })
+        let length = window ? window.end - window.start : probed.duration
+        if (finished.code === 0) {
+          try {
+            const measured = parseProbe(finished.stdout).duration
+            if (measured > 0) length = measured
+          } catch {}
+        }
+        // Probing the output takes time; a cancel that lands meanwhile still wins.
+        if (await stopped(id, attempt)) return discard(output, id, attempt)
+        await change(id, { status: 'done', progress: 100, duration: length, finishedAt: clock(), message: lastSpeed || undefined })
         return
       }
       return fail(id, 'RENDER_FAILED', tail(outcome.stderr) || outcome.error?.message, attempt)

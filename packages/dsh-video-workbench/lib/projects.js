@@ -7,7 +7,6 @@ const LINK_HOSTS = {
   youtube: new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be']),
   tiktok: new Set(['tiktok.com', 'www.tiktok.com', 'vm.tiktok.com'])
 }
-const CHECK_KEYS = ['title', 'description', 'tags', 'aspect', 'duration', 'source', 'transform', 'cover', 'license']
 
 const text = (value, maximum) => typeof value === 'string' ? value.replace(/[\0-\x1f\x7f]/g, '').replace(/\s+/g, ' ').trim().slice(0, maximum) : ''
 

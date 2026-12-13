@@ -236,7 +236,7 @@ export function canvasSize(aspect) {
 
 - 扫光叠加层必须缩放到**最终画布**。`runOne` 里 `canvasSize(render.aspect)` 有值时，`renderArgs` 传画布宽高，否则传 probe 宽高。
 - `outputName` 在画幅非 `source` 时加 `-9x16` / `-16x9` 后缀。
-- 成片完成时把 `duration: probed.duration` 写回 render 记录（发布包 `checks.duration` 依赖它）。
+- 成片完成后再 probe 一次**输出文件**，把真实成片时长写回 `duration`；probe 失败才退回时间窗估算（有 `trim` 用 `end - start`，否则用原片时长）。发布包 `checks.duration` 和麦田 `durationSec` 都依赖它，写原片时长会导致去静音 / 裁剪后的判断失真。
 - 旧记录没有 `aspect` / `fit` 时按 `source` 处理，不能报错。
 
 ## 前端（client.js）

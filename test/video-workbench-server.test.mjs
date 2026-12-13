@@ -1139,7 +1139,7 @@ describe('render store', () => {
 })
 
 /** Fake ffprobe/ffmpeg: probe, silence lines, a cached loop bake, then a render with split progress chunks. */
-function renderSpawner({ duration = 60, width = 1920, height = 1080, silences = [], control = {} } = {}) {
+function renderSpawner({ duration = 60, outputDuration = null, width = 1920, height = 1080, silences = [], control = {} } = {}) {
   const calls = []
   const spawn = (command, args) => {
     calls.push({ command, args })
@@ -1161,7 +1161,12 @@ function renderSpawner({ duration = 60, width = 1920, height = 1080, silences = 
       }
       if (args.includes('-show_format')) {
         if (control.probeFail) { child.stderr.emit('data', Buffer.from('moov atom not found\n')); closed = true; child.emit('close', 1); return }
-        child.stdout.emit('data', Buffer.from(JSON.stringify({ format: { duration: String(duration) }, streams: [{ codec_type: 'video', width, height }] })))
+        const target = String(args.at(-1) || '')
+        if (control.outputProbeFail && /[\\/]剪辑[\\/]/.test(target)) {
+          child.stderr.emit('data', Buffer.from('Invalid data found\n')); closed = true; child.emit('close', 1); return
+        }
+        const measured = outputDuration !== null && /[\\/]剪辑[\\/]/.test(target) ? outputDuration : duration
+        child.stdout.emit('data', Buffer.from(JSON.stringify({ format: { duration: String(measured) }, streams: [{ codec_type: 'video', width, height }] })))
         closed = true; child.emit('close', 0); return
       }
       if (args.some(arg => String(arg).startsWith('silencedetect='))) {
@@ -1265,6 +1270,48 @@ describe('render server', () => {
     expect(render.args.slice(0, 9)).toEqual(['-n', '-hide_banner', '-loglevel', 'error', '-ss', '10', '-t', '25', '-i'])
     expect(render.args[render.args.indexOf('-vf') + 1]).toContain("select='between(t,0,2.12)+between(t,3.38,25)'")
     expect(render.args[render.args.indexOf('-af') + 1]).toBe("aselect='between(t,0,2.12)+between(t,3.38,25)',asetpts=N/SR/TB")
+  })
+
+  // A cut render is shorter than its source; the publish package and the
+  // Maitian export both read render.duration, so it must describe the output.
+  it('records the finished render length rather than the source length', async () => {
+    const harness = renderSpawner({ duration: 60, outputDuration: 23.5, silences: [[12, 13.5]] })
+    const { call, instance, root } = await server({ spawn: harness.spawn, tools: harness.tools })
+    await seedRenderSource(instance, root)
+    await call('/renders', { method: 'POST', body: { downloadId: 'd1', effects: [{ type: 'clean' }], trim: { start: 10, end: 35 } } })
+    const list = await settledRenders(call, renders => renders[0].status === 'done')
+    expect(list[0].duration).toBeCloseTo(23.5, 3)
+    const probes = harness.calls.filter(entry => entry.args.includes('-show_format'))
+    expect(probes).toHaveLength(2)
+    expect(probes.at(-1).args.at(-1)).toBe(list[0].output)
+  })
+
+  it('falls back to the trimmed span when the output cannot be probed', async () => {
+    const harness = renderSpawner({ duration: 60, control: { outputProbeFail: true } })
+    const { call, instance, root } = await server({ spawn: harness.spawn, tools: harness.tools })
+    await seedRenderSource(instance, root)
+    await call('/renders', { method: 'POST', body: { downloadId: 'd1', effects: [{ type: 'decimate', fps: 12 }], trim: { start: 10, end: 35 } } })
+    const list = await settledRenders(call, renders => renders[0].status === 'done')
+    expect(list[0].duration).toBeCloseTo(25, 3)
+  })
+
+  it('keeps a cancel that lands while the output is being measured', async () => {
+    const probeGate = {}
+    const harness = renderSpawner({ duration: 60, outputDuration: 23.5 })
+    const spawn = (command, args) => {
+      const child = harness.spawn(command, args)
+      // Hold the post-render probe open so a cancel can arrive inside that window.
+      if (command === harness.tools.ffprobe && String(args.at(-1) || '').includes('/剪辑/') && !probeGate.done) child.hold = true
+      return child
+    }
+    const { call, instance, root } = await server({ spawn, tools: harness.tools })
+    await seedRenderSource(instance, root)
+    const created = await call('/renders', { method: 'POST', body: { downloadId: 'd1', effects: [{ type: 'decimate', fps: 12 }], trim: { start: 10, end: 35 } } })
+    const settled = await settledRenders(call, renders => renders[0].status === 'done')
+    expect(settled[0].duration).toBeCloseTo(23.5, 3)
+    await call('/renders/action', { method: 'POST', body: { id: created.body.id, action: 'cancel' } })
+    const list = (await call('/renders')).body.renders
+    expect(list[0].status).toBe('done')
   })
 
   it('decimates without touching audio and jump-cuts video with audio', async () => {
