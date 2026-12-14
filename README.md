@@ -40,7 +40,7 @@ npm run pack:plugin
 然后在 DSH Desktop 对话里安装生成的 tgz，并重启 Harness：
 
 ```text
-install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.8.1.tgz", replace: true })
+install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.9.0.tgz", replace: true })
 ```
 
 运行依赖：`yt-dlp`、`ffmpeg`/`ffprobe` 在 PATH 或 Homebrew 目录；可选 `whisper-cli` + ggml 模型用于无字幕视频的本地转写。

@@ -8,6 +8,7 @@ import { createDemand } from './lib/demand.js'
 import { WorkbenchError } from './lib/errors.js'
 import { FREE_QUOTA, MAX_ITEMS, PLATFORMS as CROSS_PLATFORMS, createCross, MONID_RECORD, monidRecord } from './lib/cross.js'
 import { createLibrary } from './lib/library.js'
+import { createPlans } from './lib/plans.js'
 import { createMedia } from './lib/media.js'
 import { createProjects } from './lib/projects.js'
 import { buildCover, coverFile, coverReady } from './lib/covers.js'
@@ -179,6 +180,7 @@ export function apply(ctx, config, network = {}) {
       clock: network.clock || clock, platform: network.platform, home: network.home, spawnImpl: network.spawn
     }
   })
+  const plans = createPlans({ store, renders, clock })
   const library = createLibrary({
     store,
     downloads,
@@ -269,6 +271,7 @@ export function apply(ctx, config, network = {}) {
         watches: publicWatches(state),
         runs: state.runs.slice(-20).reverse(),
         renders: await renders.list(state),
+        plans: state.plans,
         projects: (await projects.list(state)).projects,
         activeProject: state.activeProject,
         lastScheduledDate: state.lastScheduledDate
@@ -502,6 +505,19 @@ export function apply(ctx, config, network = {}) {
     return { renders: await renders.list() }
   })
 
+  route('/plans', ['GET', 'POST'], async request => {
+    if (request.method === 'GET') return plans.list()
+    return plans.create(await readJson(request))
+  })
+
+  route('/plans/update', ['POST'], async request => plans.update(await readJson(request)))
+
+  route('/plans/delete', ['POST'], async request => plans.remove(await readJson(request)))
+
+  route('/plans/render', ['POST'], async request => plans.render(await readJson(request)))
+
+  route('/plans/from-breakdown', ['POST'], async request => plans.fromBreakdown(await readJson(request)))
+
   route('/projects', ['GET', 'POST'], async request => {
     if (request.method === 'GET') return projects.list()
     return projects.create(await readJson(request))
@@ -686,5 +702,5 @@ export function apply(ctx, config, network = {}) {
     return { runner: runner.status() }
   })
 
-  return { store, runner, summaries, downloads, renders, projects, library, schedule, bili, accounts }
+  return { store, runner, summaries, downloads, renders, plans, projects, library, schedule, bili, accounts }
 }

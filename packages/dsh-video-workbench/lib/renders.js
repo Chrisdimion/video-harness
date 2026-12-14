@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { access, mkdir, rm, stat } from 'node:fs/promises'
+import { access, copyFile, mkdir, readdir, rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { defaultDownloadDir } from './downloads.js'
@@ -265,6 +265,26 @@ export function sweepBakeArgs({ sweep, path }) {
   ]
 }
 
+export function renderCacheKey({ downloadId, source, sourceInfo, effects, trim = null, aspect = 'source', fit = 'pad', silences = [] }) {
+  const key = JSON.stringify({
+    version: 1,
+    downloadId,
+    source,
+    sourceSize: sourceInfo?.size ?? null,
+    sourceMtime: sourceInfo?.mtimeMs ?? null,
+    effects,
+    trim,
+    aspect,
+    fit,
+    silences
+  })
+  return createHash('sha256').update(key).digest('hex')
+}
+
+export function renderCacheName(key) {
+  return `render-${String(key).slice(0, 48)}.mp4`
+}
+
 function even(value) {
   return Math.max(2, Math.floor(value / 2) * 2)
 }
@@ -333,6 +353,8 @@ export function createRenders({ store, downloads, tools, config = {} }) {
   const home = config.home || homedir()
   const env = config.env || process.env
   const cacheDir = config.cacheDir || join(env.DSH_HOME || join(home, '.dsh'), 'video-workbench', 'cache')
+  const cacheMaxBytes = config.cacheMaxBytes ?? 512 * 1024 * 1024
+  const cacheMaxFiles = config.cacheMaxFiles ?? 60
   const live = new Map()
   let running = null
   let current = null
@@ -344,10 +366,12 @@ export function createRenders({ store, downloads, tools, config = {} }) {
     recovered = true
     const state = await store.read()
     if (!state.renders.some(item => ACTIVE.has(item.status))) return
+    const interrupted = state.renders.filter(item => ACTIVE.has(item.status)).map(item => item.id)
     await store.update(draft => {
       for (const item of draft.renders) {
         if (ACTIVE.has(item.status)) Object.assign(item, { status: 'failed', error: 'INTERRUPTED', message: 'The render was interrupted.', finishedAt: clock() })
       }
+      for (const plan of draft.plans) if (interrupted.includes(plan.lastRenderId)) plan.lastRenderId = null
     })
   }
 
@@ -389,6 +413,14 @@ export function createRenders({ store, downloads, tools, config = {} }) {
       logger?.warn?.('video-workbench: render failed; id=%s code=%s', id, code)
     }
     await change(id, { status: 'failed', error: code, message: message ? String(message).slice(0, 300) : undefined, finishedAt: clock() })
+    await releasePlan(id)
+  }
+
+  /** A plan must not point at a render that produced no file, or it reads as up to date. */
+  async function releasePlan(id) {
+    await store.update(draft => {
+      for (const plan of draft.plans) if (plan.lastRenderId === id) plan.lastRenderId = null
+    })
   }
 
   async function stopped(id, attempt) {
@@ -482,6 +514,23 @@ export function createRenders({ store, downloads, tools, config = {} }) {
       throw Object.assign(new Error('The light band could not be prepared.'), { detail: tail(result.stderr) })
     }
     return path
+  }
+
+  async function pruneRenderCache() {
+    const entries = await readdir(cacheDir, { withFileTypes: true }).catch(() => [])
+    const files = []
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.startsWith('render-') || !entry.name.endsWith('.mp4')) continue
+      const path = join(cacheDir, entry.name)
+      const info = await stat(path).catch(() => null)
+      if (info?.isFile()) files.push({ path, size: info.size, mtimeMs: info.mtimeMs })
+    }
+    files.sort((left, right) => right.mtimeMs - left.mtimeMs)
+    let bytes = 0
+    for (const [index, file] of files.entries()) {
+      if (index >= cacheMaxFiles || bytes + file.size > cacheMaxBytes) await rm(file.path, { force: true }).catch(() => {})
+      else bytes += file.size
+    }
   }
 
   async function freeOutput(base) {
@@ -584,6 +633,41 @@ export function createRenders({ store, downloads, tools, config = {} }) {
       const filters = renderFilters({ effects: render.effects, duration: probed.duration, silences, trim: window, aspect: render.aspect || 'source', fit: render.fit || 'pad' })
       if (sweep && (!probed.width || !probed.height)) return fail(id, 'PROBE_FAILED', 'The video size was unavailable.', attempt)
       const canvas = canvasSize(render.aspect || 'source')
+      const cachePath = join(cacheDir, renderCacheName(renderCacheKey({
+        downloadId,
+        source,
+        sourceInfo: info,
+        effects: render.effects,
+        trim: window,
+        aspect: render.aspect || 'source',
+        fit: render.fit || 'pad',
+        silences
+      })))
+      const cached = await stat(cachePath).catch(() => null)
+      if (cached?.isFile() && cached.size > 0) {
+        try {
+          await copyFile(cachePath, output)
+          const finished = await execute({ command: found.ffprobe, args: probeArgs(output), id, ffmpegDir: found.ffmpegDir })
+          let length = window ? window.end - window.start : probed.duration
+          if (finished.code === 0) {
+            try {
+              const measured = parseProbe(finished.stdout).duration
+              if (measured > 0) length = measured
+            } catch {}
+          }
+          if (await stopped(id, attempt)) return discard(output, id, attempt)
+          await change(id, { status: 'done', progress: 100, duration: length, finishedAt: clock(), message: 'cache' })
+          await store.update(draft => {
+            const plan = render.planId && draft.plans.find(item => item.id === render.planId)
+            if (plan) plan.lastRenderId = id
+          })
+          await pruneRenderCache()
+          return
+        } catch (error) {
+          await rm(cachePath, { force: true }).catch(() => {})
+          logger?.warn?.('video-workbench: render cache was unusable; rebuilding: %s', error?.message || error)
+        }
+      }
       const outcome = await execute({
         command: found.ffmpeg, id, ffmpegDir: found.ffmpegDir, onLine,
         args: renderArgs({ source, output, filters, sweep, sweepPath, width: canvas?.width || probed.width, height: canvas?.height || probed.height })
@@ -606,7 +690,14 @@ export function createRenders({ store, downloads, tools, config = {} }) {
         }
         // Probing the output takes time; a cancel that lands meanwhile still wins.
         if (await stopped(id, attempt)) return discard(output, id, attempt)
+        await mkdir(cacheDir, { recursive: true }).catch(() => {})
+        await copyFile(output, cachePath).catch(() => {})
+        await pruneRenderCache()
         await change(id, { status: 'done', progress: 100, duration: length, finishedAt: clock(), message: lastSpeed || undefined })
+        await store.update(draft => {
+          const plan = render.planId && draft.plans.find(item => item.id === render.planId)
+          if (plan) plan.lastRenderId = id
+        })
         return
       }
       return fail(id, 'RENDER_FAILED', tail(outcome.stderr) || outcome.error?.message, attempt)
@@ -627,12 +718,15 @@ export function createRenders({ store, downloads, tools, config = {} }) {
     const download = state.downloads.find(item => item.id === downloadId)
     if (!download) throw new WorkbenchError('The download no longer exists.', 404, 'DOWNLOAD_NOT_FOUND')
     if (download.status !== 'done' || !download.file) throw new WorkbenchError('The download is not ready yet.', 409, 'DOWNLOAD_NOT_READY')
-    const effects = normalizeEffects(body.effects)
+    const effects = body.planId && Array.isArray(body.effects) && body.effects.length === 0
+      ? []
+      : normalizeEffects(body.effects)
     const trim = body.trim === undefined || body.trim === null ? null : normalizeTrim(body.trim)
     const aspect = body.aspect === undefined ? 'source' : body.aspect
     const fit = body.fit === undefined ? 'pad' : body.fit
     if (!ASPECTS.has(aspect) || !FITS.has(fit)) throw new WorkbenchError('Invalid render request.', 400, 'RENDER_INVALID')
     const projectId = body.projectId === undefined || body.projectId === null ? null : typeof body.projectId === 'string' ? body.projectId : (() => { throw new WorkbenchError('Invalid render request.', 400, 'RENDER_INVALID') })()
+    const planId = body.planId === undefined || body.planId === null ? null : typeof body.planId === 'string' ? body.planId : (() => { throw new WorkbenchError('Invalid render request.', 400, 'RENDER_INVALID') })()
     const id = randomUUID()
     const directory = state.settings.downloadDir || defaultDownloadDir(home)
     const item = {
@@ -643,6 +737,7 @@ export function createRenders({ store, downloads, tools, config = {} }) {
       aspect,
       fit,
       ...(projectId ? { projectId } : {}),
+      ...(planId ? { planId } : {}),
       ...(trim ? { trim } : {}),
       status: 'queued',
       progress: 0,
@@ -664,7 +759,11 @@ export function createRenders({ store, downloads, tools, config = {} }) {
   async function action({ id, action: name } = {}) {
     if (!ACTIONS.has(name)) throw new WorkbenchError('Unknown render action.', 404, 'NOT_FOUND')
     if (name === 'clear') {
-      await store.update(draft => { draft.renders = draft.renders.filter(item => ACTIVE.has(item.status)) })
+      await store.update(draft => {
+        const kept = new Set(draft.renders.filter(item => ACTIVE.has(item.status)).map(item => item.id))
+        draft.renders = draft.renders.filter(item => kept.has(item.id))
+        for (const plan of draft.plans) if (plan.lastRenderId && !kept.has(plan.lastRenderId)) plan.lastRenderId = null
+      })
       return list()
     }
     if (typeof id !== 'string' || !id) throw new WorkbenchError('A render id is required.', 400, 'RENDER_NOT_FOUND')
@@ -673,6 +772,7 @@ export function createRenders({ store, downloads, tools, config = {} }) {
     if (name === 'cancel') {
       if (!ACTIVE.has(item.status)) return list()
       await change(id, { status: 'cancelled', finishedAt: clock(), message: undefined })
+      await releasePlan(id)
       if (current?.id === id) current.child.kill('SIGTERM')
       return list()
     }

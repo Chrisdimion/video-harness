@@ -216,6 +216,7 @@ export function createLibrary({ store, tools, downloads, renders, config = {} })
         message: item.message ?? null,
         effects: kind === 'render' ? item.effects ?? null : null,
         trim: kind === 'render' ? item.trim ?? null : null,
+        planId: kind === 'render' ? item.planId ?? null : null,
         file,
         exists,
         size: done && exists ? info.size : null,
@@ -384,6 +385,7 @@ export function createLibrary({ store, tools, downloads, renders, config = {} })
         if (Array.isArray(project.downloadIds)) project.downloadIds = project.downloadIds.filter(id => !removedDownloadIds.has(id))
         if (Array.isArray(project.renderIds)) project.renderIds = project.renderIds.filter(id => !removedRenderIds.has(id))
       }
+      for (const plan of draft.plans) if (removedRenderIds.has(plan.lastRenderId)) plan.lastRenderId = null
       for (const item of draft.downloads) if (item.file) stillUsed.add(item.file)
       for (const item of draft.renders) if (item.output) stillUsed.add(item.output)
       root = draft.settings.downloadDir || defaultDownloadDir(home)

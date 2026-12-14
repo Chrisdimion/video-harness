@@ -2845,3 +2845,52 @@ describe('topics', () => {
     expect(invalid.body.error.code).toBe('TOPICS_INVALID')
   }, 20_000)
 })
+
+describe('edit plan routes', () => {
+  it('serves plan CRUD and creates a draft from a stored breakdown', async () => {
+    const { call, instance, root } = await server()
+    const source = await seedRenderSource(instance, root)
+    await instance.store.update(state => {
+      state.videos.BV1xx411c7mD = { bvid: 'BV1xx411c7mD', title: '拆解原片', duration: 37.22 }
+      state.topicCenter = {
+        topics: [],
+        breakdowns: {
+          'https://www.youtube.com/watch?v=demo': {
+            title: '参考片',
+            timeline: [{ t: '00:03', label: '开场' }, { t: '00:19', label: '反转' }],
+            highlights: [],
+            basis: ['public']
+          }
+        }
+      }
+      state.downloads[0].file = source
+    })
+    expect((await call('/plans')).body.plans).toEqual([])
+    const created = await call('/plans', {
+      method: 'POST',
+      body: { downloadId: 'd1', name: '手工方案', effects: [], trim: null, aspect: 'source', fit: 'pad' }
+    })
+    expect(created.status).toBe(200)
+    expect(created.body.plan).toMatchObject({ downloadId: 'd1', name: '手工方案', effects: [] })
+    const updated = await call('/plans/update', { method: 'POST', body: { id: created.body.plan.id, name: '改名方案', aspect: '9:16' } })
+    expect(updated.body.plan).toMatchObject({ name: '改名方案', aspect: '9:16' })
+    const drafted = await call('/plans/from-breakdown', {
+      method: 'POST',
+      body: { url: 'https://www.youtube.com/watch?v=demo', downloadId: 'd1' }
+    })
+    expect(drafted.body.plan).toMatchObject({ downloadId: 'd1', trim: { start: 3, end: 19 }, effects: [] })
+    const deleted = await call('/plans/delete', { method: 'POST', body: { id: created.body.plan.id } })
+    expect(deleted.body.plans).toHaveLength(1)
+  })
+
+  it('rejects invalid plan inputs with the route error contract', async () => {
+    const { call, instance, root } = await server()
+    await seedRenderSource(instance, root)
+    const invalid = await call('/plans', { method: 'POST', body: { downloadId: 'd1', aspect: '4:3' } })
+    expect(invalid.status).toBe(400)
+    expect(invalid.body.error).toMatchObject({ code: 'PLAN_INVALID' })
+    const missing = await call('/plans/update', { method: 'POST', body: { id: 'missing', name: 'x' } })
+    expect(missing.status).toBe(404)
+    expect(missing.body.error.code).toBe('PLAN_NOT_FOUND')
+  })
+})

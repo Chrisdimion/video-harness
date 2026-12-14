@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, parse } from 'node:path'
 import { WorkbenchError } from './errors.js'
+import { normalizeEffects, normalizeTrim } from './renders.js'
 
-export const LIMITS = { watches: 30, keywords: 8, tags: 12, exclude: 12, word: 40, name: 40, videos: 4000, runs: 60, downloads: 300, renders: 200, projects: 50, seen: 3000, history: 48, topics: 10, topicCenter: 12, breakdowns: 60 }
+export const LIMITS = { watches: 30, keywords: 8, tags: 12, exclude: 12, word: 40, name: 40, videos: 4000, runs: 60, downloads: 300, renders: 200, plans: 60, projects: 50, seen: 3000, history: 48, topics: 10, topicCenter: 12, breakdowns: 60 }
 export const DAY_OPTIONS = [1, 3, 7, 14, 30]
 export const COOKIE_BROWSERS = ['none', 'chrome', 'edge', 'safari', 'firefox']
 export const TAG_MODES = ['any', 'all']
@@ -18,7 +19,7 @@ const RENDER_FINISHED = new Set(['done', 'failed', 'cancelled'])
 const defaultSettings = () => ({ downloadDir: null, schedule: { enabled: false, time: '09:00' }, browserCookies: 'none', pageFallback: false })
 
 export function emptyState() {
-  return { version: 1, revision: 0, settings: defaultSettings(), watches: [], videos: {}, fans: {}, runs: [], downloads: [], renders: [], projects: [], activeProject: null, topics: [], topicCenter: null, lastScheduledDate: null }
+  return { version: 1, revision: 0, settings: defaultSettings(), watches: [], videos: {}, fans: {}, runs: [], downloads: [], renders: [], plans: [], projects: [], activeProject: null, topics: [], topicCenter: null, lastScheduledDate: null }
 }
 
 export function words(value, maximum) {
@@ -183,6 +184,28 @@ function sanitize(raw) {
   state.runs = Array.isArray(raw.runs) ? raw.runs : []
   state.downloads = Array.isArray(raw.downloads) ? raw.downloads.filter(item => item && typeof item.id === 'string' && typeof item.bvid === 'string') : []
   state.renders = Array.isArray(raw.renders) ? raw.renders.filter(item => item && typeof item.id === 'string' && typeof item.downloadId === 'string' && Array.isArray(item.effects)) : []
+  state.plans = Array.isArray(raw.plans) ? raw.plans.flatMap(item => {
+    if (!item || typeof item !== 'object' || typeof item.id !== 'string' || typeof item.downloadId !== 'string') return []
+    try {
+      const effects = Array.isArray(item.effects) && item.effects.length ? normalizeEffects(item.effects) : []
+      const trim = item.trim === null || item.trim === undefined ? null : normalizeTrim(item.trim)
+      const aspect = ['source', '9:16', '16:9'].includes(item.aspect) ? item.aspect : 'source'
+      const fit = ['pad', 'crop'].includes(item.fit) ? item.fit : 'pad'
+      return [{
+        id: item.id,
+        downloadId: item.downloadId,
+        name: typeof item.name === 'string' && item.name.trim() ? item.name.replace(/\s+/g, ' ').trim().slice(0, 60) : '未命名方案',
+        effects,
+        trim,
+        aspect,
+        fit,
+        lastRenderId: typeof item.lastRenderId === 'string' ? item.lastRenderId : null,
+        ...(typeof item.projectId === 'string' ? { projectId: item.projectId } : {}),
+        createdAt: Number.isFinite(item.createdAt) ? item.createdAt : 0,
+        updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : Number.isFinite(item.createdAt) ? item.createdAt : 0
+      }]
+    } catch { return [] }
+  }).slice(-LIMITS.plans) : []
   state.projects = Array.isArray(raw.projects) ? raw.projects.flatMap(project => {
     try { return [projectInput(project, { partial: false, preserve: true })] } catch { return [] }
   }).slice(0, LIMITS.projects) : []
@@ -246,6 +269,7 @@ export function prune(state) {
     state.topicCenter.topics = state.topicCenter.topics.slice(0, LIMITS.topicCenter)
   }
   if (state.projects.length > LIMITS.projects) state.projects = state.projects.slice(-LIMITS.projects)
+  if (state.plans.length > LIMITS.plans) state.plans = state.plans.slice(-LIMITS.plans)
   if (!state.projects.some(project => project.id === state.activeProject)) state.activeProject = null
   for (const video of Object.values(state.videos)) {
     if (Array.isArray(video?.history) && video.history.length > LIMITS.history) video.history = video.history.slice(-LIMITS.history)

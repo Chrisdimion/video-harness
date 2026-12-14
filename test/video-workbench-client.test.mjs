@@ -2834,4 +2834,278 @@ describe('video workbench client', () => {
     expect(copy['pack.exportCopied']).toBe('Path copied')
     expect(copy['pack.exportFailed']).toBe('Export didn’t finish. Check that ffmpeg is available and try again.')
   })
+
+  const sweepFx = { type: 'sweep', period: 4, intensity: 0.55, slope: 0.78, warmth: 0.85 }
+  const cleanFx = { type: 'clean', threshold: 35, minSilence: 0.4, padding: 0.12 }
+  const planFixture = (overrides = {}) => ({
+    id: 'p1', downloadId: 'd1', name: '扫光版', effects: [sweepFx], trim: null, aspect: 'source', fit: 'pad',
+    lastRenderId: null, createdAt: 1, updatedAt: 1, ...overrides
+  })
+  const planRender = libraryItem({
+    id: 'r2', kind: 'render', downloadId: 'd1', planId: 'p2', effects: [{ type: 'clean' }],
+    file: '/Users/me/Downloads/视频工作台/剪辑/低粉爆款-clean.mp4', exists: true, size: 9000000, duration: 54,
+    finishedAt: 1765000200000, mediaUrl: '/api/video-workbench/media?kind=render&id=r2'
+  })
+  const studioPlans = (container, type) => container.querySelector(`.vw-fx[data-effect="${type}"] [role="switch"]`)
+
+  it('lists the plans of the current original with their state and swaps the studio on pick', async () => {
+    const clean = planFixture({
+      id: 'p2', name: '去静音竖版', effects: [cleanFx], trim: { start: 6, end: 60 }, aspect: '9:16',
+      lastRenderId: 'r2', createdAt: 2, updatedAt: 4
+    })
+    const sweep = planFixture({ id: 'p1', updatedAt: 3 })
+    const { container } = await setup(route({
+      '/plans': () => ({ body: { plans: [clean, sweep] } }),
+      library: libraryPayload([planRender, doneRender, doneSource])
+    }))
+    await openTab(container, 'studio')
+    await act(async () => {})
+
+    const rows = () => [...container.querySelectorAll('.vw-plan-row')]
+    expect(rows().map(row => row.getAttribute('data-plan'))).toEqual(['p2', 'p1'])
+    expect(rows().map(row => row.getAttribute('data-status'))).toEqual(['rendered', 'draft'])
+    expect(rows().map(row => row.querySelector('.vw-plan-state').textContent)).toEqual(['已渲染', '草稿'])
+    expect(rows()[0].textContent).toContain('去静音 · 9:16')
+    expect(rows()[0].getAttribute('aria-pressed')).toBe('true')
+    expect(rows()[1].getAttribute('aria-pressed')).toBe('false')
+    expect(studioPlans(container, 'clean').getAttribute('aria-checked')).toBe('true')
+    expect(studioPlans(container, 'sweep').getAttribute('aria-checked')).toBe('false')
+    expect(container.querySelector('.vw-frame .vw-seg button[aria-pressed="true"]').textContent).toBe('9:16 竖屏')
+    expect(container.querySelector('.vw-studio-title .vw-sub').textContent).toContain('0:54 → 0:54')
+    expect(container.querySelector('.vw-tl-window').textContent).toContain('0:06 – 1:00')
+
+    await act(async () => { rows()[1].click() })
+    expect(rows()[1].getAttribute('aria-pressed')).toBe('true')
+    expect(rows()[0].getAttribute('aria-pressed')).toBe('false')
+    expect(studioPlans(container, 'sweep').getAttribute('aria-checked')).toBe('true')
+    expect(studioPlans(container, 'clean').getAttribute('aria-checked')).toBe('false')
+    expect(container.querySelector('.vw-frame .vw-seg button[aria-pressed="true"]').textContent).toBe('原画')
+    expect(container.querySelector('.vw-studio-title .vw-sub').textContent).toContain('1:35 → 1:35')
+    expect(container.querySelector('.vw-tl-window')).toBeNull()
+  })
+
+  it('previews only the render that belongs to the selected plan', async () => {
+    const clean = planFixture({ id: 'p2', name: '去静音竖版', effects: [cleanFx], lastRenderId: 'r2', updatedAt: 4 })
+    const { calls, container } = await setup(route({
+      '/plans': () => ({ body: { plans: [clean, planFixture({ id: 'p1' })] } }),
+      library: libraryPayload([planRender, doneRender, doneSource])
+    }))
+    await openTab(container, 'studio')
+    await act(async () => {})
+    const compare = id => [...container.querySelectorAll('.vw-compare button')].find(node => node.textContent === id)
+    await act(async () => { compare('剪辑后').click() })
+    await waitPreview(container)
+    expect(calls.some(entry => entry.url === '/api/video-workbench/media?kind=render&id=r2')).toBe(true)
+    expect(calls.some(entry => entry.url === renderMedia)).toBe(false)
+    expect(container.querySelector('.vw-preview .vw-stamp').textContent).toBe('成片')
+  })
+
+  it('marks a changed plan item as unrendered until the change is rendered', async () => {
+    let plans = [planFixture({ id: 'p2', name: '去静音竖版', effects: [cleanFx], trim: { start: 6, end: 60 }, aspect: '9:16', lastRenderId: 'r2', createdAt: 2, updatedAt: 4 })]
+    const { calls, container } = await setup(route({
+      '/plans': () => ({ body: { plans } }),
+      '/plans/update': entry => {
+        plans = plans.map(plan => plan.id === entry.body.id ? { ...plan, ...entry.body, updatedAt: 10 } : plan)
+        return { body: { plan: plans[0] } }
+      },
+      '/plans/render': entry => {
+        plans = plans.map(plan => plan.id === entry.body.id ? { ...plan, lastRenderId: 'r9' } : plan)
+        return { body: { plan: plans[0], renders: [] } }
+      },
+      library: libraryPayload([planRender, doneRender, doneSource])
+    }))
+    await openTab(container, 'studio')
+    await act(async () => {})
+    const button = () => container.querySelector('[data-action="render-plan"]')
+    expect(button().textContent).toBe('已是最新')
+    expect(button().disabled).toBe(true)
+    expect(container.querySelector('.vw-plan-dirty')).toBeNull()
+
+    await act(async () => { studioPlans(container, 'sweep').click() })
+    expect(container.querySelector('.vw-plan-dirty').textContent).toBe('有未渲染的改动')
+    expect(container.querySelector('.vw-plan-row[data-plan="p2"]').getAttribute('data-status')).toBe('dirty')
+    expect(container.querySelector('.vw-fx[data-effect="sweep"]').getAttribute('data-changed')).toBe('true')
+    expect(container.querySelector('.vw-fx[data-effect="sweep"] .vw-fx-name .vw-chg')).not.toBeNull()
+    expect(container.querySelector('.vw-fx[data-effect="clean"]').getAttribute('data-changed')).toBeNull()
+    expect(button().textContent).toBe('渲染改动')
+    expect(button().disabled).toBe(false)
+
+    await act(async () => { button().click() })
+    await wait(0)
+    const update = calls.find(entry => entry.url.endsWith('/plans/update'))
+    expect(update.body).toEqual({ id: 'p2', effects: [cleanFx, sweepFx], trim: { start: 6, end: 60 }, aspect: '9:16', fit: 'pad' })
+    expect(calls.find(entry => entry.url.endsWith('/plans/render')).body).toEqual({ id: 'p2' })
+    expect(container.querySelector('.vw-plan-dirty')).toBeNull()
+    expect(container.querySelector('.vw-plan-row[data-plan="p2"]').getAttribute('data-status')).toBe('rendered')
+    expect(container.querySelector('.vw-fx[data-effect="sweep"]').getAttribute('data-changed')).toBeNull()
+    expect(button().textContent).toBe('已是最新')
+    expect(button().disabled).toBe(true)
+    expect(container.querySelector('.vw-toast').textContent).toBe('已加入剪辑队列')
+  })
+
+  it('creates a draft plan from the rail and renders it as it stands', async () => {
+    let plans = []
+    const { calls, container } = await setup(route({
+      '/plans': entry => {
+        if (entry.method !== 'POST') return { body: { plans } }
+        plans = [planFixture({
+          id: 'p3', name: entry.body.name, effects: entry.body.effects, trim: entry.body.trim,
+          aspect: entry.body.aspect, fit: entry.body.fit, updatedAt: 5
+        })]
+        return { body: { plan: plans[0] } }
+      },
+      '/plans/render': entry => {
+        plans = plans.map(plan => plan.id === entry.body.id ? { ...plan, lastRenderId: 'r7' } : plan)
+        return { body: { plan: plans[0], renders: [] } }
+      }
+    }))
+    await openTab(container, 'studio')
+    await act(async () => {})
+    expect(container.querySelector('.vw-plan-empty').textContent).toBe('还没有方案，改一项就能渲染。')
+    const button = () => container.querySelector('[data-action="render-plan"]')
+    expect(button().textContent).toBe('渲染')
+    expect(button().disabled).toBe(true)
+
+    await act(async () => { container.querySelector('.vw-plan-new').click() })
+    await wait(0)
+    const created = calls.find(entry => entry.url.endsWith('/plans') && entry.method === 'POST')
+    expect(created.body).toEqual({ downloadId: 'd1', name: '未命名方案 1', effects: [], trim: null, aspect: 'source', fit: 'pad' })
+    expect(container.querySelector('.vw-plan-row[data-plan="p3"]').getAttribute('data-status')).toBe('draft')
+    expect(container.querySelector('.vw-plan-row[data-plan="p3"]').getAttribute('aria-pressed')).toBe('true')
+    expect(button().textContent).toBe('渲染')
+    expect(button().disabled).toBe(false)
+
+    await act(async () => { button().click() })
+    await wait(0)
+    expect(calls.find(entry => entry.url.endsWith('/plans/render')).body).toEqual({ id: 'p3' })
+    expect(calls.some(entry => entry.url.endsWith('/plans/update'))).toBe(false)
+    expect(button().textContent).toBe('已是最新')
+    expect(button().disabled).toBe(true)
+  })
+
+  it('deletes the selected plan after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const keep = planFixture({ id: 'p1' })
+    const { calls, container } = await setup(route({
+      '/plans': () => ({ body: { plans: [planFixture({ id: 'p2', name: '去静音竖版', effects: [cleanFx], lastRenderId: 'r2' }), keep] } }),
+      '/plans/delete': () => ({ body: { plans: [keep] } })
+    }))
+    await openTab(container, 'studio')
+    await act(async () => {})
+    await act(async () => { container.querySelector('.vw-plan-acts [aria-label="删除方案"]').click() })
+    await wait(0)
+    expect(window.confirm).toHaveBeenCalledWith('删除这个方案？成片文件不会被删掉。')
+    expect(calls.find(entry => entry.url.endsWith('/plans/delete')).body).toEqual({ id: 'p2' })
+    expect([...container.querySelectorAll('.vw-plan-row')].map(row => row.getAttribute('data-plan'))).toEqual(['p1'])
+    expect(container.querySelector('.vw-plan-row[data-plan="p1"]').getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('.vw-toast').textContent).toBe('方案已删除')
+  })
+
+  it('renames a plan in place and duplicates it next to the original', async () => {
+    let plans = [planFixture({ id: 'p1', name: '扫光版' })]
+    const { calls, container } = await setup(route({
+      '/plans': entry => entry.method === 'POST'
+        ? { body: { plan: planFixture({ id: 'p3', name: entry.body.name, effects: entry.body.effects, updatedAt: 7 }) } }
+        : { body: { plans } },
+      '/plans/update': entry => {
+        plans = plans.map(plan => plan.id === entry.body.id ? { ...plan, name: entry.body.name, updatedAt: 6 } : plan)
+        return { body: { plan: plans[0] } }
+      }
+    }))
+    await openTab(container, 'studio')
+    await act(async () => {})
+    await act(async () => { container.querySelector('.vw-plan-acts [aria-label="重命名"]').click() })
+    const input = container.querySelector('.vw-plan-rename input')
+    await act(async () => { setValue(input, '扫光精剪') })
+    await act(async () => { input.form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    await wait(0)
+    expect(calls.filter(entry => entry.url.endsWith('/plans/update')).map(entry => entry.body)).toEqual([{ id: 'p1', name: '扫光精剪' }])
+    expect(container.querySelector('.vw-plan-name').textContent).toBe('扫光精剪')
+
+    await act(async () => { container.querySelector('.vw-plan-acts [aria-label="复制"]').click() })
+    await wait(0)
+    expect(calls.find(entry => entry.url.endsWith('/plans') && entry.method === 'POST').body)
+      .toEqual({ downloadId: 'd1', name: '扫光精剪 (2)', effects: [sweepFx], trim: null, aspect: 'source', fit: 'pad' })
+    expect(container.querySelector('.vw-plan-row[data-plan="p3"]').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('turns a breakdown into a plan draft on the picked original', async () => {
+    const breakdown = {
+      status: 'done',
+      result: {
+        url: repPost.url, platform: 'youtube', title: repPost.title, hook: '镜头直接怼进人堆',
+        timeline: [{ t: '00:24', label: '赶集开场', note: '俯拍人流再落下' }],
+        highlights: [{ t: '00:30', why: '摊主砍价最常被回看' }],
+        visual: '手持跟拍', why: '集市声音密度高', shoot: ['先去早市收声'], basis: ['public', 'meta'], model: 'test-model', generatedAt: 1
+      }
+    }
+    let plans = []
+    let draftBody = null
+    const { container } = await setup(topicRoutes({
+      '/topic-center': () => ({ body: repPayload() }),
+      '/topic-center/breakdown': () => ({ body: { breakdown } }),
+      '/plans': () => ({ body: { plans } }),
+      '/plans/from-breakdown': entry => {
+        draftBody = entry.body
+        plans = [planFixture({ id: 'p9', name: '拆解草稿', effects: [{ type: 'sweep' }], updatedAt: 8 })]
+        return { body: { plan: plans[0] } }
+      }
+    }))
+    await openTab(container, 'topics')
+    await openLegacy(container)
+    await act(async () => { container.querySelector('.vw-tc-break-btn').click() })
+    await act(async () => {})
+    await act(async () => { container.querySelector('.vw-tc-break-foot [data-action="plan"]').click() })
+    const picker = container.querySelector('.vw-plan-picker')
+    expect(picker).not.toBeNull()
+    expect(picker.querySelector('.vw-plan-source[data-source="d1"]')).not.toBeNull()
+    await act(async () => { picker.querySelector('.vw-plan-source[data-source="d1"]').click() })
+    await wait(0)
+    expect(draftBody.downloadId).toBe('d1')
+    expect(draftBody.breakdown.url).toBe(repPost.url)
+    expect(draftBody.breakdown.hook).toBe('镜头直接怼进人堆')
+    expect(container.querySelector('.vw-plan-picker')).toBeNull()
+    expect(navTab(container, 'studio').getAttribute('aria-current')).toBe('page')
+    const row = container.querySelector('.vw-plan-row[data-plan="p9"]')
+    expect(row.getAttribute('aria-pressed')).toBe('true')
+    expect(row.getAttribute('data-status')).toBe('draft')
+    expect(container.querySelector('.vw-plan-dirty')).toBeNull()
+    expect(container.querySelector('[data-action="render-plan"]').disabled).toBe(false)
+  })
+
+  it('keeps the plan rail and its meta lines inside a narrow studio', async () => {
+    await act(async () => { setViewport(700) })
+    const { container } = await setup(route({
+      '/plans': () => ({ body: { plans: [planFixture({ id: 'p2', name: '去静音竖版', effects: [cleanFx], trim: { start: 6, end: 60 }, aspect: '9:16', lastRenderId: 'r2' })] } })
+    }))
+    await openTab(container, 'studio')
+    await act(async () => {})
+    expect(container.querySelector('.vw-root').getAttribute('data-narrow')).toBe('true')
+    expect(container.querySelector('.vw-studio-fx .vw-plans')).not.toBeNull()
+    expect(container.querySelector('.vw-plan-row .vw-plan-name')).not.toBeNull()
+    const css = document.getElementById('dsh-video-workbench-style').textContent
+    expect(css).toContain('.vw-plan-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto')
+    expect(css).toContain('.vw-plan-name{grid-column:2;min-width:0')
+    expect(css).toMatch(/\.vw-studio-fx\{[^}]*overflow-x:hidden/)
+  })
+
+  it('renders the plan rail in English', async () => {
+    installFetch(route({
+      '/plans': () => ({ body: { plans: [planFixture({ id: 'p2', name: 'Clean cut', effects: [cleanFx], aspect: '9:16', lastRenderId: 'r2' }), planFixture({ id: 'p1', name: 'Sweep' })] } })
+    }))
+    const plugin = await loadClient()
+    const host = hostContext('en')
+    await act(async () => { plugin.apply(host.ctx) })
+    const container = await mount(host)
+    await act(async () => {})
+    await openTab(container, 'studio')
+    await act(async () => {})
+    expect(container.querySelector('.vw-plans').getAttribute('aria-label')).toBe('Plans')
+    expect([...container.querySelectorAll('.vw-plan-state')].map(node => node.textContent)).toEqual(['Rendered', 'Draft'])
+    expect(container.querySelector('.vw-plan-new').textContent).toBe('New plan')
+    expect(container.querySelector('[data-action="render-plan"]').textContent).toBe('Up to date')
+    await act(async () => { studioPlans(container, 'sweep').click() })
+    expect(container.querySelector('.vw-plan-dirty').textContent).toBe('Unrendered changes')
+    expect(container.querySelector('[data-action="render-plan"]').textContent).toBe('Render changes')
+  })
 })

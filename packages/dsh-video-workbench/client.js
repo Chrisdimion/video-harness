@@ -71,6 +71,13 @@ window.__ModuleLoader__.load({
         pageFallback: '未登录时，接口要求验证就改读搜索页', partialVerify: '部分结果：B 站要求验证',
         cancelDownload: '取消', retry: '重试', reveal: '在文件夹中显示', revealFinder: '在 Finder 中显示', clearDone: '清除已完成',
         recutStart: '开始剪辑', recutEffects: '效果',
+        planLabel: '方案', planNew: '新建方案', planUntitled: '未命名方案', planRename: '重命名', planDuplicate: '复制',
+        planDelete: '删除方案', planConfirmDelete: '删除这个方案？成片文件不会被删掉。', planNamePlaceholder: '方案名称',
+        planDraft: '草稿', planRendered: '已渲染', planDirty: '有未渲染的改动', planLatest: '已是最新',
+        planRender: '渲染', planRenderChanges: '渲染改动', planChanged: '已改动',
+        planFromBreakdown: '套成剪辑方案', planPickSource: '选一条原片', planPickEmpty: '还没有下载好的原片。',
+        planCreated: '已建方案', planDeleted: '方案已删除', planFailed: '方案没保存成功，请重试。', planSaveFailed: '方案保存失败',
+        planEmpty: '还没有方案，改一项就能渲染。',
         'effect.clean': '去静音', 'effect.jump': '跳切', 'effect.decimate': '抽帧', 'effect.sweep': '扫光',
         'effect.clean.conflict': '与跳切互斥', 'effect.jump.conflict': '与去静音互斥',
         'param.threshold': '阈值', 'param.minSilence': '最短静音', 'param.padding': '留白',
@@ -413,6 +420,13 @@ window.__ModuleLoader__.load({
         pageFallback: 'When signed out and the API asks for verification, read the search page', partialVerify: 'Partial results: Bilibili asked for verification',
         cancelDownload: 'Cancel', retry: 'Retry', reveal: 'Show in folder', revealFinder: 'Show in Finder', clearDone: 'Clear finished',
         recutStart: 'Start re-cut', recutEffects: 'Effects',
+        planLabel: 'Plans', planNew: 'New plan', planUntitled: 'Untitled plan', planRename: 'Rename', planDuplicate: 'Duplicate',
+        planDelete: 'Delete plan', planConfirmDelete: 'Delete this plan? Rendered files stay on disk.', planNamePlaceholder: 'Plan name',
+        planDraft: 'Draft', planRendered: 'Rendered', planDirty: 'Unrendered changes', planLatest: 'Up to date',
+        planRender: 'Render', planRenderChanges: 'Render changes', planChanged: 'Changed',
+        planFromBreakdown: 'Use as edit plan', planPickSource: 'Pick an original', planPickEmpty: 'No downloaded originals yet.',
+        planCreated: 'Plan created', planDeleted: 'Plan deleted', planFailed: 'That plan did not save. Try again.', planSaveFailed: 'Plan save failed',
+        planEmpty: 'No plan yet — change anything and render.',
         'effect.clean': 'Remove silence', 'effect.jump': 'Jump cuts', 'effect.decimate': 'Decimate', 'effect.sweep': 'Light sweep',
         'effect.clean.conflict': 'Not with jump cuts', 'effect.jump.conflict': 'Not with silence removal',
         'param.threshold': 'Threshold', 'param.minSilence': 'Min silence', 'param.padding': 'Padding',
@@ -1543,6 +1557,61 @@ window.__ModuleLoader__.load({
       return problems
     }
 
+    const PLAN_ASPECTS = ['source', '9:16', '16:9']
+    const PLAN_FITS = ['pad', 'crop']
+
+    /** A saved plan stores effects as a flat array; the form works on picked + values. */
+    function fxFromEffects(effects) {
+      const fx = initialEffects()
+      const picked = []
+      for (const effect of Array.isArray(effects) ? effects : []) {
+        if (!EFFECT_ORDER.includes(effect?.type) || picked.includes(effect.type)) continue
+        picked.push(effect.type)
+        for (const field of EFFECT_SPEC[effect.type]) {
+          const value = Number(effect[field.key])
+          fx.values[effect.type][field.key] = String(Number.isFinite(value) ? Math.min(field.max, Math.max(field.min, value)) : field.value)
+        }
+      }
+      fx.picked = EFFECT_ORDER.filter(type => picked.includes(type))
+      return fx
+    }
+
+    function planEffectsOf(fx) {
+      return EFFECT_ORDER.filter(type => fx.picked.includes(type))
+        .map(type => ({ type, ...Object.fromEntries(EFFECT_SPEC[type].map(field => [field.key, Number(fx.values[type][field.key])])) }))
+    }
+
+    /** Missing or out-of-range saved params fall back to the form default, so drafts never read as dirty. */
+    function storedEffectValue(effect, field) {
+      const value = Number(effect?.[field.key])
+      return Number.isFinite(value) ? Math.min(field.max, Math.max(field.min, value)) : field.value
+    }
+
+    /** Compares effect arrays on the contract fields only, so stray keys never mark a plan dirty. */
+    function sameEffects(left, right) {
+      const norm = list => (Array.isArray(list) ? list : []).filter(effect => effect && EFFECT_ORDER.includes(effect.type))
+        .map(effect => ({ type: effect.type, values: EFFECT_SPEC[effect.type].map(field => storedEffectValue(effect, field)) }))
+        .sort((one, two) => EFFECT_ORDER.indexOf(one.type) - EFFECT_ORDER.indexOf(two.type))
+      return JSON.stringify(norm(left)) === JSON.stringify(norm(right))
+    }
+
+    const trimWindowOf = (from, to, trimmed) => trimmed ? { start: Number(from.toFixed(3)), end: Number(to.toFixed(3)) } : null
+    function planWindowOf(trim, total) {
+      const start = Number(trim?.start)
+      const end = Number(trim?.end)
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
+      if (start <= 0.01 && (!(total > 0) || end >= total - 0.01)) return null
+      return { start, end }
+    }
+    function sameTrim(left, right) {
+      const norm = window => {
+        const start = Number(window?.start)
+        const end = Number(window?.end)
+        return Number.isFinite(start) && Number.isFinite(end) && end > start ? `${start.toFixed(2)}|${end.toFixed(2)}` : ''
+      }
+      return norm(left) === norm(right)
+    }
+
     function fxHint(t, type, values) {
       const params = {}
       for (const field of EFFECT_SPEC[type]) params[field.key] = clampNumber(values[field.key], field)
@@ -1588,6 +1657,7 @@ window.__ModuleLoader__.load({
           fans: video?.fans ?? null, pic: video?.pic || null, typename: video?.typename ?? null,
           status: item.status, progress: done ? 100 : item.progress ?? 0, error: item.error || null, message: item.message || null,
           effects: kind === 'render' ? item.effects || [] : null,
+          planId: kind === 'render' ? item.planId || null : null,
           file: done ? (kind === 'source' ? item.file || item.output : item.output) || null : null,
           exists: done, size: null, duration: Number.isFinite(video?.duration) ? video.duration : null,
           width: null, height: null, codec: null, fps: null,
@@ -2731,7 +2801,7 @@ small{color:#8b867f}
           h('small', null, t('tcHeat'))))
     }
 
-    function TopicDetail({ t, topic, rank, quota, calls, onCopy, onCopyWechat, onMake, onNotify }) {
+    function TopicDetail({ t, topic, rank, quota, calls, onCopy, onCopyWechat, onMake, onNotify, onPlan }) {
       const [breaks, setBreaks] = useState({})
       const [openRep, setOpenRep] = useState('')
       const alive = useRef(true)
@@ -2834,6 +2904,8 @@ small{color:#8b867f}
             h('h4', null, t('tcBreakShoot')),
             h('ol', { className: 'vw-tc-break-shoot' }, shoot.map((line, at) => h('li', { key: at }, line)))) : null,
           h('div', { className: 'vw-tc-break-foot' },
+            onPlan ? h('button', { type: 'button', className: 'vw-tc-break-act', 'data-action': 'plan', onClick: () => onPlan({ ...result, url }) },
+              h(Icon, { name: 'scissors', size: 11 }), t('planFromBreakdown')) : null,
             h('button', { type: 'button', className: 'vw-tc-break-act', onClick: () => void copyBreak(state, url) }, t('tcBreakCopy')),
             result.model ? h('small', null, String(result.model)) : null))
       }
@@ -2928,7 +3000,7 @@ small{color:#8b867f}
         })))
     }
 
-    function TopicsView({ t, data, latestSet, drafting, onDraft, watchId, onOpenVideo, onBoard, notify, onSettings, onMakeTopic }) {
+    function TopicsView({ t, data, latestSet, drafting, onDraft, watchId, onOpenVideo, onBoard, notify, onSettings, onMakeTopic, onBreakdownPlan }) {
       const [focus, setFocus] = useState('')
       const [error, setError] = useState(null)
       const [demand, setDemand] = useState({ groups: [], sample: null, warnings: [] })
@@ -3097,6 +3169,7 @@ small{color:#8b867f}
           t, topic: active, rank: Math.max(0, activeIndex), quota: snapshot?.quota, calls,
           onNotify: notify,
           onMake: onMakeTopic && active ? () => onMakeTopic(active) : null,
+          onPlan: onBreakdownPlan || null,
           onCopy: kind => {
             if (!active) return
             if (kind === 'short') void copyShort(active)
@@ -3424,25 +3497,26 @@ small{color:#8b867f}
       return String(next)
     }
 
-    function FxCard({ t, type, fx, problems, onToggle, onValue, onSettle }) {
+    function FxCard({ t, type, fx, problems, changed, changedParams, onToggle, onValue, onSettle }) {
       const on = fx.picked.includes(type)
       const blocked = !on && ((type === 'clean' && fx.picked.includes('jump')) || (type === 'jump' && fx.picked.includes('clean')))
       const values = fx.values[type]
-      return h('div', { className: 'vw-fx', 'data-effect': type, 'data-on': on ? 'true' : 'false', 'data-blocked': blocked ? 'true' : 'false' },
+      return h('div', { className: 'vw-fx', 'data-effect': type, 'data-on': on ? 'true' : 'false', 'data-blocked': blocked ? 'true' : 'false', 'data-changed': changed ? 'true' : undefined },
         h('button', {
           type: 'button', className: 'vw-fx-top', role: 'switch', 'aria-checked': on ? 'true' : 'false',
           'aria-disabled': blocked ? 'true' : undefined, onClick: () => { if (!blocked) onToggle(type) }
         },
         h('span', { className: 'vw-fx-ic' }, h(Icon, { name: FX_ICON[type], size: 13 })),
-        h('span', { className: 'vw-fx-name' }, effectLabel(t, type), h('em', null, fxHint(t, type, values))),
+        h('span', { className: 'vw-fx-name' }, effectLabel(t, type), changed ? h('i', { className: 'vw-chg', role: 'img', 'aria-label': t('planChanged') }) : null, h('em', null, fxHint(t, type, values))),
         h('i', { className: 'vw-switch', 'aria-hidden': 'true' })),
         blocked ? h('p', { className: 'vw-fx-why' }, t(`effect.${type}.conflict`)) : null,
         on ? h('div', { className: 'vw-params' }, EFFECT_SPEC[type].map(field => {
           const id = `vw-fx-${type}-${field.key}`
           const issue = problems[`${type}.${field.key}`]
           const label = t(`param.${field.key}`)
-          return h('div', { key: field.key, className: 'vw-param', 'data-param': field.key },
-            h('label', { htmlFor: `${id}-n` }, label),
+          const moved = changedParams?.has(`${type}.${field.key}`)
+          return h('div', { key: field.key, className: 'vw-param', 'data-param': field.key, 'data-changed': moved ? 'true' : undefined },
+            h('label', { htmlFor: `${id}-n` }, label, moved ? h('i', { className: 'vw-chg', role: 'img', 'aria-label': t('planChanged') }) : null),
             h('span', { className: 'vw-param-value' },
               h('input', {
                 id: `${id}-n`, type: 'number', inputMode: 'decimal', min: field.min, max: field.max, step: field.step,
@@ -3471,7 +3545,7 @@ small{color:#8b867f}
      * previews the kept window from its start. Drag visuals stay local to this
      * component, so a burst of pointer moves never re-renders the studio.
      */
-    function Timeline({ t, total, cuts, silences, analysis, jump, clean, time, trim, film, onSeek, onTrim, onScrub }) {
+    function Timeline({ t, total, cuts, silences, analysis, jump, clean, time, trim, film, changed, onSeek, onTrim, onScrub }) {
       const [drag, setDrag] = useState(null)
       const [draft, setDraft] = useState(null)
       const [draftTrim, setDraftTrim] = useState(null)
@@ -3645,7 +3719,9 @@ small{color:#8b867f}
         hover !== null && ready ? h('span', { className: 'vw-tl-tip', style: { left: pct(hover) }, 'aria-hidden': 'true' }, timecode(hover)) : null),
         h('p', { className: 'vw-tl-legend' },
           h('span', null, h('i', { className: 'vw-lg-keep' }), t('keep')),
-          trimmed ? h('span', { className: 'vw-tl-window' }, h('i', { className: 'vw-lg-window' }), `${timecode(from)} – ${timecode(to)}`) : null,
+          trimmed ? h('span', { className: 'vw-tl-window', 'data-changed': changed ? 'true' : undefined },
+            h('i', { className: 'vw-lg-window' }), `${timecode(from)} – ${timecode(to)}`,
+            changed ? h('i', { className: 'vw-chg', role: 'img', 'aria-label': t('planChanged') }) : null) : null,
           jump ? h('span', null, h('i', { className: 'vw-lg-remove' }), t('jumpRemoved', { count: cuts.length })) : null,
           clean ? h('span', { 'data-analysis': analysis.status, role: analysis.status === 'error' ? 'alert' : undefined },
             h('i', { className: 'vw-lg-silence' }),
@@ -3688,7 +3764,7 @@ small{color:#8b867f}
         })) : h('p', { className: 'vw-q-empty' }, t('queueEmpty')))
     }
 
-    function StudioView({ t, sources, renders, records, project, selectedId, onSelect, onSubmit, onAction, onClear, onBoard, onPackage }) {
+    function StudioView({ t, sources, renders, records, project, selectedId, onSelect, onSubmit, onAction, onClear, onBoard, onPackage, notify, onRefresh, focusPlan, onFocusPlan }) {
       const [fx, setFx] = useState(initialEffects)
       const projectId = project?.id || null
       const [aspect, setAspect] = useState(projectId ? '9:16' : 'source')
@@ -3701,6 +3777,11 @@ small{color:#8b867f}
       const [trim, setTrim] = useState({ in: 0, out: null })
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState(null)
+      const [plans, setPlans] = useState(null)
+      const [planId, setPlanId] = useState(null)
+      const [planError, setPlanError] = useState(null)
+      const [renaming, setRenaming] = useState(false)
+      const [nameDraft, setNameDraft] = useState('')
       const videoRef = useRef(null)
       const mediaRef = useRef({ ready: false, cache: new Map() })
       const [playSrc, setPlaySrc] = useState(null)
@@ -3715,9 +3796,43 @@ small{color:#8b867f}
       const SEEK_GAP = 100
       const ready = sources.filter(item => item.status === 'done' && item.exists !== false)
       const source = ready.find(item => item.id === selectedId) || ready[0] || null
-      const output = source ? renders.find(item => item.downloadId === source.id && item.status === 'done' && item.mediaUrl && item.exists !== false) : null
+      const plansOn = Array.isArray(plans)
+      const sourcePlans = plansOn ? plans.filter(item => item?.downloadId === source?.id) : []
+      const plan = sourcePlans.find(item => item.id === planId) || null
+      const planRender = plan ? renders.find(item => item.planId === plan.id && item.status === 'done' && item.mediaUrl && item.exists !== false) : null
+      const output = planRender || (source ? renders.find(item => item.downloadId === source.id && item.status === 'done' && item.mediaUrl && item.exists !== false) : null)
       const queue = renders
       useEffect(() => { setTime(0); setMediaDuration(null); setTrim({ in: 0, out: null }); setCompare('before'); setError(null) }, [source?.id])
+
+      const loadPlans = async () => {
+        try {
+          const reply = await request('/plans')
+          setPlans(Array.isArray(reply?.plans) ? reply.plans : null)
+        } catch { setPlans(null) }
+      }
+      useEffect(() => { void loadPlans() }, [])
+      useEffect(() => {
+        if (!plansOn) return
+        const list = plans.filter(item => item?.downloadId === source?.id)
+        const wanted = focusPlan?.planId && list.some(item => item.id === focusPlan.planId) ? focusPlan.planId : null
+        if (wanted) { setPlanId(wanted); onFocusPlan?.(); return }
+        if (planId && list.some(item => item.id === planId)) return
+        setPlanId(list[0]?.id || null)
+      }, [plans, source?.id, focusPlan?.planId])
+      const hydrated = useRef('')
+      useEffect(() => {
+        if (!plan) return
+        const key = `${plan.id}|${plan.updatedAt || plan.createdAt || ''}`
+        if (hydrated.current === key) return
+        hydrated.current = key
+        setFx(fxFromEffects(plan.effects))
+        setAspect(PLAN_ASPECTS.includes(plan.aspect) ? plan.aspect : 'source')
+        setFit(PLAN_FITS.includes(plan.fit) ? plan.fit : 'pad')
+        const start = Number(plan.trim?.start)
+        const end = Number(plan.trim?.end)
+        setTrim(Number.isFinite(start) && Number.isFinite(end) && end > start ? { in: start, out: end } : { in: 0, out: null })
+        setRenaming(false)
+      }, [plan?.id, plan?.updatedAt])
 
       const problems = effectProblems(fx)
       const invalid = Object.keys(problems).length > 0
@@ -3728,7 +3843,7 @@ small{color:#8b867f}
       const to = total > 0 ? Math.min(total, Math.max(trim.out ?? total, from + gap)) : 0
       const trimmed = total > 0 && (from > 0.01 || to < total - 0.01)
       const span = Math.max(0, to - from)
-      const window = trimmed ? { start: from, end: to } : null
+      const trimWindow = trimmed ? { start: from, end: to } : null
       const value = (type, key) => Number(fx.values[type][key])
       const jumpOn = chosen.includes('jump')
       const cleanOn = chosen.includes('clean')
@@ -3739,6 +3854,33 @@ small{color:#8b867f}
         .map(item => ({ start: Math.max(from, item.start), end: Math.min(to, item.end) }))
         .filter(item => item.end - item.start > 0.01) : []
       const removed = [...cuts, ...silenceCuts(silences, problems['clean.padding'] ? 0 : value('clean', 'padding'))].reduce((sum, item) => sum + (item.end - item.start), 0)
+
+      const baseEffects = plan ? plan.effects || [] : []
+      const baseWindow = plan ? planWindowOf(plan.trim, total) : null
+      const baseAspect = plan ? (PLAN_ASPECTS.includes(plan.aspect) ? plan.aspect : 'source') : (projectId ? '9:16' : 'source')
+      const baseFit = plan ? (PLAN_FITS.includes(plan.fit) ? plan.fit : 'pad') : 'pad'
+      const draftWindow = trimWindow ? trimWindowOf(from, to, trimmed) : null
+      const effectsDirty = plansOn && !sameEffects(planEffectsOf(fx), baseEffects)
+      const trimDirty = plansOn && !sameTrim(draftWindow, baseWindow)
+      const aspectDirty = plansOn && aspect !== baseAspect
+      const fitDirty = plansOn && aspect !== 'source' && fit !== baseFit
+      const dirty = effectsDirty || trimDirty || aspectDirty || fitDirty
+      const planAction = dirty ? 'planRenderChanges' : plan && plan.lastRenderId ? 'planLatest' : 'planRender'
+      const canRenderPlan = plansOn && (dirty || Boolean(plan && !plan.lastRenderId))
+      const changedFx = new Set(plan ? EFFECT_ORDER.filter(type => {
+        const saved = baseEffects.find(effect => effect?.type === type)
+        if (Boolean(saved) !== fx.picked.includes(type)) return true
+        if (!saved) return false
+        return EFFECT_SPEC[type].some(field => Number(fx.values[type][field.key]) !== storedEffectValue(saved, field))
+      }) : [])
+      const changedParams = new Set()
+      if (plansOn) for (const type of fx.picked) {
+        const saved = baseEffects.find(effect => effect?.type === type)
+        if (!saved) continue
+        for (const field of EFFECT_SPEC[type]) {
+          if (Number(fx.values[type][field.key]) !== storedEffectValue(saved, field)) changedParams.add(`${type}.${field.key}`)
+        }
+      }
 
       useEffect(() => {
         if (!analysisKey) return
@@ -3776,11 +3918,97 @@ small{color:#8b867f}
           await onSubmit({
             downloadId: source.id,
             effects: chosen.map(type => ({ type, ...Object.fromEntries(EFFECT_SPEC[type].map(field => [field.key, Number(fx.values[type][field.key])])) })),
-            ...(window ? { trim: { start: Number(from.toFixed(3)), end: Number(to.toFixed(3)) } } : {}),
+            ...(trimWindow ? { trim: { start: Number(from.toFixed(3)), end: Number(to.toFixed(3)) } } : {}),
             ...(aspect !== 'source' || projectId ? { aspect, fit } : {}),
             ...(projectId ? { projectId } : {})
           })
         } catch (failure) { setError(failure?.code || 'RENDER_FAILED') } finally { setBusy(false) }
+      }
+      const planBody = () => ({
+        effects: planEffectsOf(fx),
+        trim: trimWindow ? { start: Number(from.toFixed(3)), end: Number(to.toFixed(3)) } : null,
+        aspect, fit
+      })
+      const storePlan = next => {
+        if (!next || typeof next.id !== 'string') return
+        setPlans(current => {
+          const list = Array.isArray(current) ? current : []
+          return list.some(item => item.id === next.id) ? list.map(item => item.id === next.id ? next : item) : [next, ...list]
+        })
+      }
+      const defaultPlanName = () => `${t('planUntitled')} ${sourcePlans.length + 1}`
+      const createPlan = async seed => {
+        if (!source) return null
+        setPlanError(null)
+        try {
+          const reply = await request('/plans', {
+            method: 'POST',
+            body: { downloadId: source.id, name: defaultPlanName(), ...(projectId ? { projectId } : {}), ...(seed || planBody()) }
+          })
+          if (reply?.plan) { storePlan(reply.plan); setPlanId(reply.plan.id) }
+          return reply?.plan || null
+        } catch (failure) { setPlanError(failure?.code || 'PLAN_FAILED'); return null }
+      }
+      /** Saves the draft into the active plan (or a new one), then queues exactly that plan. */
+      const renderPlan = async () => {
+        if (!source || busy || invalid || (!dirty && plan?.lastRenderId)) return
+        setBusy(true)
+        setPlanError(null)
+        try {
+          let saved = plan
+          if (saved && dirty) {
+            const reply = await request('/plans/update', { method: 'POST', body: { id: saved.id, ...planBody() } })
+            saved = reply?.plan || saved
+            storePlan(saved)
+          } else if (!saved) {
+            saved = await createPlan()
+            if (!saved) return
+          }
+          const reply = await request('/plans/render', { method: 'POST', body: { id: saved.id } })
+          if (reply?.plan) storePlan(reply.plan)
+          setPlanId(saved.id)
+          notify?.(t('renderQueuedToast'))
+          onRefresh?.()
+          await loadPlans()
+        } catch (failure) { setPlanError(failure?.code || 'RENDER_FAILED') } finally { setBusy(false) }
+      }
+      const renamePlan = async name => {
+        setRenaming(false)
+        const clean = String(name || '').trim().slice(0, 60)
+        if (!plan || !clean || clean === plan.name) return
+        setPlanError(null)
+        try {
+          const reply = await request('/plans/update', { method: 'POST', body: { id: plan.id, name: clean } })
+          storePlan(reply?.plan || { ...plan, name: clean })
+        } catch (failure) { setPlanError(failure?.code || 'PLAN_FAILED') }
+      }
+      const duplicatePlan = async () => {
+        if (!plan) return
+        setPlanError(null)
+        const base = plan.name || t('planUntitled')
+        let index = 2
+        while (sourcePlans.some(item => item.name === `${base} (${index})`)) index += 1
+        try {
+          const reply = await request('/plans', {
+            method: 'POST',
+            body: {
+              downloadId: plan.downloadId, name: `${base} (${index})`,
+              effects: plan.effects || [], trim: plan.trim || null, aspect: plan.aspect || 'source', fit: plan.fit || 'pad',
+              ...(plan.projectId ? { projectId: plan.projectId } : {})
+            }
+          })
+          if (reply?.plan) { storePlan(reply.plan); setPlanId(reply.plan.id) }
+        } catch (failure) { setPlanError(failure?.code || 'PLAN_FAILED') }
+      }
+      const deletePlan = async () => {
+        if (!plan || !window.confirm(t('planConfirmDelete'))) return
+        setPlanError(null)
+        try {
+          const reply = await request('/plans/delete', { method: 'POST', body: { id: plan.id } })
+          setPlans(Array.isArray(reply?.plans) ? reply.plans : (plans || []).filter(item => item.id !== plan.id))
+          setPlanId(null)
+          notify?.(t('planDeleted'))
+        } catch (failure) { setPlanError(failure?.code || 'PLAN_FAILED') }
       }
       /**
        * One seek may be in flight at a time. Pointer scrubbing fires far faster
@@ -4107,7 +4335,9 @@ small{color:#8b867f}
       const limit = targets.includes('youtube') ? 180 : targets.includes('tiktok') ? 600 : null
       const outLength = Math.max(0, (trimmed ? span : total) - removed)
       const frame = h('section', { className: 'vw-frame', 'aria-label': t('aspect.label') },
-        h('div', { className: 'vw-fx-head' }, h('b', null, t('aspect.label')), aspect !== 'source' ? h('span', { className: 'vw-num' }, aspect) : null),
+        h('div', { className: 'vw-fx-head' },
+          h('b', null, t('aspect.label'), aspectDirty || fitDirty ? h('i', { className: 'vw-chg', role: 'img', 'aria-label': t('planChanged') }) : null),
+          aspect !== 'source' ? h('span', { className: 'vw-num' }, aspect) : null),
         h(Seg, {
           label: t('aspect.label'), value: aspect, onChange: setAspect,
           options: [['source', t('aspect.source')], ['9:16', t('aspect.vertical')], ['16:9', t('aspect.horizontal')]]
@@ -4118,6 +4348,43 @@ small{color:#8b867f}
         project ? h('ul', { className: 'vw-frame-notes' },
           limit && outLength > limit ? h('li', { className: 'vw-bad', 'data-warn': 'length' }, t('aspect.tooLong', { length: timecode(outLength), limit: t('minutes', { n: limit / 60 }) })) : null,
           h('li', { className: 'vw-frame-project' }, t('aspect.project', { title: project.title || '' }))) : null)
+
+      const planMeta = item => [effectList(t, item.effects).join(' + ') || t('recut.none'), item.aspect && item.aspect !== 'source' ? item.aspect : t('aspect.source')].join(' · ')
+      const planRail = plansOn ? h('section', { className: 'vw-plans', 'aria-label': t('planLabel') },
+        h('div', { className: 'vw-fx-head' },
+          h('b', null, t('planLabel')),
+          dirty ? h('span', { className: 'vw-plan-dirty', role: 'status' }, t('planDirty')) : h('span', { className: 'vw-num' }, String(sourcePlans.length))),
+        sourcePlans.length ? h('ul', { className: 'vw-plan-list' }, sourcePlans.map(item => {
+          const current = item.id === planId
+          const status = current && dirty ? 'dirty' : item.lastRenderId ? 'rendered' : 'draft'
+          return h('li', { key: item.id, 'data-plan': item.id },
+            h('button', {
+              type: 'button', className: 'vw-plan-row', 'data-plan': item.id, 'data-active': current ? 'true' : 'false', 'data-status': status,
+              'aria-pressed': current ? 'true' : 'false', onClick: () => { if (!busy) { setPlanId(item.id); setPlanError(null) } }
+            },
+              h('i', { className: 'vw-plan-dot', 'data-status': status, 'aria-hidden': 'true' }),
+              h('span', { className: 'vw-plan-name', title: item.name || '' }, item.name || t('planUntitled')),
+              h('span', { className: 'vw-plan-meta' }, planMeta(item)),
+              h('em', { className: 'vw-plan-state' }, t(status === 'rendered' ? 'planRendered' : status === 'dirty' ? 'planDirty' : 'planDraft'))))
+        })) : h('p', { className: 'vw-plan-empty' }, t('planEmpty')),
+        renaming && plan ? h('form', {
+          className: 'vw-plan-rename',
+          onSubmit: event => { event.preventDefault(); void renamePlan(nameDraft) }
+        },
+          h('input', {
+            autoFocus: true, value: nameDraft, maxLength: 60, 'aria-label': t('planRename'), placeholder: t('planNamePlaceholder'),
+            onChange: event => setNameDraft(event.target.value),
+            onBlur: event => { if (!event.currentTarget.form?.contains(event.relatedTarget)) void renamePlan(nameDraft) },
+            onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); setRenaming(false) } }
+          }),
+          h('button', { type: 'submit', className: 'vw-icon', 'aria-label': t('save'), title: t('save') }, h(Icon, { name: 'check', size: 12 })))
+          : h('div', { className: 'vw-plan-tools' },
+            h('button', { type: 'button', className: 'vw-plan-new', disabled: busy, onClick: () => { void createPlan() } },
+              h(Icon, { name: 'plus', size: 12 }), t('planNew')),
+            plan ? h('span', { className: 'vw-plan-acts' },
+              h('button', { type: 'button', className: 'vw-icon', 'aria-label': t('planRename'), title: t('planRename'), onClick: () => { setNameDraft(plan.name || ''); setRenaming(true) } }, h(Icon, { name: 'doc', size: 12 })),
+              h('button', { type: 'button', className: 'vw-icon', 'aria-label': t('planDuplicate'), title: t('planDuplicate'), onClick: () => { void duplicatePlan() } }, h(Icon, { name: 'copy', size: 12 })),
+              h('button', { type: 'button', className: 'vw-icon', 'aria-label': t('planDelete'), title: t('planDelete'), onClick: () => { void deletePlan() } }, h(Icon, { name: 'trash', size: 12 }))) : null)) : null
 
       const list = h('aside', { className: 'vw-studio-side', 'aria-label': t('libSources') },
         h('div', { className: 'vw-rail-head' }, h('span', { className: 'vw-rail-label' }, t('libSources')), h('span', { className: 'vw-num vw-rail-label' }, String(ready.length))),
@@ -4197,21 +4464,28 @@ small{color:#8b867f}
                 t(id === 'before' ? 'compareBefore' : 'compareAfter'))))),
           h(Timeline, {
             t, total, cuts, silences: silenceCuts(silences, 0), analysis: analysisKey ? (analysis.key === analysisKey ? analysis : { status: 'loading' }) : analysis,
-            jump: jumpOn, clean: cleanOn, time, trim: { in: from, out: to }, film, onSeek: seek,
+            jump: jumpOn, clean: cleanOn, time, trim: { in: from, out: to }, film, changed: trimDirty, onSeek: seek,
             onTrim: next => setTrim({ in: next.in, out: next.out }), onScrub: playing => playing ? scrub() : resume()
           })),
         h('aside', { className: 'vw-studio-fx' },
+          planRail,
           frame,
           h('div', { className: 'vw-fx-head' }, h('b', null, t('recutEffects')), h('span', { className: 'vw-num' }, `${chosen.length}/${EFFECT_ORDER.length}`)),
           h('div', { role: 'group', 'aria-label': t('recutEffects') },
-            EFFECT_ORDER.map(type => h(FxCard, { key: type, t, type, fx, problems, onToggle: toggle, onValue: update, onSettle: settle }))),
+            EFFECT_ORDER.map(type => h(FxCard, { key: type, t, type, fx, problems, changed: changedFx.has(type), changedParams, onToggle: toggle, onValue: update, onSettle: settle }))),
           h('div', { className: 'vw-fx-summary' },
             h('b', null, chosen.length ? t('recut.summary', { effects: chosen.map(type => effectLabel(t, type)).join(' · ') }) : t('recut.none'))),
           error ? h('p', { className: 'vw-error', role: 'alert' }, failureText(t, error, t('error.RENDER_FAILED'))) : null,
-          h('button', { type: 'button', className: 'vw-primary vw-start', disabled: !chosen.length || invalid || busy, onClick: submit },
-            h(Icon, { name: 'scissors', size: 14 }), t('recutStart')),
+          planError ? h('p', { className: 'vw-error', role: 'alert' }, failureText(t, planError, t('planFailed'))) : null,
+          plansOn
+            ? h('button', {
+              type: 'button', className: 'vw-primary vw-start', 'data-action': 'render-plan', disabled: !canRenderPlan || invalid || busy,
+              onClick: () => { void renderPlan() }
+            }, h(Icon, { name: 'scissors', size: 14 }), t(planAction))
+            : h('button', { type: 'button', className: 'vw-primary vw-start', disabled: !chosen.length || invalid || busy, onClick: submit },
+              h(Icon, { name: 'scissors', size: 14 }), t('recutStart')),
           firstProblem ? h('p', { className: 'vw-start-note vw-bad' }, `${t(`param.${firstProblem.field.key}`)} · ${paramProblemText(t, firstProblem.problem, firstProblem.field)}`)
-            : !chosen.length ? h('p', { className: 'vw-start-note vw-start-hint' }, t('recut.pickEffect')) : null),
+            : !plansOn && !chosen.length ? h('p', { className: 'vw-start-note vw-start-hint' }, t('recut.pickEffect')) : null),
         h(Queue, { t, items: queue, records, project, onAction, onClear, onPackage }))
     }
 
@@ -4589,6 +4863,9 @@ small{color:#8b867f}
       const [snapping, setSnapping] = useState(false)
       const [player, setPlayer] = useState(null)
       const [studioId, setStudioId] = useState(null)
+      const [focusPlan, setFocusPlan] = useState(null)
+      const [planPick, setPlanPick] = useState(null)
+      const [planMaking, setPlanMaking] = useState(false)
       const [toast, setToast] = useState(null)
       const toastTimer = useRef(null)
       const notify = useCallback(message => {
@@ -4806,7 +5083,22 @@ small{color:#8b867f}
         setPlayer(null)
         setSheet(null)
         setPackId(null)
+        setFocusPlan(null)
         setTab('studio')
+      }
+      /** A breakdown becomes a plan draft on whatever original the user picks; missing fields stay blank server-side. */
+      const makePlanFromBreakdown = async downloadId => {
+        if (!planPick || planMaking) return
+        setPlanMaking(true)
+        try {
+          const reply = await request('/plans/from-breakdown', { method: 'POST', body: { breakdown: planPick, downloadId } })
+          const created = reply?.plan || null
+          setPlanPick(null)
+          goStudio(downloadId)
+          if (created?.id) setFocusPlan({ planId: created.id, downloadId })
+          notify(t('planCreated'))
+          await load(true)
+        } catch (error) { fail(error, t('planFailed')) } finally { setPlanMaking(false) }
       }
       const goTab = id => {
         setPlayer(null)
@@ -4989,7 +5281,19 @@ small{color:#8b867f}
         return () => clearTimeout(timer)
       }, [push, sheet])
       const sources = lib.items.filter(item => item.kind === 'source')
+      const readySources = sources.filter(item => item.status === 'done' && item.exists !== false)
+      const planSourceRow = item => h('li', { key: item.id },
+        h('button', {
+          type: 'button', className: 'vw-plan-source', 'data-source': item.id, disabled: planMaking,
+          onClick: () => { void makePlanFromBreakdown(item.id) }
+        },
+          h(Thumb, { item }),
+          h('span', null,
+            h('b', null, item.title || item.id),
+            h('small', null, specText(t, item) || item.author || ''))))
+      /** `/library` may predate plan ids; fall back to the render records in `/state`. */
       const renderItems = lib.items.filter(item => item.kind === 'render')
+        .map(item => item.planId ? item : { ...item, planId: renders.find(render => render.id === item.id)?.planId || null })
       const renderRecords = renders
       const packProject = packId ? projects.find(item => item.id === packId) || null : null
       const packRenders = useMemo(() => {
@@ -5129,6 +5433,7 @@ small{color:#8b867f}
               t, drafting, onDraft: draftTopics, watchId, notify, onSettings: () => setSettings(true),
               data: { board: data?.board || [], reload: topics.load, watchName: activeWatch?.name || null },
               latestSet: topics.latest, onOpenVideo: setSheet, onBoard: () => goTab('board'),
+              onBreakdownPlan: breakdown => setPlanPick(breakdown),
               onMakeTopic: topic => setProjectDialog({ title: String(topic?.title || '').trim().slice(0, 60), topic: topicSeed(topic) })
             })
               : tab === 'library' ? h(LibraryView, {
@@ -5144,7 +5449,8 @@ small{color:#8b867f}
                 })
                 : h(StudioView, {
                   t, sources, renders: renderItems, records: renderRecords, project, onPackage: setPackId, selectedId: studioId, onSelect: setStudioId,
-                  onSubmit: startRender, onAction: itemAction, onClear: clearRenders, onBoard: () => goTab('board')
+                  onSubmit: startRender, onAction: itemAction, onClear: clearRenders, onBoard: () => goTab('board'),
+                  notify, onRefresh: () => { void load(true); void library.load() }, focusPlan, onFocusPlan: () => setFocusPlan(null)
                 })),
         tab === 'board' && chosen.length ? h('footer', { className: 'vw-selbar', 'data-dsh-no-drag': '' },
           h('b', null, t('selected', { count: chosen.length })),
@@ -5202,6 +5508,12 @@ small{color:#8b867f}
           onNew: () => { const attach = picker.attach; setPicker(null); setProjectDialog({ title: '', attach }) },
           onClose: () => setPicker(null)
         }) : null,
+        planPick ? h(Dialog, { title: t('planPickSource'), closeLabel: t('close'), onClose: () => setPlanPick(null) },
+          h('div', { className: 'vw-form vw-plan-picker' },
+            planPick?.hook || planPick?.title ? h('p', { className: 'vw-note' }, planPick.hook || planPick.title) : null,
+            readySources.length ? h('ul', { className: 'vw-plan-sources' }, readySources.map(planSourceRow))
+              : h('p', { className: 'vw-note' }, t('planPickEmpty'))))
+          : null,
         projectDialog ? h(ProjectDialog, { t, initial: projectDialog, onSubmit: createProject, onClose: () => setProjectDialog(null) }) : null,
         h(Toast, { toast }))
     }
@@ -6130,6 +6442,46 @@ button.vw-asset-main:active{transform:scale(.99)}
 .vw-fx-summary{margin-top:9px;padding:9px 10px;border-radius:10px;background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-line);font-size:11px;line-height:16px;color:var(--vw-ink-3);overflow-wrap:anywhere}
 .vw-fx-summary b{font-weight:500;color:var(--vw-ink-2)}
 .vw-studio-fx>.vw-error{margin-top:9px;font-size:11.5px}
+.vw-plans{margin-bottom:14px;padding-bottom:12px;border-bottom:.5px solid var(--vw-line)}
+.vw-plans>.vw-fx-head{padding-bottom:7px}
+.vw-plan-dirty{font-size:10px;line-height:14px;color:var(--vw-hot);font-variant-numeric:tabular-nums}
+.vw-plan-list{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none;max-height:168px;overflow:auto;scrollbar-width:thin}
+.vw-plan-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:0 7px;width:100%;padding:6px 8px;border-radius:9px;text-align:left;transition:background .15s,box-shadow .15s}
+.vw-plan-row:hover{background:var(--vw-hover)}
+.vw-plan-row[data-active=true]{background:var(--vw-active);box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-plan-dot{grid-row:1/3;width:6px;height:6px;border-radius:50%;background:var(--vw-line-strong)}
+.vw-plan-dot[data-status=draft]{background:transparent;box-shadow:inset 0 0 0 1px var(--vw-ink-4)}
+.vw-plan-dot[data-status=rendered]{background:var(--vw-ok)}
+.vw-plan-dot[data-status=dirty]{background:var(--vw-hot)}
+.vw-plan-name{grid-column:2;min-width:0;font-size:11.5px;line-height:16px;font-weight:500;color:var(--vw-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-plan-row[data-active=true] .vw-plan-name{color:var(--vw-ink)}
+.vw-plan-meta{grid-column:2;min-width:0;font-size:9.5px;line-height:13px;color:var(--vw-ink-4);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-plan-state{grid-column:3;grid-row:1/3;font-style:normal;font-size:9px;line-height:12px;color:var(--vw-ink-4);white-space:nowrap}
+.vw-plan-row[data-status=draft] .vw-plan-state{color:var(--vw-ink-4)}
+.vw-plan-row[data-status=rendered] .vw-plan-state{color:var(--vw-ok)}
+.vw-plan-row[data-status=dirty] .vw-plan-state{color:var(--vw-hot)}
+.vw-plan-empty{margin:2px 0 6px;font-size:10px;line-height:14px;color:var(--vw-ink-4)}
+.vw-plan-tools{display:flex;align-items:center;gap:6px;margin-top:6px}
+.vw-plan-new{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:7px;background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-line);font-size:10.5px;color:var(--vw-ink-3);white-space:nowrap}
+.vw-plan-new:hover{background:var(--vw-active);color:var(--vw-ink)}
+.vw-plan-acts{display:inline-flex;align-items:center;gap:1px;margin-left:auto}
+.vw-plan-acts .vw-icon{width:22px;height:22px;border-radius:6px;color:var(--vw-ink-4)}
+.vw-plan-acts .vw-icon:hover{background:var(--vw-hover);color:var(--vw-ink)}
+.vw-plan-rename{display:flex;align-items:center;gap:4px;margin-top:6px}
+.vw-plan-rename input{flex:1;min-width:0;height:26px;padding:0 8px;border:0;border-radius:7px;background:var(--vw-hover);box-shadow:inset 0 0 0 .5px var(--vw-line-strong);color:var(--vw-ink);font-size:11px;outline:0}
+.vw-plan-rename input:focus-visible{box-shadow:inset 0 0 0 1px var(--vw-accent)}
+.vw-plan-rename .vw-icon{width:24px;height:24px;border-radius:6px}
+.vw-chg{display:inline-block;width:5px;height:5px;margin-left:4px;border-radius:50%;background:var(--vw-hot);vertical-align:1px}
+.vw-fx-name>.vw-chg{margin-left:5px;vertical-align:2px}
+.vw-tl-window{display:inline-flex;align-items:baseline}
+.vw-plan-picker{max-height:min(60vh,460px);overflow:auto}
+.vw-plan-sources{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
+.vw-plan-source{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:9px;text-align:left}
+.vw-plan-source:hover{background:var(--vw-hover)}
+.vw-plan-source .vw-thumb{flex:none;width:64px;height:36px;aspect-ratio:auto;border-radius:6px}
+.vw-plan-source>span{display:flex;flex-direction:column;min-width:0}
+.vw-plan-source b{font-size:12px;line-height:17px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-plan-source small{font-size:10px;line-height:14px;color:var(--vw-ink-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vw-start{width:100%;height:38px;margin-top:9px;border-radius:11px!important;font-size:12.5px}
 .vw-start-note{margin-top:7px;text-align:center;font-size:10px;line-height:14px}
 .vw-queue{grid-column:2;grid-row:2;min-width:0;max-height:190px;display:flex;flex-direction:column;padding:9px 16px 10px;border-top:.5px solid var(--vw-line)}
