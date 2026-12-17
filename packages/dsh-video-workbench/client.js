@@ -392,14 +392,29 @@ window.__ModuleLoader__.load({
         xInstalled: 'gallery-dl 已安装，可以开始同步了。', xInstallFailed: 'gallery-dl 自动安装失败，可以重试。',
         xInstallStepCheck: '正在检查运行环境…', xInstallStepBrew: '正在通过 Homebrew 安装…',
         xInstallStepPython: '正在通过 Python 安装…', xInstallStepDownload: '正在下载 gallery-dl…', xInstallStepVerify: '正在验证安装…',
-        xLast: '上次同步 · {time} · {videos} 条视频', xLastAdded: '新增 {added} 条',
-        xCandidateCount: '{total} 条视频 · {matched} 条匹配主题',
-        xFilter: '候选筛选', xFilterTheme: '匹配主题', xFilterAll: '全部视频', xSearch: '搜文案、作者或标签',
-        xMatched: '匹配', xSensitive: '敏感', xNoCandidates: '还没有候选，先同步点赞或收藏。', xNoNew: '这次没有发现新的视频。',
-        xNoMatch: '这个筛选下没有视频。', xClearFilters: '查看全部视频', xNoText: '（无文案）', xOpenPost: '打开原帖',
-        xSelectAll: '全选', xSelectNone: '取消全选', xSelected: '已选 {count}', xSelectLimit: '一次最多拆解 50 条。',
+        xLast: '上次同步 · {time} · {videos} 条视频', xLastAdded: '新增 {added} 条', xLastNoNew: '无新增',
+        xCandidateCount: '共 {total} 条 · 待挑选 {pending} 条', xCountFound: '找到 {count} 条',
+        xStatusFilter: '候选状态', xStatusPending: '待挑选 {count}', xStatusImported: '已加入 {count}', xStatusIgnored: '已忽略 {count}',
+        xMatchFilter: '主题匹配', xFilterTheme: '匹配主题 {count}', xFilterAll: '全部 {count}', xSearch: '搜文案、作者或标签',
+        xMatched: '匹配', xNew: '新', xSensitive: '敏感', xStateImported: '已加入', xStateIgnored: '已忽略',
+        xNoCandidates: '还没有候选，点击「开始同步」读取 X 点赞或收藏。',
+        xSyncingEmpty: '正在同步「{source}」… 首次同步可能需要几十秒，完成后会显示在这里。',
+        xLegacyEmpty: '上次同步读取到 {videos} 条视频，但当前列表为空。重新同步即可再次显示这些视频。',
+        xSyncedNoVideos: '本次扫描了 {fetched} 条帖子，没有发现视频。',
+        xAllProcessed: '这一组的视频都已处理。', xAllProcessedHint: '已加入 {imported} 条 · 已忽略 {ignored} 条',
+        xMatchedEmpty: '「{theme}」没有匹配到待挑选视频。', xMatchedEmptyHint: '当前待挑选共 {pending} 条。',
+        xNoMatchSearch: '没有找到匹配「{query}」的视频。',
+        xImportedEmpty: '还没有加入灵感库的视频。', xImportedEmptyHint: '在「待挑选」勾选后点击「拆解所选」，视频会保留在这里。',
+        xIgnoredEmpty: '没有已忽略的视频。', xIgnoredEmptyHint: '忽略的视频会保留在这里，可随时恢复。',
+        xResync: '再次同步', xViewPending: '查看待挑选', xViewImported: '查看已加入', xViewIgnored: '查看已忽略',
+        xViewAllPending: '查看全部待挑选', xClearSearch: '清除搜索', xNoText: '（无文案）', xOpenPost: '打开原帖',
+        xSelectAll: '全选当前', xSelectNone: '取消全选当前', xSelected: '已选 {count}/{max}',
+        xSelectedHidden: '其中 {count} 条不在当前筛选', xSelectLimit: '一次最多拆解 50 条。',
+        xSelectLimitReached: '一次最多拆解 50 条，已选前 50 条。',
         xLoadMore: '加载更多（还有 {count} 条）',
-        xAnalyze: '拆解所选', xAnalyzing: '加入中…', xRemoveSelected: '移除所选',
+        xAnalyze: '拆解所选', xAnalyzeCount: '拆解所选 {count}', xAnalyzing: '加入中…',
+        xClearSelection: '清除选择', xIgnoreSelected: '忽略所选', xRestore: '恢复', xRestoreAll: '恢复全部',
+        xIgnoredToast: '已忽略 {count} 条，可在「已忽略」里恢复。', xRestoredToast: '已恢复 {count} 条到待挑选。',
         xImported: '已加入 {count} 条，开始下载拆解', xImportedSkipped: '已加入 {count} 条，{skipped} 条已在灵感库',
         xAllSkipped: '这些视频已在灵感库里', xSyncFailed: '这次 X 同步没完成，可以稍后再试。',
         'error.INSPIRATION_NO_LINKS': '没有识别到支持的视频链接。支持 X、B 站、YouTube、TikTok、抖音、小红书、Instagram、Reddit。',
@@ -797,14 +812,29 @@ window.__ModuleLoader__.load({
         xInstalled: 'gallery-dl is installed. You can start syncing now.', xInstallFailed: 'Automatic installation failed. You can retry.',
         xInstallStepCheck: 'Checking the runtime environment…', xInstallStepBrew: 'Installing through Homebrew…',
         xInstallStepPython: 'Installing through Python…', xInstallStepDownload: 'Downloading gallery-dl…', xInstallStepVerify: 'Verifying the installation…',
-        xLast: 'Last sync · {time} · {videos} videos', xLastAdded: '{added} added',
-        xCandidateCount: '{total} videos · {matched} match the theme',
-        xFilter: 'Filter candidates', xFilterTheme: 'Matching theme', xFilterAll: 'All videos', xSearch: 'Search text, author or tags',
-        xMatched: 'Match', xSensitive: 'Sensitive', xNoCandidates: 'No candidates yet. Sync likes or bookmarks first.', xNoNew: 'No new videos were found.',
-        xNoMatch: 'No videos match these filters.', xClearFilters: 'Show all videos', xNoText: '(No text)', xOpenPost: 'Open post',
-        xSelectAll: 'Select all', xSelectNone: 'Clear selection', xSelected: '{count} selected', xSelectLimit: 'Analyze up to 50 videos at a time.',
+        xLast: 'Last sync · {time} · {videos} videos', xLastAdded: '{added} added', xLastNoNew: 'No new videos',
+        xCandidateCount: '{total} total · {pending} to pick', xCountFound: '{count} found',
+        xStatusFilter: 'Candidate status', xStatusPending: 'To pick {count}', xStatusImported: 'Added {count}', xStatusIgnored: 'Ignored {count}',
+        xMatchFilter: 'Theme match', xFilterTheme: 'Matches {count}', xFilterAll: 'All {count}', xSearch: 'Search text, author or tags',
+        xMatched: 'Match', xNew: 'New', xSensitive: 'Sensitive', xStateImported: 'Added', xStateIgnored: 'Ignored',
+        xNoCandidates: 'No candidates yet. Click Start sync to read your X likes or bookmarks.',
+        xSyncingEmpty: 'Syncing {source}… The first sync may take a while; videos will appear here when it finishes.',
+        xLegacyEmpty: 'The last sync read {videos} videos, but this list is empty. Sync again to show them.',
+        xSyncedNoVideos: 'Scanned {fetched} posts and found no videos this time.',
+        xAllProcessed: 'All videos in this group have been handled.', xAllProcessedHint: 'Added {imported} · ignored {ignored}',
+        xMatchedEmpty: 'No videos to pick match "{theme}".', xMatchedEmptyHint: '{pending} videos are waiting to pick.',
+        xNoMatchSearch: 'No videos match "{query}".',
+        xImportedEmpty: 'No videos have been added to the inspiration library yet.', xImportedEmptyHint: 'Pick videos under To pick and click Analyze selected; they stay listed here.',
+        xIgnoredEmpty: 'No ignored videos.', xIgnoredEmptyHint: 'Ignored videos stay here and can be restored anytime.',
+        xResync: 'Sync again', xViewPending: 'View to pick', xViewImported: 'View added', xViewIgnored: 'View ignored',
+        xViewAllPending: 'View all to pick', xClearSearch: 'Clear search', xNoText: '(No text)', xOpenPost: 'Open post',
+        xSelectAll: 'Select shown', xSelectNone: 'Clear shown selection', xSelected: '{count}/{max} selected',
+        xSelectedHidden: '{count} outside this filter', xSelectLimit: 'Analyze up to 50 videos at a time.',
+        xSelectLimitReached: 'Up to 50 videos at a time; the first 50 were selected.',
         xLoadMore: 'Load more ({count} remaining)',
-        xAnalyze: 'Analyze selected', xAnalyzing: 'Adding…', xRemoveSelected: 'Remove selected',
+        xAnalyze: 'Analyze selected', xAnalyzeCount: 'Analyze selected {count}', xAnalyzing: 'Adding…',
+        xClearSelection: 'Clear selection', xIgnoreSelected: 'Ignore selected', xRestore: 'Restore', xRestoreAll: 'Restore all',
+        xIgnoredToast: 'Ignored {count}; restore them under Ignored.', xRestoredToast: 'Restored {count} to pick.',
         xImported: 'Added {count}; download and analysis started', xImportedSkipped: 'Added {count}, {skipped} already in the library',
         xAllSkipped: 'These videos are already in the library', xSyncFailed: 'This X sync did not finish. Try again later.',
         'error.INSPIRATION_NO_LINKS': 'No supported video link was found. X, Bilibili, YouTube, TikTok, Douyin, Xiaohongshu, Instagram and Reddit are supported.',
@@ -3814,49 +3844,81 @@ small{color:#8b867f}
             h('button', { type: 'submit', className: 'vw-primary', disabled: busy || reading || !text.trim() || count > INSP_IMPORT_LIMIT }, busy ? t('inspImporting') : t('inspImportSubmit')))))
     }
 
-    const XCandidateCard = React.memo(function XCandidateCard({ t, item, picked, onToggle }) {
+    const XCandidateCard = React.memo(function XCandidateCard({ t, item, status = 'pending', picked, onToggle, onRestore, busy }) {
       const [broken, setBroken] = useState(false)
       useEffect(() => { setBroken(false) }, [item.thumbnail])
       const title = item.text || t('xNoText')
+      const pending = status === 'pending'
+      const imported = status === 'imported'
+      const ignored = status === 'ignored'
       const meta = [
         item.metrics?.play !== null && item.metrics?.play !== undefined ? t('play', { count: compact(item.metrics.play) }) : null,
         item.metrics?.like !== null && item.metrics?.like !== undefined ? `${t('stat.like')} ${compact(item.metrics.like)}` : null,
         item.source === 'likes' ? t('xLikes') : t('xBookmarks'),
         item.sensitive ? t('xSensitive') : null
       ].filter(Boolean).join(' · ')
-      return h('article', { className: 'vw-xcand', 'data-id': item.id, 'data-picked': picked ? 'true' : 'false' },
-        h('button', {
+      const body = h('span', { className: 'vw-xcand-body' },
+        h('b', { className: 'vw-xcand-text' }, title),
+        h('span', { className: 'vw-xcand-author' }, [item.authorHandle ? `@${item.authorHandle}` : null, item.author].filter(Boolean).join(' · ') || 'X'),
+        h('span', { className: 'vw-xcand-meta' }, meta),
+        (item.themeTerms?.length || item.tags?.length) ? h('span', { className: 'vw-xcand-tags' }, [
+          ...(item.themeMatched ? (item.themeTerms || []).slice(0, 3).map(term => h('em', { key: `term-${term}` }, term)) : []),
+          ...(item.tags || []).slice(0, 4).map(tag => h('span', { key: `tag-${tag}` }, `#${tag}`))
+        ]) : null)
+      const thumb = h('span', { className: 'vw-xcand-thumb' },
+        item.thumbnail && !broken
+          ? h('img', { src: item.thumbnail, alt: '', loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer', onError: () => setBroken(true) })
+          : h(Icon, { name: 'film', size: 22 }),
+        Number.isFinite(item.duration) && item.duration > 0 ? h('span', { className: 'vw-xcand-dur' }, duration(Math.round(item.duration))) : null,
+        pending && item.themeMatched ? h('span', { className: 'vw-xcand-match' }, t('xMatched')) : null,
+        pending && item.isNew ? h('span', { className: 'vw-xcand-new' }, t('xNew')) : null,
+        !pending ? h('span', { className: 'vw-xcand-state', 'data-status': status }, imported ? t('xStateImported') : t('xStateIgnored')) : null)
+      return h('article', {
+        className: 'vw-xcand', 'data-id': item.id, 'data-status': status,
+        'data-picked': pending ? (picked ? 'true' : 'false') : undefined
+      },
+        pending ? h('button', {
           type: 'button', className: 'vw-xcand-pick', role: 'checkbox', 'aria-checked': picked ? 'true' : 'false',
-          'aria-label': `${picked ? t('xSelectNone') : t('xSelectAll')} · ${title}`, onClick: () => onToggle(item.id)
-        }, picked ? h(Icon, { name: 'check', size: 12 }) : null),
-        h('button', { type: 'button', className: 'vw-xcand-open', onClick: () => onToggle(item.id) },
-          h('span', { className: 'vw-xcand-thumb' },
-            item.thumbnail && !broken
-              ? h('img', { src: item.thumbnail, alt: '', loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer', onError: () => setBroken(true) })
-              : h(Icon, { name: 'film', size: 22 }),
-            Number.isFinite(item.duration) && item.duration > 0 ? h('span', { className: 'vw-xcand-dur' }, duration(Math.round(item.duration))) : null,
-            item.themeMatched ? h('span', { className: 'vw-xcand-match' }, t('xMatched')) : null),
-          h('span', { className: 'vw-xcand-body' },
-            h('b', { className: 'vw-xcand-text' }, title),
-            h('span', { className: 'vw-xcand-author' }, [item.authorHandle ? `@${item.authorHandle}` : null, item.author].filter(Boolean).join(' · ') || 'X'),
-            h('span', { className: 'vw-xcand-meta' }, meta),
-            (item.themeTerms?.length || item.tags?.length) ? h('span', { className: 'vw-xcand-tags' }, [
-              ...(item.themeMatched ? (item.themeTerms || []).slice(0, 3).map(term => h('em', { key: `term-${term}` }, term)) : []),
-              ...(item.tags || []).slice(0, 4).map(tag => h('span', { key: `tag-${tag}` }, `#${tag}`))
-            ]) : null)),
+          'aria-label': `${picked ? t('xSelectNone') : t('xSelectAll')} · ${title}`, disabled: busy, onClick: () => onToggle(item.id)
+        }, picked ? h(Icon, { name: 'check', size: 12 }) : null) : null,
+        pending
+          ? h('button', { type: 'button', className: 'vw-xcand-open', onClick: () => onToggle(item.id) }, thumb, body)
+          : h('div', { className: 'vw-xcand-open' }, thumb, body),
         h('a', {
           className: 'vw-xcand-link', href: item.url, target: '_blank', rel: 'noreferrer noopener',
           title: t('xOpenPost'), 'aria-label': t('xOpenPost')
-        }, h(Icon, { name: 'external', size: 12 })))
+        }, h(Icon, { name: 'external', size: 12 })),
+        ignored && onRestore ? h('button', { type: 'button', className: 'vw-xcand-restore', disabled: busy, onClick: onRestore }, t('xRestore')) : null)
     })
 
     const X_SYNC_BATCH = 40
+    const X_SELECT_MAX = 50
+    const xCandidateStatus = item => item?.status === 'imported' || item?.status === 'ignored' || item?.status === 'pending'
+      ? item.status
+      : item?.inLibrary ? 'imported' : item?.ignoredAt ? 'ignored' : 'pending'
+    const xCandidateCounts = list => {
+      const result = { total: 0, matched: 0, pending: 0, pendingMatched: 0, imported: 0, ignored: 0 }
+      for (const item of list || []) {
+        const status = xCandidateStatus(item)
+        result.total++
+        if (item?.themeMatched) result.matched++
+        result[status]++
+        if (status === 'pending' && item?.themeMatched) result.pendingMatched++
+      }
+      return result
+    }
+    const xDefaultThemeFilter = (view, source) => {
+      if (!String(view?.theme || '').trim()) return 'all'
+      const matched = (view?.candidates || []).filter(item => item.source === source && xCandidateStatus(item) === 'pending' && item.themeMatched).length
+      return matched > 0 ? 'matched' : 'all'
+    }
     const xViewStamp = view => JSON.stringify([
       view?.handle, view?.theme, view?.browser, view?.available,
       view?.running?.source || null, view?.running?.startedAt || null,
-      view?.last?.likes?.at || null, view?.last?.likes?.error || null,
-      view?.last?.bookmarks?.at || null, view?.last?.bookmarks?.error || null,
-      view?.candidates?.length || 0, view?.candidates?.[0]?.id || null, view?.candidates?.at(-1)?.id || null
+      view?.last?.likes?.at || null, view?.last?.likes?.error || null, view?.last?.likes?.added ?? null,
+      view?.last?.bookmarks?.at || null, view?.last?.bookmarks?.error || null, view?.last?.bookmarks?.added ?? null,
+      xCandidateCounts(view?.candidates || []),
+      (view?.candidates || []).map(item => `${item.id}:${xCandidateStatus(item)}:${item.themeMatched ? 1 : 0}:${item.isNew ? 1 : 0}`).join('|')
     ])
 
     function XSyncDialog({ t, onClose, notify, onImport, onOpenSettings }) {
@@ -3865,7 +3927,8 @@ small{color:#8b867f}
       const [handle, setHandle] = useState('')
       const [theme, setTheme] = useState('萌宠')
       const [limit, setLimit] = useState(100)
-      const [filter, setFilter] = useState('theme')
+      const [statusFilter, setStatusFilter] = useState('pending')
+      const [themeFilter, setThemeFilter] = useState('matched')
       const [query, setQuery] = useState('')
       const [selected, setSelected] = useState(() => new Set())
       const [busy, setBusy] = useState(false)
@@ -3875,9 +3938,23 @@ small{color:#8b867f}
       const ready = useRef(false)
       const viewKey = useRef('')
       const selectedRef = useRef(selected)
+      const candidatesRef = useRef([])
+      const sourceRef = useRef(source)
+      const themeTouched = useRef(false)
       const listRef = useRef(null)
       selectedRef.current = selected
+      sourceRef.current = source
 
+      const applyView = useCallback((next, reflowTheme = false) => {
+        if (!alive.current) return
+        viewKey.current = xViewStamp(next)
+        setView(next)
+        if (reflowTheme && !themeTouched.current) setThemeFilter(xDefaultThemeFilter(next, sourceRef.current))
+      }, [])
+      const clearSelection = useCallback(() => {
+        selectedRef.current = new Set()
+        setSelected(new Set())
+      }, [])
       const load = useCallback(async (silent = false) => {
         if (!silent) setError(null)
         try {
@@ -3885,16 +3962,22 @@ small{color:#8b867f}
           if (!alive.current) return
           const stamp = xViewStamp(next)
           const first = !ready.current
-          if (first || stamp !== viewKey.current) {
+          const changed = first || stamp !== viewKey.current
+          if (changed) {
             viewKey.current = stamp
             setView(next)
           }
           if (first) {
             ready.current = true
+            const initialSource = (next.last?.bookmarks?.at || 0) > (next.last?.likes?.at || 0) ? 'bookmarks' : 'likes'
+            setSource(initialSource)
             setHandle(next.handle || '')
             setTheme(next.theme ?? '萌宠')
-            setFilter(String(next.theme || '').trim() ? 'theme' : 'all')
-            if ((next.last?.bookmarks?.at || 0) > (next.last?.likes?.at || 0)) setSource('bookmarks')
+            setStatusFilter('pending')
+            themeTouched.current = false
+            setThemeFilter(xDefaultThemeFilter(next, initialSource))
+          } else if (changed && !themeTouched.current) {
+            setThemeFilter(xDefaultThemeFilter(next, sourceRef.current))
           }
         } catch (failure) {
           if (alive.current) setError(failure?.code || 'X_SYNC_FAILED')
@@ -3983,7 +4066,7 @@ small{color:#8b867f}
       useEffect(() => {
         setVisibleCount(X_SYNC_BATCH)
         if (listRef.current) listRef.current.scrollTop = 0
-      }, [filter, query, historyStamp])
+      }, [source, statusFilter, themeFilter, query, historyStamp])
 
       const start = async event => {
         event?.preventDefault?.()
@@ -3995,8 +4078,7 @@ small{color:#8b867f}
           if (source === 'likes') body.handle = handle.trim()
           const next = await request('/x/sync/start', { method: 'POST', body })
           if (!alive.current) return
-          setView(next)
-          setSelected(new Set())
+          applyView(next, true)
         } catch (failure) { if (alive.current) setError(failure?.code || 'X_SYNC_FAILED') } finally {
           if (alive.current) setBusy(false)
         }
@@ -4005,32 +4087,49 @@ small{color:#8b867f}
       const cancel = async () => {
         try {
           const next = await request('/x/sync/cancel', { method: 'POST' })
-          if (alive.current) setView(next)
+          if (alive.current) applyView(next)
         } catch (failure) { if (alive.current) setError(failure?.code || 'X_SYNC_FAILED') }
       }
 
       const toggle = useCallback(id => {
+        if (busy) return
+        const item = candidatesRef.current.find(entry => entry.id === id)
+        if (!item || item.status !== 'pending') return
         const current = selectedRef.current
         if (current.has(id)) {
           const next = new Set(current)
           next.delete(id)
           selectedRef.current = next
           setSelected(next)
-        } else if (current.size >= 50) {
+        } else if (current.size >= X_SELECT_MAX) {
           notify?.(t('xSelectLimit'))
         } else {
           const next = new Set(current).add(id)
           selectedRef.current = next
           setSelected(next)
         }
-      }, [notify, t])
+      }, [busy, notify, t])
 
-      const candidates = view?.candidates || []
+      const candidates = useMemo(() => (view?.candidates || []).map(item => ({ ...item, status: xCandidateStatus(item) })), [view])
+      candidatesRef.current = candidates
+      const countsBySource = useMemo(() => ({
+        likes: xCandidateCounts(candidates.filter(item => item.source === 'likes')),
+        bookmarks: xCandidateCounts(candidates.filter(item => item.source === 'bookmarks'))
+      }), [candidates])
+      const sourceCandidates = useMemo(() => candidates.filter(item => item.source === source), [candidates, source])
+      const sourceCounts = countsBySource[source] || xCandidateCounts([])
       const storedTheme = String(view?.theme || '').trim()
       const themeActive = Boolean(storedTheme)
-      const active = filter === 'theme' && themeActive ? candidates.filter(item => item.themeMatched) : candidates
+      const matchMode = statusFilter === 'pending' && themeActive && themeFilter === 'matched'
+      const pendingList = sourceCandidates.filter(item => item.status === 'pending')
+      const matchedPending = pendingList.filter(item => item.themeMatched)
+      const importedList = sourceCandidates.filter(item => item.status === 'imported')
+      const ignoredList = sourceCandidates.filter(item => item.status === 'ignored')
+      const base = statusFilter === 'imported' ? importedList
+        : statusFilter === 'ignored' ? ignoredList
+          : matchMode ? matchedPending : pendingList
       const needle = query.trim().toLocaleLowerCase()
-      const filtered = active.filter(item => {
+      const filtered = base.filter(item => {
         if (!needle) return true
         return [item.text, item.author, item.authorHandle, ...(item.tags || []), ...(item.themeTerms || [])]
           .filter(Boolean).join(' ').toLocaleLowerCase().includes(needle)
@@ -4043,28 +4142,69 @@ small{color:#8b867f}
         const node = event.currentTarget
         if (node.scrollTop + node.clientHeight >= node.scrollHeight - 240) loadMore()
       }
-      const visiblePicked = filtered.length > 0 && filtered.every(item => selected.has(item.id))
+      const visibleIds = new Set(filtered.map(item => item.id))
+      const hiddenSelected = selected.size ? [...selected].filter(id => !visibleIds.has(id)).length : 0
+      const selectableFiltered = filtered.filter(item => item.status === 'pending')
+      const allSelectablePicked = selectableFiltered.length > 0 && selectableFiltered.every(item => selected.has(item.id))
+      const cappedSelectPicked = selectableFiltered.length > X_SELECT_MAX && selectableFiltered.slice(0, X_SELECT_MAX).every(item => selected.has(item.id))
+      const visiblePicked = statusFilter === 'pending' && (allSelectablePicked || cappedSelectPicked)
       const toggleVisible = () => {
-        setSelected(current => {
-          const next = new Set(current)
-          if (visiblePicked) for (const item of filtered) next.delete(item.id)
-          else for (const item of filtered) {
-            if (next.size >= 50) break
+        if (busy) return
+        const selectable = selectableFiltered
+        if (!selectable.length) return
+        const current = selectedRef.current
+        const next = new Set(current)
+        if (visiblePicked) {
+          for (const item of selectable) next.delete(item.id)
+        } else {
+          let limited = false
+          for (const item of selectable) {
+            if (next.size >= X_SELECT_MAX) { limited = true; break }
             next.add(item.id)
           }
-          return next
-        })
+          if (limited) notify?.(t('xSelectLimitReached'))
+        }
+        selectedRef.current = next
+        setSelected(next)
       }
 
-      const removeSelected = async () => {
+      const chooseSource = id => {
+        if (source === id || running) return
+        setSource(id)
+        clearSelection()
+        setStatusFilter('pending')
+        themeTouched.current = false
+        setThemeFilter(xDefaultThemeFilter(view, id))
+        setVisibleCount(X_SYNC_BATCH)
+        if (listRef.current) listRef.current.scrollTop = 0
+      }
+
+      const ignoreSelected = async () => {
         if (!selected.size || busy) return
+        const ids = [...selectedRef.current]
+        if (!ids.length) return
         setBusy(true)
         setError(null)
         try {
-          const next = await request('/x/dismiss', { method: 'POST', body: { ids: [...selected] } })
+          const next = await request('/x/dismiss', { method: 'POST', body: { ids } })
           if (!alive.current) return
-          setView(next)
-          setSelected(new Set())
+          applyView(next, true)
+          clearSelection()
+          notify?.(t('xIgnoredToast', { count: ids.length }))
+        } catch (failure) { if (alive.current) setError(failure?.code || 'X_SYNC_FAILED') } finally {
+          if (alive.current) setBusy(false)
+        }
+      }
+
+      const restoreIds = async ids => {
+        if (!ids.length || busy) return
+        setBusy(true)
+        setError(null)
+        try {
+          const next = await request('/x/restore', { method: 'POST', body: { ids } })
+          if (!alive.current) return
+          applyView(next, true)
+          notify?.(t('xRestoredToast', { count: ids.length }))
         } catch (failure) { if (alive.current) setError(failure?.code || 'X_SYNC_FAILED') } finally {
           if (alive.current) setBusy(false)
         }
@@ -4072,21 +4212,39 @@ small{color:#8b867f}
 
       const importSelected = async () => {
         if (!selected.size || busy) return
+        const ids = [...selectedRef.current]
+        if (!ids.length) return
         setBusy(true)
         setError(null)
         try {
-          const reply = await onImport([...selected])
-          if (reply) onClose()
+          const reply = await onImport(ids)
+          if (!alive.current || !reply) return
+          if (reply.x) applyView(reply.x, true)
+          else void load(true)
+          clearSelection()
         } catch (failure) { if (alive.current) setError(failure?.code || 'X_SYNC_FAILED') } finally {
           if (alive.current) setBusy(false)
         }
       }
 
+      useEffect(() => {
+        const current = selectedRef.current
+        if (!current.size || !view) return
+        const selectable = new Set((view.candidates || []).filter(item => xCandidateStatus(item) === 'pending').map(item => item.id))
+        const next = new Set([...current].filter(id => selectable.has(id)))
+        if (next.size === current.size) return
+        selectedRef.current = next
+        setSelected(next)
+      }, [view])
+
       const last = view?.last?.[source] || null
       const lastError = last?.error && !error ? last.error : null
       const browserName = { chrome: 'Chrome', edge: 'Edge', safari: 'Safari', firefox: 'Firefox' }[view?.browser] || view?.browser || ''
-      const lastText = last?.at
-        ? [t('xLast', { time: clock(last.at), videos: last.videos }), last.added ? t('xLastAdded', { added: last.added }) : null].filter(Boolean).join(' · ')
+      const lastText = last?.at && !last.error
+        ? [
+            t('xLast', { time: clock(last.at), videos: last.videos }),
+            last.videos > 0 ? (last.added > 0 ? t('xLastAdded', { added: last.added }) : t('xLastNoNew')) : null
+          ].filter(Boolean).join(' · ')
         : null
       const canStart = Boolean(view && view.available && view.browser && view.browser !== 'none' && !busy && !running && (source !== 'likes' || handle.trim()))
       const installDone = install?.status === 'done'
@@ -4095,6 +4253,57 @@ small{color:#8b867f}
         check: 'xInstallStepCheck', brew: 'xInstallStepBrew', python: 'xInstallStepPython',
         download: 'xInstallStepDownload', verify: 'xInstallStepVerify'
       }[step] || 'xInstallingTool')
+
+      let emptyView = null
+      if (view) {
+        if (running && sourceCandidates.length === 0) {
+          emptyView = {
+            key: 'syncing', busy: true,
+            title: t('xSyncingEmpty', { source: source === 'likes' ? t('xLikes') : t('xBookmarks') }),
+            actions: []
+          }
+        } else if (needle && base.length > 0) {
+          emptyView = {
+            key: 'search', title: t('xNoMatchSearch', { query: query.trim() }),
+            actions: [{ label: t('xClearSearch'), onClick: () => setQuery('') }]
+          }
+        } else if (matchMode) {
+          emptyView = {
+            key: 'matched', title: t('xMatchedEmpty', { theme: storedTheme }),
+            hint: sourceCounts.pending > 0 ? t('xMatchedEmptyHint', { pending: sourceCounts.pending }) : null,
+            actions: sourceCounts.pending > 0 ? [{ label: t('xViewAllPending'), onClick: () => { themeTouched.current = true; setThemeFilter('all') } }] : []
+          }
+        } else if (statusFilter === 'pending') {
+          if (sourceCandidates.length === 0) {
+            if (last?.at && last.videos > 0 && !last.error) {
+              emptyView = { key: 'legacy', title: t('xLegacyEmpty', { videos: last.videos }), actions: canStart ? [{ label: t('xResync'), onClick: () => { void start() } }] : [] }
+            } else if ((last?.at && !last.error) || last?.error) {
+              emptyView = { key: 'none', title: last.error ? t('xNoCandidates') : t('xSyncedNoVideos', { fetched: last.fetched }), actions: canStart ? [{ label: t('xResync'), onClick: () => { void start() } }] : [] }
+            } else {
+              emptyView = { key: 'first', title: t('xNoCandidates'), actions: [] }
+            }
+          } else {
+            const actions = []
+            if (sourceCounts.imported) actions.push({ label: t('xViewImported'), onClick: () => setStatusFilter('imported') })
+            if (sourceCounts.ignored) actions.push({ label: t('xViewIgnored'), onClick: () => setStatusFilter('ignored') })
+            emptyView = {
+              key: 'processed', title: t('xAllProcessed'),
+              hint: t('xAllProcessedHint', { imported: sourceCounts.imported, ignored: sourceCounts.ignored }),
+              actions
+            }
+          }
+        } else if (statusFilter === 'imported') {
+          emptyView = {
+            key: 'imported', title: t('xImportedEmpty'), hint: t('xImportedEmptyHint'),
+            actions: sourceCounts.pending > 0 ? [{ label: t('xViewPending'), onClick: () => setStatusFilter('pending') }] : []
+          }
+        } else {
+          emptyView = {
+            key: 'ignored', title: t('xIgnoredEmpty'), hint: t('xIgnoredEmptyHint'),
+            actions: sourceCounts.pending > 0 ? [{ label: t('xViewPending'), onClick: () => setStatusFilter('pending') }] : []
+          }
+        }
+      }
 
       return h(Dialog, { title: t('xSyncTitle'), closeLabel: t('close'), onClose, tall: true, className: 'vw-xsync-dialog' },
         h('form', { className: 'vw-xsync', onSubmit: start },
@@ -4106,8 +4315,9 @@ small{color:#8b867f}
                 h('div', { className: 'vw-seg', role: 'group', 'aria-label': t('xSource') },
                   ['likes', 'bookmarks'].map(id => h('button', {
                     key: id, type: 'button', 'aria-pressed': source === id ? 'true' : 'false', disabled: Boolean(running),
-                    onClick: () => setSource(id)
-                  }, h(Icon, { name: id === 'likes' ? 'heart' : 'bookmark', size: 12 }), t(id === 'likes' ? 'xLikes' : 'xBookmarks'))))),
+                    onClick: () => chooseSource(id)
+                  }, h(Icon, { name: id === 'likes' ? 'heart' : 'bookmark', size: 12 }), t(id === 'likes' ? 'xLikes' : 'xBookmarks'),
+                    h('span', { className: 'vw-xsync-n' }, String(countsBySource[id]?.total || 0)))))),
               source === 'likes' ? h('label', { className: 'vw-xsync-field' },
                 h('span', { className: 'vw-xsync-label' }, t('xHandle')),
                 h('input', {
@@ -4156,36 +4366,61 @@ small{color:#8b867f}
             lastError ? h('p', { className: 'vw-note vw-warn-line', role: 'status' }, failureText(t, lastError, t('xSyncFailed'))) : null),
           h('div', { className: 'vw-xsync-listwrap' },
             h('div', { className: 'vw-xsync-tools' },
-              themeActive ? h('div', { className: 'vw-seg', role: 'group', 'aria-label': t('xFilter') },
-                [['theme', t('xFilterTheme')], ['all', t('xFilterAll')]].map(([id, label]) => h('button', {
-                  key: id, type: 'button', 'aria-pressed': filter === id ? 'true' : 'false', onClick: () => setFilter(id)
-                }, label))) : null,
+              h('div', { className: 'vw-seg vw-xsync-status', role: 'group', 'aria-label': t('xStatusFilter') },
+                [['pending', 'xStatusPending'], ['imported', 'xStatusImported'], ['ignored', 'xStatusIgnored']].map(([id, key]) => h('button', {
+                  key: id, type: 'button', 'aria-pressed': statusFilter === id ? 'true' : 'false',
+                  onClick: () => {
+                    setStatusFilter(id)
+                    setVisibleCount(X_SYNC_BATCH)
+                    if (listRef.current) listRef.current.scrollTop = 0
+                  }
+                }, t(key, { count: sourceCounts[id] })))),
+              statusFilter === 'pending' && themeActive ? h('div', { className: 'vw-seg vw-xsync-theme', role: 'group', 'aria-label': t('xMatchFilter') },
+                [['matched', 'xFilterTheme'], ['all', 'xFilterAll']].map(([id, key]) => h('button', {
+                  key: id, type: 'button', 'aria-pressed': (matchMode ? 'matched' : 'all') === id ? 'true' : 'false',
+                  onClick: () => {
+                    themeTouched.current = true
+                    setThemeFilter(id)
+                    setVisibleCount(X_SYNC_BATCH)
+                    if (listRef.current) listRef.current.scrollTop = 0
+                  }
+                }, t(key, { count: id === 'matched' ? sourceCounts.pendingMatched : sourceCounts.pending })))) : null,
               h('label', { className: 'vw-searchbox' },
                 h(Icon, { name: 'search', size: 14 }),
                 h('input', { type: 'search', className: 'vw-search', placeholder: t('xSearch'), 'aria-label': t('xSearch'), value: query, onChange: event => setQuery(event.target.value) })),
               h('span', { className: 'vw-grow' }),
-              h('span', { className: 'vw-note vw-xsync-count' }, t('xCandidateCount', { total: candidates.length, matched: view?.counts?.matched || 0 })),
-              filtered.length ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: toggleVisible }, visiblePicked ? t('xSelectNone') : t('xSelectAll')) : null),
+              h('span', { className: 'vw-note vw-xsync-count' }, needle ? t('xCountFound', { count: filtered.length }) : t('xCandidateCount', { total: sourceCounts.total, pending: sourceCounts.pending })),
+              statusFilter === 'ignored' && sourceCounts.ignored > 0 ? h('button', {
+                type: 'button', className: 'vw-ghost vw-outline', disabled: busy,
+                onClick: () => { void restoreIds(ignoredList.map(item => item.id)) }
+              }, t('xRestoreAll')) : null,
+              statusFilter === 'pending' && filtered.length ? h('button', { type: 'button', className: 'vw-ghost vw-outline', disabled: busy, onClick: toggleVisible }, visiblePicked ? t('xSelectNone') : t('xSelectAll')) : null),
             !view ? h('p', { className: 'vw-note' }, t('xStarting'))
               : filtered.length ? h('div', { className: 'vw-xsync-list', ref: listRef, onScroll: onListScroll },
                 shown.map(item => h(XCandidateCard, {
-                  key: item.id, t, item, picked: selected.has(item.id), onToggle: toggle
+                  key: item.id, t, item, status: item.status, picked: selected.has(item.id), onToggle: toggle, busy,
+                  onRestore: item.status === 'ignored' ? () => { void restoreIds([item.id]) } : undefined
                 })),
                 remaining > 0 ? h('button', {
                   type: 'button', className: 'vw-ghost vw-outline vw-xsync-more', onClick: loadMore
                 }, t('xLoadMore', { count: remaining })) : null)
-                : h('div', { className: 'vw-empty-text' },
-                  h('p', null, candidates.length ? t('xNoMatch') : (last?.at ? t('xNoNew') : t('xNoCandidates'))),
-                  candidates.length && (filter === 'theme' && themeActive || query.trim())
-                    ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { setFilter('all'); setQuery('') } }, t('xClearFilters'))
-                    : null)),
+                : h('div', { className: 'vw-empty-text vw-xsync-empty', 'data-empty': emptyView?.key || 'none' },
+                  emptyView?.busy ? h('span', { className: 'vw-xinstall-bar', 'aria-hidden': 'true' }, h('i', null)) : null,
+                  h('p', null, emptyView?.title || t('xNoCandidates')),
+                  emptyView?.hint ? h('small', { className: 'vw-note' }, emptyView.hint) : null,
+                  emptyView?.actions?.length ? h('div', { className: 'vw-xsync-empty-actions' },
+                    emptyView.actions.map(action => h('button', {
+                      key: action.label, type: 'button', className: 'vw-ghost vw-outline', onClick: action.onClick
+                    }, action.label))) : null)),
           h('footer', { className: 'vw-xsync-foot' },
-            h('span', { className: 'vw-xsync-count' }, t('xSelected', { count: selected.size })),
-            selected.size ? h('button', { type: 'button', className: 'vw-ghost vw-outline', disabled: busy, onClick: () => { void removeSelected() } }, t('xRemoveSelected')) : null,
+            h('span', { className: 'vw-xsync-count', role: 'status', 'aria-live': 'polite' }, t('xSelected', { count: selected.size, max: X_SELECT_MAX })),
+            hiddenSelected > 0 ? h('span', { className: 'vw-note vw-xsync-hidden' }, t('xSelectedHidden', { count: hiddenSelected })) : null,
+            selected.size ? h('button', { type: 'button', className: 'vw-ghost', disabled: busy, 'data-action': 'clear-selection', onClick: clearSelection }, t('xClearSelection')) : null,
+            selected.size ? h('button', { type: 'button', className: 'vw-ghost vw-outline', disabled: busy, 'data-action': 'ignore-selected', onClick: () => { void ignoreSelected() } }, t('xIgnoreSelected')) : null,
             h('span', { className: 'vw-grow' }),
             h('button', { type: 'button', className: 'vw-ghost', onClick: onClose }, t('close')),
-            h('button', { type: 'button', className: 'vw-primary', disabled: !selected.size || busy, onClick: () => { void importSelected() } },
-              h(Icon, { name: 'download', size: 13 }), busy ? t('xAnalyzing') : t('xAnalyze')))))
+            h('button', { type: 'button', className: 'vw-primary', disabled: !selected.size || busy, 'data-action': 'analyze-selected', onClick: () => { void importSelected() } },
+              h(Icon, { name: 'download', size: 13 }), busy ? t('xAnalyzing') : (selected.size ? t('xAnalyzeCount', { count: selected.size }) : t('xAnalyze'))))))
     }
 
     function InspirationView({ t, notify, fail, onCount, onSettings }) {
@@ -7833,6 +8068,8 @@ button.vw-insp-time:hover{background:var(--vw-hover);color:var(--vw-ink)}
 .vw-xsync-field input:focus{box-shadow:inset 0 0 0 1px var(--vw-accent)}
 .vw-xsync-field input:disabled{opacity:.6}
 .vw-xsync-source .vw-seg button,.vw-xsync-limit .vw-seg button{display:inline-flex;align-items:center;gap:5px;height:34px;line-height:34px;font-size:12px}
+.vw-xsync-n{margin-left:3px;color:var(--vw-ink-4);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums}
+.vw-xsync-status button,.vw-xsync-theme button{display:inline-flex;align-items:center;gap:2px}
 .vw-xsync-last{margin-left:2px}
 .vw-xsync-notice{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--vw-hot) 10%,transparent);color:var(--vw-ink-2);font-size:12px;line-height:18px}
 .vw-xsync-notice .vw-ghost{margin-left:auto;height:26px;font-size:11px}
@@ -7852,6 +8089,9 @@ button.vw-insp-time:hover{background:var(--vw-hover);color:var(--vw-ink)}
 .vw-xcand{position:relative;display:flex;min-width:0;border-radius:14px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);overflow:hidden;transition:background .16s,box-shadow .16s}
 .vw-xcand:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
 .vw-xcand[data-picked=true]{background:color-mix(in srgb,var(--vw-accent) 7%,var(--vw-layer-1));box-shadow:inset 0 0 0 1px var(--vw-accent)}
+.vw-xcand[data-status=imported]{box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--vw-accent) 26%,var(--vw-line))}
+.vw-xcand[data-status=ignored]{opacity:.72}
+.vw-xcand[data-status=ignored]:hover{opacity:1}
 .vw-xcand-pick{position:absolute;left:7px;top:7px;z-index:3;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--vw-media) 72%,transparent);color:var(--vw-on-media);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--vw-on-media) 48%,transparent)}
 .vw-xcand[data-picked=true] .vw-xcand-pick{background:var(--vw-accent);color:var(--vw-on-primary);box-shadow:none}
 .vw-xcand-open{flex:1;min-width:0;display:flex;gap:10px;padding:8px;text-align:left}
@@ -7859,7 +8099,12 @@ button.vw-insp-time:hover{background:var(--vw-hover);color:var(--vw-ink)}
 .vw-xcand-thumb>img{width:100%;height:100%;object-fit:cover}
 .vw-xcand-dur{position:absolute;right:5px;bottom:5px;height:18px;padding:0 5px;border-radius:5px;background:color-mix(in srgb,var(--vw-media) 64%,transparent);color:var(--vw-on-media);font-size:10px;line-height:18px;font-variant-numeric:tabular-nums}
 .vw-xcand-match{position:absolute;left:5px;bottom:5px;height:18px;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--vw-accent) 88%,var(--vw-media));color:var(--vw-on-primary);font-size:10px;line-height:18px}
+.vw-xcand-new{position:absolute;right:5px;top:5px;height:18px;padding:0 6px;border-radius:999px;background:var(--vw-primary);color:var(--vw-on-primary);font-size:10px;line-height:18px;font-weight:500}
+.vw-xcand-state{position:absolute;left:5px;top:5px;height:18px;padding:0 6px;border-radius:999px;font-size:10px;line-height:18px;font-weight:500}
+.vw-xcand-state[data-status=imported]{background:color-mix(in srgb,var(--vw-accent) 88%,var(--vw-media));color:var(--vw-on-primary)}
+.vw-xcand-state[data-status=ignored]{background:color-mix(in srgb,var(--vw-media) 70%,transparent);color:var(--vw-on-media)}
 .vw-xcand-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-right:22px}
+.vw-xcand[data-status=ignored] .vw-xcand-body{padding-right:52px}
 .vw-xcand-text{font-size:12.5px;line-height:18px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vw-xcand-author,.vw-xcand-meta{font-size:11px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vw-xcand-author{color:var(--vw-ink-3)}
@@ -7869,8 +8114,16 @@ button.vw-insp-time:hover{background:var(--vw-hover);color:var(--vw-ink)}
 .vw-xcand-tags em{background:color-mix(in srgb,var(--vw-accent) 12%,transparent);color:var(--vw-accent);box-shadow:none}
 .vw-xcand-link{position:absolute;right:7px;top:7px;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:8px;background:var(--vw-card);color:var(--vw-ink-3);box-shadow:inset 0 0 0 .5px var(--vw-line);opacity:.86;transition:opacity .15s,color .15s}
 .vw-xcand-link:hover{opacity:1;color:var(--vw-accent)}
-.vw-xsync-foot{flex:none;display:flex;align-items:center;gap:8px;padding-top:10px;border-top:.5px solid var(--vw-line)}
+.vw-xcand-restore{position:absolute;right:7px;bottom:7px;height:22px;padding:0 8px;border-radius:999px;background:var(--vw-card);color:var(--vw-ink-2);box-shadow:inset 0 0 0 .5px var(--vw-line);font-family:inherit;font-size:10.5px;line-height:22px;cursor:pointer;transition:color .15s,box-shadow .15s}
+.vw-xcand-restore:hover{color:var(--vw-accent);box-shadow:inset 0 0 0 .5px var(--vw-accent)}
+.vw-xsync-foot{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:.5px solid var(--vw-line)}
 .vw-xsync-foot .vw-primary,.vw-xsync-foot .vw-ghost{height:32px;border-radius:999px;font-size:12px}
+.vw-xsync-hidden{font-size:10.5px;line-height:16px}
+.vw-xsync-empty{gap:8px;padding:48px 20px}
+.vw-xsync-empty .vw-xinstall-bar{flex:none;width:140px;height:2px;margin-bottom:2px}
+.vw-xsync-empty small{font-size:12px;line-height:18px}
+.vw-xsync-empty-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.vw-xsync-empty-actions .vw-ghost{height:30px;padding:0 12px;border-radius:999px;font-size:11.5px}
 @container (max-width:680px){
   .vw-xsync{padding:12px}
   .vw-xsync-list{grid-template-columns:minmax(0,1fr)}

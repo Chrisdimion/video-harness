@@ -41,7 +41,7 @@ npm run pack:plugin
 然后在 DSH Desktop 对话里安装生成的 tgz，并重启 Harness：
 
 ```text
-install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.12.0.tgz", replace: true })
+install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.13.0.tgz", replace: true })
 ```
 
 运行依赖：`yt-dlp`、`ffmpeg`/`ffprobe` 在 PATH 或 Homebrew 目录；同步 X 点赞/收藏另需 `gallery-dl`，首次打开「同步 X」会自动安装并验证（macOS/Linux 优先 Homebrew，失败时回退到独立 Python 环境，Linux/Windows 可下载官方独立可执行文件），也可手动 `brew install gallery-dl`。可选 `whisper-cli` + ggml 模型用于无字幕视频的本地转写。

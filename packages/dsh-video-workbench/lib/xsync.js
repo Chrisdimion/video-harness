@@ -242,9 +242,38 @@ export function createXSync({ store, tools = async () => ({}), spawnImpl = spawn
   let job = null
   let disposed = false
 
+  function libraryUrls(state) {
+    return new Set((Array.isArray(state.inspirations) ? state.inspirations : [])
+      .map(item => item?.url)
+      .filter(url => typeof url === 'string' && url))
+  }
+
+  function tally(list) {
+    return {
+      total: list.length,
+      matched: list.filter(item => item.themeMatched).length,
+      pending: list.filter(item => item.status === 'pending').length,
+      pendingMatched: list.filter(item => item.status === 'pending' && item.themeMatched).length,
+      imported: list.filter(item => item.status === 'imported').length,
+      ignored: list.filter(item => item.status === 'ignored').length
+    }
+  }
+
+  function parseIds(ids, maximum = LIMITS.xCandidates) {
+    const wanted = new Set(Array.isArray(ids) ? ids.filter(id => typeof id === 'string' && TWEET_ID.test(id)) : [])
+    if (!wanted.size) throw new WorkbenchError('Select at least one X video.', 400, 'X_SELECTION_EMPTY')
+    if (wanted.size > maximum) throw new WorkbenchError('Too many X videos were selected.', 400, 'X_SELECTION_TOO_MANY')
+    return wanted
+  }
+
   async function view(state) {
     const x = state.xSync
-    const candidates = Array.isArray(x.candidates) ? x.candidates : []
+    const library = libraryUrls(state)
+    const candidates = (Array.isArray(x.candidates) ? x.candidates : []).map(item => {
+      const imported = library.has(item.url)
+      const status = imported ? 'imported' : item.ignoredAt ? 'ignored' : 'pending'
+      return { ...item, status, inLibrary: imported }
+    })
     let found = await Promise.resolve(tools()).catch(() => ({}))
     if (!found?.galleryDl) found = await Promise.resolve(tools(true)).catch(() => ({}))
     return {
@@ -255,7 +284,13 @@ export function createXSync({ store, tools = async () => ({}), spawnImpl = spawn
       available: Boolean(found?.galleryDl),
       running: job ? { source: job.source, startedAt: job.startedAt } : null,
       candidates,
-      counts: { total: candidates.length, matched: candidates.filter(item => item.themeMatched).length },
+      counts: {
+        ...tally(candidates),
+        bySource: {
+          likes: tally(candidates.filter(item => item.source === 'likes')),
+          bookmarks: tally(candidates.filter(item => item.source === 'bookmarks'))
+        }
+      },
       limits: { candidates: LIMITS.xCandidates, import: 50, min: SYNC_LIMITS.min, max: SYNC_LIMITS.max }
     }
   }
@@ -347,6 +382,7 @@ export function createXSync({ store, tools = async () => ({}), spawnImpl = spawn
       const now = clock()
       await store.update(draft => {
         const x = draft.xSync
+        const library = libraryUrls(draft)
         const existing = new Map(x.candidates.map(item => [item.id, item]))
         const seen = new Set(x.seen[source] || [])
         const fresh = []
@@ -355,18 +391,30 @@ export function createXSync({ store, tools = async () => ({}), spawnImpl = spawn
         for (const [index, item] of parsed.candidates.entries()) {
           const old = existing.get(item.id)
           if (old) {
-            Object.assign(old, item, { source: old.source, addedAt: old.addedAt })
-            skipped++
+            Object.assign(old, item, {
+              source: old.source,
+              addedAt: old.addedAt ?? now - index,
+              isNew: false,
+              ...(library.has(item.url) && old.importedAt == null ? { importedAt: now } : {})
+            })
+            if (seen.has(item.id)) skipped++
             continue
           }
-          if (seen.has(item.id)) {
-            skipped++
-            continue
-          }
-          fresh.push({ ...item, source, addedAt: now - index })
+          fresh.push({
+            ...item,
+            source,
+            addedAt: now - index,
+            isNew: !seen.has(item.id),
+            ignoredAt: null,
+            importedAt: library.has(item.url) ? now : null
+          })
           added++
+          if (seen.has(item.id)) skipped++
         }
-        x.candidates = [...fresh, ...x.candidates].slice(0, LIMITS.xCandidates)
+        const merged = [...fresh, ...x.candidates]
+        const pending = merged.filter(item => !item.ignoredAt && !library.has(item.url))
+        const processed = merged.filter(item => item.ignoredAt || library.has(item.url))
+        x.candidates = [...pending, ...processed].slice(0, LIMITS.xCandidates)
         x.seen[source] = unique([...(x.seen[source] || []), ...parsed.candidates.map(item => item.id)]).slice(-LIMITS.xSeen)
         x.last[source] = {
           at: now, fetched: parsed.fetched, videos: parsed.videos, added, skipped,
@@ -385,6 +433,54 @@ export function createXSync({ store, tools = async () => ({}), spawnImpl = spawn
     } finally {
       if (job?.controller === controller) job = null
     }
+  }
+
+  async function pick(ids) {
+    const wanted = new Set(Array.isArray(ids) ? ids.filter(id => typeof id === 'string' && TWEET_ID.test(id)) : [])
+    if (!wanted.size) throw new WorkbenchError('Select at least one X video.', 400, 'X_SELECTION_EMPTY')
+    if (wanted.size > 50) throw new WorkbenchError('Import up to 50 X videos at a time.', 400, 'X_SELECTION_TOO_MANY')
+    const state = await store.read()
+    const library = libraryUrls(state)
+    const picked = state.xSync.candidates.filter(item => wanted.has(item.id) && !item.ignoredAt && !library.has(item.url))
+    if (!picked.length) throw new WorkbenchError('These X videos are no longer available.', 404, 'X_CANDIDATE_NOT_FOUND')
+    return picked
+  }
+
+  async function markImported(ids) {
+    const wanted = parseIds(ids, 50)
+    await store.update(draft => {
+      const now = clock()
+      for (const item of draft.xSync.candidates) {
+        if (!wanted.has(item.id)) continue
+        item.importedAt = now
+        item.ignoredAt = null
+        item.isNew = false
+      }
+    })
+    return view(await store.read())
+  }
+
+  async function dismiss(ids) {
+    const wanted = parseIds(ids)
+    await store.update(draft => {
+      const library = libraryUrls(draft)
+      const now = clock()
+      for (const item of draft.xSync.candidates) {
+        if (!wanted.has(item.id) || library.has(item.url)) continue
+        item.ignoredAt = now
+      }
+    })
+    return view(await store.read())
+  }
+
+  async function restore(ids) {
+    const wanted = parseIds(ids)
+    await store.update(draft => {
+      for (const item of draft.xSync.candidates) {
+        if (wanted.has(item.id)) item.ignoredAt = null
+      }
+    })
+    return view(await store.read())
   }
 
   return {
@@ -429,21 +525,11 @@ export function createXSync({ store, tools = async () => ({}), spawnImpl = spawn
       job.child?.kill?.('SIGTERM')
       return view(await store.read())
     },
-    async pick(ids) {
-      const wanted = new Set(Array.isArray(ids) ? ids.filter(id => typeof id === 'string' && TWEET_ID.test(id)) : [])
-      if (!wanted.size) throw new WorkbenchError('Select at least one X video.', 400, 'X_SELECTION_EMPTY')
-      if (wanted.size > 50) throw new WorkbenchError('Import up to 50 X videos at a time.', 400, 'X_SELECTION_TOO_MANY')
-      const state = await store.read()
-      const picked = state.xSync.candidates.filter(item => wanted.has(item.id))
-      if (!picked.length) throw new WorkbenchError('These X videos are no longer available.', 404, 'X_CANDIDATE_NOT_FOUND')
-      return picked
-    },
-    async remove(ids) {
-      const wanted = new Set(Array.isArray(ids) ? ids.filter(id => typeof id === 'string' && TWEET_ID.test(id)) : [])
-      if (!wanted.size) throw new WorkbenchError('Select at least one X video.', 400, 'X_SELECTION_EMPTY')
-      await store.update(draft => { draft.xSync.candidates = draft.xSync.candidates.filter(item => !wanted.has(item.id)) })
-      return view(await store.read())
-    },
+    pick,
+    markImported,
+    dismiss,
+    remove: dismiss,
+    restore,
     async idle() {
       while (job) await new Promise(resolve => setTimeout(resolve, 5))
     },

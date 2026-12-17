@@ -230,7 +230,10 @@ function xCandidate(item) {
     theme: INSPIRATION_TEXT(item.theme, 40),
     themeMatched: item.themeMatched === true,
     themeTerms,
-    addedAt: INSPIRATION_NUMBER(item.addedAt) ?? 0
+    addedAt: INSPIRATION_NUMBER(item.addedAt) ?? 0,
+    ignoredAt: INSPIRATION_NUMBER(item.ignoredAt),
+    importedAt: INSPIRATION_NUMBER(item.importedAt),
+    isNew: item.isNew === true
   }]
 }
 
@@ -244,7 +247,7 @@ export function sanitizeXSync(value) {
     next.last.likes = xLast(value.last.likes)
     next.last.bookmarks = xLast(value.last.bookmarks)
   }
-  next.candidates = Array.isArray(value.candidates) ? value.candidates.flatMap(xCandidate).slice(-LIMITS.xCandidates) : []
+  next.candidates = Array.isArray(value.candidates) ? value.candidates.flatMap(xCandidate).slice(0, LIMITS.xCandidates) : []
   if (value.seen && typeof value.seen === 'object' && !Array.isArray(value.seen)) {
     for (const source of X_SOURCES) {
       const list = Array.isArray(value.seen[source]) ? value.seen[source] : []
@@ -438,7 +441,7 @@ export function prune(state) {
     let removable = state.inspirations.length - LIMITS.inspirations
     state.inspirations = state.inspirations.filter(item => !(removable > 0 && !['queued', 'downloading', 'analyzing'].includes(item.status) && removable--))
   }
-  if (state.xSync.candidates.length > LIMITS.xCandidates) state.xSync.candidates = state.xSync.candidates.slice(-LIMITS.xCandidates)
+  if (state.xSync.candidates.length > LIMITS.xCandidates) state.xSync.candidates = state.xSync.candidates.slice(0, LIMITS.xCandidates)
   for (const source of X_SOURCES) {
     if (state.xSync.seen[source].length > LIMITS.xSeen) state.xSync.seen[source] = state.xSync.seen[source].slice(-LIMITS.xSeen)
   }

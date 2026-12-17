@@ -209,7 +209,8 @@ describe('X sync helpers', () => {
       handle: '@CatDaily', theme: ' 萌宠 ',
       candidates: [{
         id: '123', source: 'likes', thumbnail: 'javascript:alert(1)', text: ' cat ',
-        metrics: { play: 10, like: null, repost: undefined }, addedAt: 1
+        metrics: { play: 10, like: null, repost: undefined }, addedAt: 1,
+        ignoredAt: 5, importedAt: 6, isNew: true
       }, { id: 'bad', source: 'likes' }],
       seen: { likes: ['123', 'bad', '123'], bookmarks: ['456'] }
     })
@@ -217,6 +218,7 @@ describe('X sync helpers', () => {
     expect(next.candidates).toHaveLength(1)
     expect(next.candidates[0].metrics).toEqual({ play: 10, like: null, repost: null, reply: null })
     expect(next.candidates[0].thumbnail).toBeNull()
+    expect(next.candidates[0]).toMatchObject({ ignoredAt: 5, importedAt: 6, isNew: true })
     expect(next.seen).toEqual({ likes: ['123'], bookmarks: ['456'] })
     expect(emptyState().xSync).toMatchObject({ handle: null, theme: '萌宠', candidates: [] })
   })
@@ -249,7 +251,7 @@ describe('X sync service', () => {
     expect(fake.calls[0].args.at(-1)).toBe('https://x.com/CatDaily/likes')
     let view = await service.view()
     expect(view).toMatchObject({ handle: 'CatDaily', theme: '萌宠', browser: 'chrome', running: null, available: true })
-    expect(view.counts).toEqual({ total: 1, matched: 1 })
+    expect(view.counts).toMatchObject({ total: 1, matched: 1, pending: 1, pendingMatched: 1, imported: 0, ignored: 0 })
     expect(view.candidates[0]).toMatchObject({ id: '2128688863250157910', source: 'likes', themeMatched: true })
     expect(view.last.likes).toMatchObject({ fetched: 3, videos: 1, added: 1, skipped: 0, error: null })
 
@@ -260,7 +262,7 @@ describe('X sync service', () => {
     expect(view.last.likes).toMatchObject({ added: 0, skipped: 1 })
   })
 
-  it('syncs bookmarks without a handle and supports removing picked candidates', async () => {
+  it('syncs bookmarks without a handle and supports dismissing and restoring candidates', async () => {
     const store = memoryStore()
     await store.update(draft => { draft.settings.browserCookies = 'safari' })
     const { service, fake } = makeService({ store })
@@ -271,10 +273,90 @@ describe('X sync service', () => {
     expect(view.candidates[0]).toMatchObject({ source: 'bookmarks', themeMatched: true })
     const picked = await service.pick([view.candidates[0].id])
     expect(picked).toHaveLength(1)
-    const removed = await service.remove([view.candidates[0].id])
-    expect(removed.candidates).toEqual([])
+    const dismissed = await service.dismiss([view.candidates[0].id])
+    expect(dismissed.candidates).toHaveLength(1)
+    expect(dismissed.candidates[0].status).toBe('ignored')
+    expect(dismissed.counts).toMatchObject({ pending: 0, ignored: 1 })
     await expect(service.pick([view.candidates[0].id])).rejects.toMatchObject({ code: 'X_CANDIDATE_NOT_FOUND' })
     await expect(service.pick([])).rejects.toMatchObject({ code: 'X_SELECTION_EMPTY' })
+    const restored = await service.restore([view.candidates[0].id])
+    expect(restored.candidates[0].status).toBe('pending')
+    expect(await service.pick([view.candidates[0].id])).toHaveLength(1)
+
+    await service.dismiss([view.candidates[0].id])
+    await service.start({ source: 'bookmarks', limit: 50, theme: '' })
+    await service.idle()
+    const after = await service.view()
+    expect(after.candidates).toHaveLength(1)
+    expect(after.candidates[0]).toMatchObject({ id: view.candidates[0].id, status: 'ignored', isNew: false })
+    expect(after.last.bookmarks).toMatchObject({ videos: 1, added: 0, skipped: 1 })
+  })
+
+  it('keeps imported candidates across re-syncs and reconciles them with the inspiration library', async () => {
+    const store = memoryStore()
+    await store.update(draft => { draft.settings.browserCookies = 'chrome' })
+    const { service } = makeService({ store })
+    await service.start({ source: 'likes', handle: 'catdaily', limit: 100, theme: '萌宠' })
+    await service.idle()
+    const id = (await service.view()).candidates[0].id
+    await store.update(draft => {
+      draft.inspirations.push({ id: 'i1', url: `https://x.com/i/status/${id}`, platform: 'x', status: 'done' })
+    })
+    let view = await service.markImported([id])
+    expect(view.candidates[0]).toMatchObject({ id, status: 'imported', inLibrary: true })
+    expect(view.counts).toMatchObject({ total: 1, pending: 0, pendingMatched: 0, imported: 1, ignored: 0 })
+    await expect(service.pick([id])).rejects.toMatchObject({ code: 'X_CANDIDATE_NOT_FOUND' })
+
+    await service.start({ source: 'likes', handle: 'catdaily', limit: 100, theme: '萌宠' })
+    await service.idle()
+    view = await service.view()
+    expect(view.candidates).toHaveLength(1)
+    expect(view.candidates[0]).toMatchObject({ id, status: 'imported', isNew: false })
+    expect(view.counts.pending).toBe(0)
+    expect(view.last.likes).toMatchObject({ videos: 1, added: 0, skipped: 1 })
+
+    await store.update(draft => { draft.inspirations = [] })
+    view = await service.view()
+    expect(view.candidates[0]).toMatchObject({ status: 'pending', inLibrary: false })
+    expect(await service.pick([id])).toHaveLength(1)
+  })
+
+  it('re-adds previously seen videos when legacy state has no candidates left', async () => {
+    const store = memoryStore()
+    await store.update(draft => {
+      draft.settings.browserCookies = 'chrome'
+      draft.xSync.seen.likes = ['2128688863250157910']
+      draft.xSync.last.likes = { at: NOW - 1000, fetched: 100, videos: 1, added: 0, skipped: 1, error: null, message: null, cancelled: false }
+    })
+    const { service } = makeService({ store })
+    expect((await service.view()).candidates).toEqual([])
+    await service.start({ source: 'likes', handle: 'catdaily', limit: 100, theme: '萌宠' })
+    await service.idle()
+    const view = await service.view()
+    expect(view.candidates).toHaveLength(1)
+    expect(view.candidates[0]).toMatchObject({ id: '2128688863250157910', status: 'pending', isNew: false })
+    expect(view.last.likes).toMatchObject({ videos: 1, added: 1, skipped: 1 })
+  })
+
+  it('counts candidates by source and status', async () => {
+    const store = memoryStore()
+    await store.update(draft => {
+      draft.xSync.candidates = [
+        { id: '1', url: 'https://x.com/i/status/1', source: 'likes', themeMatched: true },
+        { id: '2', url: 'https://x.com/i/status/2', source: 'likes', themeMatched: false, ignoredAt: 5 },
+        { id: '3', url: 'https://x.com/i/status/3', source: 'bookmarks', themeMatched: true }
+      ]
+      draft.inspirations.push({ id: 'i3', url: 'https://x.com/i/status/3', platform: 'x', status: 'done' })
+    })
+    const { service } = makeService({ store })
+    const view = await service.view()
+    expect(view.counts).toMatchObject({
+      total: 3, matched: 2, pending: 1, pendingMatched: 1, imported: 1, ignored: 1,
+      bySource: {
+        likes: { total: 2, matched: 1, pending: 1, pendingMatched: 1, imported: 0, ignored: 1 },
+        bookmarks: { total: 1, matched: 1, pending: 0, pendingMatched: 0, imported: 1, ignored: 0 }
+      }
+    })
   })
 
   it('maps login and rate-limit failures while preserving earlier candidates', async () => {
@@ -328,10 +410,10 @@ describe('X sync service', () => {
     const { service } = makeService({ store })
     await service.start({ source: 'likes', handle: 'catdaily', limit: 100, theme: '萌宠' })
     await service.idle()
-    expect((await service.view()).counts).toEqual({ total: 1, matched: 1 })
+    expect((await service.view()).counts).toMatchObject({ total: 1, matched: 1 })
     await service.start({ source: 'likes', handle: 'catdaily', limit: 100, theme: '旅行' })
     await service.idle()
-    expect((await service.view()).counts).toEqual({ total: 1, matched: 0 })
+    expect((await service.view()).counts).toMatchObject({ total: 1, matched: 0, pendingMatched: 0 })
   })
 })
 
@@ -432,7 +514,7 @@ function pluginServer(network = {}) {
 }
 
 describe('X sync routes', () => {
-  it('syncs X metadata, imports picked videos into inspirations, and removes them from candidates', async () => {
+  it('syncs X metadata, imports picked videos into inspirations, and keeps them as imported candidates', async () => {
     const server = await pluginServer()
     await server.instance.store.update(draft => { draft.settings.browserCookies = 'chrome' })
     const started = await server.call('/x/sync/start', { method: 'POST', body: { source: 'likes', handle: 'catdaily', limit: 100, theme: '萌宠' } })
@@ -444,7 +526,12 @@ describe('X sync routes', () => {
     const imported = await server.call('/x/import', { method: 'POST', body: { ids: ['2128688863250157910'] } })
     expect(imported.status).toBe(200)
     expect(imported.body.added).toBe(1)
-    expect(imported.body.x.candidates).toEqual([])
+    expect(imported.body.x.candidates).toHaveLength(1)
+    expect(imported.body.x.candidates[0]).toMatchObject({ id: '2128688863250157910', status: 'imported' })
+    expect(imported.body.x.counts).toMatchObject({ pending: 0, imported: 1 })
+    const dismissed = await server.call('/x/dismiss', { method: 'POST', body: { ids: [] } })
+    expect(dismissed.status).toBe(400)
+    expect(dismissed.body.error.code).toBe('X_SELECTION_EMPTY')
     await vi.waitFor(async () => {
       const list = await server.call('/inspirations')
       expect(list.body.items[0].status).toBe('done')
@@ -452,5 +539,24 @@ describe('X sync routes', () => {
     const list = await server.call('/inspirations')
     expect(list.body.items[0]).toMatchObject({ platform: 'x', url: 'https://x.com/i/status/2128688863250157910', status: 'done' })
     expect(list.body.items[0].analysis.summary).toContain('橘猫')
+  })
+
+  it('dismisses and restores candidates through the API without losing them on re-sync', async () => {
+    const server = await pluginServer()
+    await server.instance.store.update(draft => { draft.settings.browserCookies = 'chrome' })
+    await server.call('/x/sync/start', { method: 'POST', body: { source: 'likes', handle: 'catdaily', limit: 100, theme: '萌宠' } })
+    await server.instance.xSync.idle()
+    const id = '2128688863250157910'
+    const ignored = await server.call('/x/dismiss', { method: 'POST', body: { ids: [id] } })
+    expect(ignored.status).toBe(200)
+    expect(ignored.body.candidates[0]).toMatchObject({ id, status: 'ignored' })
+    const restored = await server.call('/x/restore', { method: 'POST', body: { ids: [id] } })
+    expect(restored.status).toBe(200)
+    expect(restored.body.candidates[0]).toMatchObject({ id, status: 'pending' })
+    await server.call('/x/sync/start', { method: 'POST', body: { source: 'likes', handle: 'catdaily', limit: 100, theme: '萌宠' } })
+    await server.instance.xSync.idle()
+    const synced = await server.call('/x/sync')
+    expect(synced.body.candidates).toHaveLength(1)
+    expect(synced.body.candidates[0].status).toBe('pending')
   })
 })

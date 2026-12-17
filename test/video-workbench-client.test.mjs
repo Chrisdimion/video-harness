@@ -3337,12 +3337,28 @@ describe('video workbench X sync', () => {
     bookmarks: null
   }
   const xView = (overrides = {}) => {
+    const candidates = (overrides.candidates || [xCat, xOther]).map(item => ({
+      ...item,
+      status: item.status || (item.inLibrary ? 'imported' : item.ignoredAt ? 'ignored' : 'pending')
+    }))
     const value = {
       handle: 'catdaily', theme: '萌宠', last: xLast, browser: 'chrome', available: true, running: null,
-      candidates: [xCat, xOther], limits: { candidates: 300, import: 50, min: 10, max: 500 }, ...overrides
+      limits: { candidates: 300, import: 50, min: 10, max: 500 }, ...overrides, candidates
     }
+    const tally = list => ({
+      total: list.length,
+      matched: list.filter(item => item.themeMatched).length,
+      pending: list.filter(item => item.status === 'pending').length,
+      pendingMatched: list.filter(item => item.status === 'pending' && item.themeMatched).length,
+      imported: list.filter(item => item.status === 'imported').length,
+      ignored: list.filter(item => item.status === 'ignored').length
+    })
     value.counts = overrides.counts || {
-      total: value.candidates.length, matched: value.candidates.filter(item => item.themeMatched).length
+      ...tally(candidates),
+      bySource: {
+        likes: tally(candidates.filter(item => item.source === 'likes')),
+        bookmarks: tally(candidates.filter(item => item.source === 'bookmarks'))
+      }
     }
     return value
   }
@@ -3386,7 +3402,8 @@ describe('video workbench X sync', () => {
     expect([...dialog.querySelectorAll('button')].some(button => button.textContent === '取消同步')).toBe(true)
     await wait(1600)
     expect(dialog.querySelectorAll('.vw-xcand')).toHaveLength(1)
-    expect(dialog.textContent).toContain('2 条视频 · 1 条匹配主题')
+    expect(dialog.textContent).toContain('共 2 条 · 待挑选 2 条')
+    expect(dialog.querySelector('.vw-xsync-theme').textContent).toContain('匹配主题 1')
   })
 
   it('shows elapsed seconds and busy state while an X sync is running', async () => {
@@ -3403,19 +3420,19 @@ describe('video workbench X sync', () => {
     expect(Number(submit.textContent.match(/(\d+)s$/)?.[1] || 0)).toBeGreaterThanOrEqual(4)
   })
 
-  it('filters theme matches, removes selected candidates and imports the rest', async () => {
+  it('filters theme matches, clears selection without deleting, and ignores or restores candidates', async () => {
     let current = xView()
-    const imported = { ...xCat, id: 'i-cat', platform: 'x', title: '橘猫偷吃被抓包', status: 'queued', progress: 0, hasFile: false, hasCover: false, analysis: null }
     const { container, calls } = await setup(xRoutes([], {
-      postItems: [imported],
-      added: 1,
       handlers: {
         '/x/sync': () => ({ body: current }),
         '/x/dismiss': entry => {
-          current = xView({ candidates: current.candidates.filter(item => !entry.body.ids.includes(item.id)) })
+          current = xView({ candidates: current.candidates.map(item => entry.body.ids.includes(item.id) ? { ...item, status: 'ignored', ignoredAt: 1 } : item) })
           return { body: current }
         },
-        '/x/import': () => ({ body: { added: 1, skipped: 0, items: [imported], x: xView({ candidates: [] }) } })
+        '/x/restore': entry => {
+          current = xView({ candidates: current.candidates.map(item => entry.body.ids.includes(item.id) ? { ...item, status: 'pending', ignoredAt: null } : item) })
+          return { body: current }
+        }
       }
     }))
     const dialog = await openXSync(container)
@@ -3424,24 +3441,220 @@ describe('video workbench X sync', () => {
     const thumb = dialog.querySelector('.vw-xcand img')
     expect(thumb.getAttribute('loading')).toBe('lazy')
     expect(thumb.getAttribute('decoding')).toBe('async')
-    const filterButtons = [...dialog.querySelectorAll('.vw-xsync-tools .vw-seg button')]
-    await act(async () => { filterButtons.find(button => button.textContent === '全部视频').click() })
+    const themeButtons = [...dialog.querySelectorAll('.vw-xsync-theme button')]
+    await act(async () => { themeButtons.find(button => button.textContent.includes('全部')).click() })
     expect(ids()).toEqual(['123', '456'])
     await act(async () => { dialog.querySelector('.vw-xcand[data-id="123"] .vw-xcand-open').click() })
-    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 1')
-    const remove = [...dialog.querySelectorAll('.vw-xsync-foot button')].find(button => button.textContent === '移除所选')
-    await act(async () => { remove.click() })
+    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 1/50')
+    const clear = dialog.querySelector('.vw-xsync-foot [data-action="clear-selection"]')
+    await act(async () => { clear.click() })
+    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 0/50')
+    expect(calls.some(call => call.url.endsWith('/x/dismiss'))).toBe(false)
+    expect(ids()).toEqual(['123', '456'])
+
+    await act(async () => { dialog.querySelector('.vw-xcand[data-id="123"] .vw-xcand-open').click() })
+    const ignore = dialog.querySelector('.vw-xsync-foot [data-action="ignore-selected"]')
+    await act(async () => { ignore.click() })
     await act(async () => {})
     expect(calls.find(call => call.url.endsWith('/x/dismiss')).body).toEqual({ ids: ['123'] })
     expect(ids()).toEqual(['456'])
-    await act(async () => { dialog.querySelector('.vw-xcand[data-id="456"] .vw-xcand-open').click() })
-    const analyze = [...dialog.querySelectorAll('.vw-xsync-foot button')].find(button => button.textContent.includes('拆解所选'))
+    expect(container.querySelector('.vw-toast').textContent).toBe('已忽略 1 条，可在「已忽略」里恢复。')
+    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 0/50')
+
+    await act(async () => { [...dialog.querySelectorAll('.vw-xsync-status button')].find(button => button.textContent.includes('已忽略')).click() })
+    expect(ids()).toEqual(['123'])
+    const ignoredCard = dialog.querySelector('.vw-xcand[data-id="123"]')
+    expect(ignoredCard.getAttribute('data-status')).toBe('ignored')
+    expect(ignoredCard.querySelector('.vw-xcand-state').textContent).toBe('已忽略')
+    expect(ignoredCard.querySelector('.vw-xcand-pick')).toBeNull()
+    await act(async () => { ignoredCard.querySelector('.vw-xcand-restore').click() })
+    await act(async () => {})
+    expect(calls.find(call => call.url.endsWith('/x/restore')).body).toEqual({ ids: ['123'] })
+    expect(container.querySelector('.vw-toast').textContent).toBe('已恢复 1 条到待挑选。')
+    expect(dialog.querySelector('.vw-xsync-empty').textContent).toContain('没有已忽略的视频。')
+    expect(dialog.querySelector('.vw-xsync-status').textContent).toContain('待挑选 2')
+  })
+
+  it('keeps the dialog open after importing and shows imported candidates under the Added tab', async () => {
+    let current = xView()
+    const imported = { ...xCat, id: 'i-cat', platform: 'x', title: '橘猫偷吃被抓包', status: 'queued', progress: 0, hasFile: false, hasCover: false, analysis: null }
+    const { container, calls } = await setup(xRoutes([], {
+      postItems: [imported],
+      added: 1,
+      handlers: {
+        '/x/sync': () => ({ body: current }),
+        '/x/import': entry => {
+          current = xView({ candidates: current.candidates.map(item => entry.body.ids.includes(item.id) ? { ...item, status: 'imported', inLibrary: true } : item) })
+          return { body: { added: 1, skipped: 0, items: [imported], x: current } }
+        }
+      }
+    }))
+    const dialog = await openXSync(container)
+    const ids = () => [...dialog.querySelectorAll('.vw-xcand')].map(card => card.getAttribute('data-id'))
+    expect(ids()).toEqual(['123'])
+    await act(async () => { dialog.querySelector('.vw-xcand[data-id="123"] .vw-xcand-open').click() })
+    const analyze = dialog.querySelector('.vw-xsync-foot [data-action="analyze-selected"]')
+    expect(analyze.textContent).toContain('拆解所选 1')
     await act(async () => { analyze.click() })
     await act(async () => {})
-    expect(calls.find(call => call.url.endsWith('/x/import')).body).toEqual({ ids: ['456'] })
-    expect(container.querySelector('.vw-dialog[aria-label="同步 X 点赞与收藏"]')).toBeNull()
+    expect(calls.find(call => call.url.endsWith('/x/import')).body).toEqual({ ids: ['123'] })
+    expect(container.querySelector('.vw-dialog[aria-label="同步 X 点赞与收藏"]')).not.toBeNull()
     expect(container.querySelector('.vw-toast').textContent).toBe('已加入 1 条，开始下载拆解')
     expect(container.querySelector('.vw-insp-card[data-id="i-cat"]')).not.toBeNull()
+    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 0/50')
+    expect(dialog.querySelector('.vw-xsync-status').textContent).toContain('已加入 1')
+
+    await act(async () => { [...dialog.querySelectorAll('.vw-xsync-status button')].find(button => button.textContent.includes('已加入')).click() })
+    expect(ids()).toEqual(['123'])
+    const addedCard = dialog.querySelector('.vw-xcand[data-id="123"]')
+    expect(addedCard.getAttribute('data-status')).toBe('imported')
+    expect(addedCard.querySelector('.vw-xcand-state').textContent).toBe('已加入')
+    expect(addedCard.querySelector('.vw-xcand-pick')).toBeNull()
+
+    await act(async () => { [...dialog.querySelectorAll('.vw-xsync-status button')].find(button => button.textContent.includes('待挑选')).click() })
+    await act(async () => { [...dialog.querySelectorAll('.vw-xsync-theme button')].find(button => button.textContent.includes('全部')).click() })
+    expect(ids()).toEqual(['456'])
+  })
+
+  it('keeps imported and ignored candidates visible and restores all ignored candidates', async () => {
+    let current = xView({
+      candidates: [
+        { ...xCat, status: 'imported', inLibrary: true },
+        xOther,
+        { ...xCat, id: '789', url: 'https://x.com/i/status/789', text: '忽略的猫', status: 'ignored', ignoredAt: 5 }
+      ]
+    })
+    const { container, calls } = await setup(xRoutes([], {
+      handlers: {
+        '/x/sync': () => ({ body: current }),
+        '/x/restore': entry => {
+          current = xView({ candidates: current.candidates.map(item => entry.body.ids.includes(item.id) ? { ...item, status: 'pending', ignoredAt: null } : item) })
+          return { body: current }
+        }
+      }
+    }))
+    const dialog = await openXSync(container)
+    expect(dialog.querySelector('.vw-xsync-status').textContent).toContain('待挑选 1')
+    expect(dialog.querySelector('.vw-xsync-status').textContent).toContain('已加入 1')
+    expect(dialog.querySelector('.vw-xsync-status').textContent).toContain('已忽略 1')
+    const ids = () => [...dialog.querySelectorAll('.vw-xcand')].map(card => card.getAttribute('data-id'))
+    expect(ids()).toEqual(['456'])
+    await act(async () => { [...dialog.querySelectorAll('.vw-xsync-status button')].find(button => button.textContent.includes('已加入')).click() })
+    expect(ids()).toEqual(['123'])
+    expect(dialog.querySelector('.vw-xcand[data-id="123"] .vw-xcand-open').tagName).toBe('DIV')
+    await act(async () => { [...dialog.querySelectorAll('.vw-xsync-status button')].find(button => button.textContent.includes('已忽略')).click() })
+    expect(ids()).toEqual(['789'])
+    expect(dialog.querySelector('.vw-xcand[data-id="789"] .vw-xcand-open').tagName).toBe('DIV')
+    await act(async () => { [...dialog.querySelectorAll('.vw-xsync-tools button')].find(button => button.textContent === '恢复全部').click() })
+    await act(async () => {})
+    expect(calls.find(call => call.url.endsWith('/x/restore')).body).toEqual({ ids: ['789'] })
+    expect(dialog.querySelector('.vw-xsync-empty').textContent).toContain('没有已忽略的视频。')
+  })
+
+  it('explains a legacy empty candidate list and offers a resync instead of claiming no new videos', async () => {
+    const legacyLast = { likes: { at: 1765000000000, fetched: 100, videos: 68, added: 0, skipped: 68, error: null, message: null, cancelled: false }, bookmarks: null }
+    let started = false
+    const { container, calls } = await setup(xRoutes([], {
+      handlers: {
+        '/x/sync': () => ({ body: xView({ candidates: [], last: legacyLast, running: started ? { source: 'likes', startedAt: Date.now() - 2000 } : null }) }),
+        '/x/sync/start': () => { started = true; return { body: xView({ candidates: [], last: legacyLast, running: { source: 'likes', startedAt: Date.now() - 2000 } }) } }
+      }
+    }))
+    const dialog = await openXSync(container)
+    await act(async () => {})
+    const empty = dialog.querySelector('.vw-xsync-empty')
+    expect(empty.textContent).toContain('上次同步读取到 68 条视频，但当前列表为空')
+    expect(empty.textContent).toContain('重新同步即可再次显示这些视频')
+    expect(dialog.textContent).not.toContain('这次没有发现新的视频')
+    const resync = [...empty.querySelectorAll('button')].find(button => button.textContent === '再次同步')
+    expect(resync).not.toBeUndefined()
+    await act(async () => { resync.click() })
+    await act(async () => {})
+    expect(calls.find(call => call.url.endsWith('/x/sync/start')).body).toEqual({ source: 'likes', handle: 'catdaily', theme: '萌宠', limit: 100 })
+    expect(dialog.querySelector('.vw-xsync-empty').textContent).toContain('正在同步「点赞」')
+  })
+
+  it('keeps existing candidates visible while a new sync is running', async () => {
+    const runningView = xView({ running: { source: 'likes', startedAt: Date.now() - 2000 } })
+    const { container } = await setup(xRoutes([], { handlers: { '/x/sync': () => ({ body: runningView }) } }))
+    const dialog = await openXSync(container)
+    expect(dialog.querySelectorAll('.vw-xcand')).toHaveLength(1)
+    expect(dialog.querySelector('.vw-xsync-empty')).toBeNull()
+    expect(dialog.querySelector('.vw-xsync-row-bottom button[type=submit]').textContent).toMatch(/^同步中… \d+s$/)
+  })
+
+  it('shows all-processed, zero-match and search-empty states with recovery actions', async () => {
+    const processed = xView({
+      candidates: [
+        { ...xCat, status: 'imported', inLibrary: true },
+        { ...xOther, status: 'ignored', ignoredAt: 5 }
+      ]
+    })
+    const first = await setup(xRoutes([], { handlers: { '/x/sync': () => ({ body: processed }) } }))
+    const firstDialog = await openXSync(first.container)
+    expect(firstDialog.querySelector('.vw-xsync-empty').textContent).toContain('这一组的视频都已处理。')
+    expect(firstDialog.querySelector('.vw-xsync-empty').textContent).toContain('已加入 1 条 · 已忽略 1 条')
+    const showAdded = [...firstDialog.querySelectorAll('.vw-xsync-empty button')].find(button => button.textContent === '查看已加入')
+    await act(async () => { showAdded.click() })
+    expect(firstDialog.querySelectorAll('.vw-xcand')).toHaveLength(1)
+    expect(firstDialog.querySelector('.vw-xcand').getAttribute('data-status')).toBe('imported')
+    await act(async () => { [...firstDialog.querySelectorAll('button')].find(button => button.textContent === '关闭').click() })
+
+    const second = await setup(xRoutes([], { handlers: { '/x/sync': () => ({ body: xView({ candidates: [xOther] }) }) } }))
+    const secondDialog = await openXSync(second.container)
+    expect(secondDialog.querySelectorAll('.vw-xcand')).toHaveLength(1)
+    expect(secondDialog.querySelector('.vw-xsync-theme').textContent).toContain('匹配主题 0')
+    const matchTab = [...secondDialog.querySelectorAll('.vw-xsync-theme button')].find(button => button.textContent.includes('匹配主题'))
+    await act(async () => { matchTab.click() })
+    expect(secondDialog.querySelector('.vw-xsync-empty').textContent).toContain('「萌宠」没有匹配到待挑选视频。')
+    expect(secondDialog.querySelector('.vw-xsync-empty').textContent).toContain('当前待挑选共 1 条。')
+    const showAll = [...secondDialog.querySelectorAll('.vw-xsync-empty button')].find(button => button.textContent === '查看全部待挑选')
+    await act(async () => { showAll.click() })
+    expect(secondDialog.querySelectorAll('.vw-xcand')).toHaveLength(1)
+    const search = secondDialog.querySelector('input[aria-label="搜文案、作者或标签"]')
+    await act(async () => { setValue(search, 'zzz') })
+    expect(secondDialog.querySelector('.vw-xsync-empty').textContent).toContain('没有找到匹配「zzz」的视频。')
+    const clearSearch = [...secondDialog.querySelectorAll('.vw-xsync-empty button')].find(button => button.textContent === '清除搜索')
+    await act(async () => { clearSearch.click() })
+    expect(secondDialog.querySelectorAll('.vw-xcand')).toHaveLength(1)
+  })
+
+  it('caps select-all at 50 and lets the same button clear that capped selection', async () => {
+    const many = Array.from({ length: 60 }, (_, index) => ({
+      ...xCat, id: String(1000 + index), url: `https://x.com/i/status/${1000 + index}`,
+      text: `候选视频 ${index + 1}`, thumbnail: ''
+    }))
+    const { container } = await setup(xRoutes([], { handlers: { '/x/sync': () => ({ body: xView({ candidates: many }) }) } }))
+    const dialog = await openXSync(container)
+    const selectAll = [...dialog.querySelectorAll('.vw-xsync-tools button')].find(button => button.textContent === '全选当前')
+    await act(async () => { selectAll.click() })
+    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 50/50')
+    expect(container.querySelector('.vw-toast').textContent).toBe('一次最多拆解 50 条，已选前 50 条。')
+    const clearShown = [...dialog.querySelectorAll('.vw-xsync-tools button')].find(button => button.textContent === '取消全选当前')
+    expect(clearShown).not.toBeUndefined()
+    await act(async () => { clearShown.click() })
+    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 0/50')
+  })
+
+  it('filters the list by source, shows per-source counts and clears selection on source switch', async () => {
+    const liked = { ...xCat, source: 'likes' }
+    const bookmarked = { ...xOther, source: 'bookmarks', themeMatched: true, themeTerms: ['猫'] }
+    const { container, calls } = await setup(xRoutes([], {
+      handlers: { '/x/sync': () => ({ body: xView({ candidates: [liked, bookmarked] }) }) }
+    }))
+    const dialog = await openXSync(container)
+    const ids = () => [...dialog.querySelectorAll('.vw-xcand')].map(card => card.getAttribute('data-id'))
+    const sourceButtons = [...dialog.querySelectorAll('.vw-xsync-source .vw-seg button')]
+    expect(sourceButtons[0].textContent).toBe('点赞1')
+    expect(sourceButtons[1].textContent).toBe('收藏1')
+    expect(ids()).toEqual(['123'])
+    await act(async () => { dialog.querySelector('.vw-xcand[data-id="123"] .vw-xcand-open').click() })
+    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 1/50')
+    await act(async () => { sourceButtons[1].click() })
+    expect(ids()).toEqual(['456'])
+    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 0/50')
+    expect(dialog.querySelector('.vw-xsync-status').textContent).toContain('待挑选 1')
+    expect(calls.some(call => call.url.endsWith('/x/sync/start'))).toBe(false)
   })
 
   it('points to settings when no browser session is selected and omits handle for bookmarks', async () => {
@@ -3604,7 +3817,7 @@ describe('video workbench X sync', () => {
       }
       // selection still works in a large list
       await act(async () => { list.querySelector('.vw-xcand .vw-xcand-open').click() })
-      expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 1')
+      expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 1/50')
       // cleanup between sizes
       await act(async () => { [...dialog.querySelectorAll('button')].find(button => button.textContent === '关闭').click() })
     }

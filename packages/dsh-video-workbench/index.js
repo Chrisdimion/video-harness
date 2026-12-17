@@ -563,13 +563,18 @@ export function apply(ctx, config, network = {}) {
     const body = await readJson(request)
     const picked = await xSync.pick(body?.ids)
     const reply = await inspirations.add({ urls: picked.map(item => item.url) })
-    await xSync.remove(picked.map(item => item.id))
+    await xSync.markImported(picked.map(item => item.id))
     return { ...reply, x: await xSync.view() }
   })
 
   route('/x/dismiss', ['POST'], async request => {
     const body = await readJson(request)
-    return xSync.remove(body?.ids)
+    return xSync.dismiss(body?.ids)
+  })
+
+  route('/x/restore', ['POST'], async request => {
+    const body = await readJson(request)
+    return xSync.restore(body?.ids)
   })
 
   route('/renders', ['GET', 'POST'], async request => {
