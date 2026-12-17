@@ -31,7 +31,9 @@ const MEDIA_KINDS = new Map([
   ['proxy', 'download'],
   ['filmstrip', 'download'],
   ['cover', 'cover'],
-  ['project', 'cover']
+  ['project', 'cover'],
+  ['inspiration', 'inspiration'],
+  ['inspiration-cover', 'inspiration-cover']
 ])
 
 function headers(type, length, { range = null, etag = null, lastModified = null } = {}) {
@@ -240,6 +242,20 @@ export function createMedia({
       if (!info?.isFile()) throw new WorkbenchError('The media file was not found.', 404, 'MEDIA_NOT_FOUND')
       return {
         path: original, size: info.size, type: 'image/jpeg',
+        etag: `"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`,
+        lastModified: info.mtime.toUTCString(), transient: false
+      }
+    }
+    if (kind === 'inspiration' || kind === 'inspiration-cover') {
+      const item = (state.inspirations || []).find(entry => entry.id === id)
+      const original = kind === 'inspiration' ? item?.file : item?.cover
+      if (typeof original !== 'string' || !original) {
+        throw new WorkbenchError('The media file was not found.', 404, 'MEDIA_NOT_FOUND')
+      }
+      const info = await stat(original).catch(() => null)
+      if (!info?.isFile()) throw new WorkbenchError('The media file was not found.', 404, 'MEDIA_NOT_FOUND')
+      return {
+        path: original, size: info.size, type: contentType(original),
         etag: `"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`,
         lastModified: info.mtime.toUTCString(), transient: false
       }

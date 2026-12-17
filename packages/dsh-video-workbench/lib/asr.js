@@ -50,8 +50,10 @@ export function audioArgs(file, wav) {
   return ['-nostdin', '-v', 'error', '-y', '-i', file, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]
 }
 
-export function whisperArgs({ model, wav, output, threads = 4 }) {
-  return ['-m', model, '-l', 'zh', '-t', String(threads), '-f', wav, '-oj', '-of', output, '-np', '--prompt', PROMPT]
+export function whisperArgs({ model, wav, output, threads = 4, language = 'zh', prompt = PROMPT }) {
+  const args = ['-m', model, '-l', language, '-t', String(threads), '-f', wav, '-oj', '-of', output, '-np']
+  if (prompt) args.push('--prompt', prompt)
+  return args
 }
 
 export function hallucination(text) {
@@ -99,14 +101,14 @@ export function runTool(spawnImpl, command, args, signal, { stdout = false } = {
  * Local speech-to-text for an already downloaded file: ffmpeg extracts 16 kHz mono PCM, whisper.cpp writes JSON
  * segments. The temporary directory is always removed; aborting kills the running child.
  */
-export async function transcribeFile({ file, ffmpeg, cli, model, spawnImpl = spawn, signal, scratch = tmpdir() }) {
+export async function transcribeFile({ file, ffmpeg, cli, model, spawnImpl = spawn, signal, scratch = tmpdir(), language = 'zh', prompt = PROMPT }) {
   if (!file || !ffmpeg || !cli || !model) throw new WorkbenchError('Local transcription is not set up.', 503, 'ASR_UNAVAILABLE')
   const directory = await mkdtemp(join(scratch, 'vwb-asr-'))
   try {
     const wav = join(directory, 'audio.wav')
     const output = join(directory, 'transcript')
     await runTool(spawnImpl, ffmpeg, audioArgs(file, wav), signal)
-    await runTool(spawnImpl, cli, whisperArgs({ model, wav, output }), signal)
+    await runTool(spawnImpl, cli, whisperArgs({ model, wav, output, language, prompt }), signal)
     let body
     try { body = JSON.parse(await readFile(`${output}.json`, 'utf8')) }
     catch { throw new WorkbenchError('The transcriber wrote no result.', 502, 'ASR_FAILED') }

@@ -1108,7 +1108,9 @@ describe('tool locator', () => {
       return async path => { if (!allowed.has(path)) throw Object.assign(new Error('missing'), { code: 'ENOENT' }) }
     }
     const sibling = await createToolLocator({ platform: 'linux', env: { PATH: '/fake/bin' }, home: '/nobody', accessImpl: allowing('/fake/bin/ffmpeg', '/fake/bin/ffprobe') })()
-    expect(sibling).toEqual({ ytDlp: null, ffmpeg: '/fake/bin/ffmpeg', ffprobe: '/fake/bin/ffprobe', ffmpegDir: '/fake/bin' })
+    expect(sibling).toEqual({ ytDlp: null, ffmpeg: '/fake/bin/ffmpeg', ffprobe: '/fake/bin/ffprobe', ffmpegDir: '/fake/bin', galleryDl: null })
+    const gallery = await createToolLocator({ platform: 'linux', env: { PATH: '/fake/bin' }, home: '/nobody', accessImpl: allowing('/fake/bin/gallery-dl') })()
+    expect(gallery.galleryDl).toBe('/fake/bin/gallery-dl')
     const fallback = await createToolLocator({ platform: 'linux', env: { PATH: '/fake/bin:/other' }, home: '/nobody', accessImpl: allowing('/fake/bin/ffmpeg', '/other/ffprobe') })()
     expect(fallback.ffprobe).toBe('/other/ffprobe')
   })

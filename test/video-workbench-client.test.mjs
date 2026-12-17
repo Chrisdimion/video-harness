@@ -1994,7 +1994,7 @@ describe('video workbench client', () => {
   it('adds a fourth topics tab and opens it from the nav', async () => {
     const { container } = await setup(topicRoutes())
     const tabs = [...container.querySelectorAll('.vw-nav [data-tab]')]
-    expect(tabs.map(node => node.getAttribute('data-tab'))).toEqual(['topics', 'board', 'library', 'studio', 'publish'])
+    expect(tabs.map(node => node.getAttribute('data-tab'))).toEqual(['topics', 'board', 'library', 'studio', 'publish', 'inspirations'])
     expect(navTab(container, 'publish').textContent).toBe('发布')
     expect(navTab(container, 'topics').textContent).toBe('选题')
     expect(navTab(container, 'topics').getAttribute('title')).toMatch(/⌘|Ctrl\+/)
@@ -2374,7 +2374,7 @@ describe('video workbench client', () => {
     await act(async () => { plugin.apply(host.ctx) })
     const container = await mount(host)
     await act(async () => {})
-    expect([...container.querySelectorAll('.vw-nav button')].map(node => node.firstChild.textContent)).toEqual(['Topics', 'Clips', 'Library', 'Cut', 'Publish'])
+    expect([...container.querySelectorAll('.vw-nav button')].map(node => node.firstChild.textContent)).toEqual(['Topics', 'Clips', 'Library', 'Cut', 'Publish', 'Inspiration'])
     await openTab(container, 'studio')
     expect(container.querySelector('.vw-start').textContent).toBe('Start re-cut')
   })
@@ -3107,5 +3107,436 @@ describe('video workbench client', () => {
     await act(async () => { studioPlans(container, 'sweep').click() })
     expect(container.querySelector('.vw-plan-dirty').textContent).toBe('Unrendered changes')
     expect(container.querySelector('[data-action="render-plan"]').textContent).toBe('Render changes')
+  })
+})
+
+describe('video workbench inspirations', () => {
+  const cat = {
+    id: 'i-cat', url: 'https://x.com/i/status/111', platform: 'x', title: '橘猫偷吃被抓包', author: '猫猫日常',
+    duration: 12.5, width: 720, height: 1280, status: 'done', progress: 100, stage: null, error: null, message: null,
+    hasFile: true, hasCover: true, metrics: { play: 1200000, like: 88000, comment: 420, share: 130 },
+    analysis: {
+      pet: '猫', genre: '反差搞笑', tags: ['橘猫', '偷吃', '抓包'],
+      summary: '橘猫偷吃被主人抓个正着，立刻装无辜。', hook: '先给猫一个偷吃特写',
+      funnyPoints: [
+        { t: '00:03', moment: '猫正啃鸡腿', why: '偷吃行为被当场发现', craft: '先给特写再切主人视角' },
+        { t: '00:08', moment: '猫瞬间定住装无辜', why: '反应与吃货本能反差', craft: '用定格放大表情' }
+      ],
+      idea: '让猫以为主人没看见，其实全程被拍下', basis: ['meta', 'asr', 'frames'], model: 'm', generatedAt: 1765000000000
+    },
+    createdAt: 1765000000000, updatedAt: 1765000000000
+  }
+  const dog = {
+    ...cat, id: 'i-dog', url: 'https://x.com/i/status/222', title: '柯基起跳翻车', author: '柯基日记', metrics: null,
+    analysis: {
+      pet: '狗', genre: '意外翻车', tags: ['柯基', '翻车'], summary: '柯基想跳上沙发，结果脚滑摔进靠垫。', hook: '',
+      funnyPoints: [{ t: '00:05', moment: '柯基落地失败', why: '预期落空', craft: '慢动作回放落地瞬间' }],
+      idea: '', basis: ['meta', 'frames'], model: 'm', generatedAt: 1765000000000
+    },
+    createdAt: 1764999900000, updatedAt: 1764999900000
+  }
+  const inner = {
+    ...cat, id: 'i-inner', url: 'https://x.com/i/status/333', title: '猫被配音说话', author: '配音喵',
+    analysis: { ...cat.analysis, genre: '拟人剧情', tags: ['配音'], summary: '给猫配了一段内心独白。', funnyPoints: [], idea: '' }
+  }
+  const withCount = (items, count = items.length) => ({
+    ...statePayload,
+    inspirationCount: count
+  })
+  const inspoRoutes = (items, extra = {}) => route({
+    state: withCount(items),
+    '/inspirations': entry => entry.method === 'POST'
+      ? { body: { items: extra.postItems || items, added: extra.added ?? 1, skipped: extra.skipped ?? 0 } }
+      : { body: { items } },
+    '/inspirations/action': entry => ({ body: { items: typeof extra.action === 'function' ? extra.action(entry.body) : items } }),
+    ...extra.handlers
+  })
+
+  const openInspirations = async container => {
+    await openTab(container, 'inspirations')
+    await act(async () => {})
+  }
+
+  it('shows the inspiration tab, cards and summary in the header', async () => {
+    const { container } = await setup(inspoRoutes([cat, dog]))
+    expect(navTab(container, 'inspirations').textContent).toContain('灵感')
+    await openInspirations(container)
+    expect(container.querySelector('.vw-insp-head h1').textContent).toBe('灵感')
+    expect(container.querySelector('.vw-insp-head .vw-sub').textContent).toBe('2 条视频 · 3 个爆笑点')
+    const cards = [...container.querySelectorAll('.vw-insp-card')]
+    expect(cards.map(card => card.getAttribute('data-id'))).toEqual(['i-cat', 'i-dog'])
+    const first = cards[0]
+    expect(first.textContent).toContain('橘猫偷吃被抓包')
+    expect(first.textContent).toContain('猫猫日常')
+    expect(first.textContent).toContain('反差搞笑')
+    expect(first.textContent).toContain('橘猫偷吃被主人抓个正着')
+    expect(first.textContent).toContain('2 个爆笑点')
+    expect(first.textContent).toContain('00:03 猫正啃鸡腿')
+    expect(first.querySelector('.vw-insp-cover img').getAttribute('src')).toBe('/api/video-workbench/media?kind=inspiration-cover&id=i-cat')
+    expect(first.querySelector('.vw-insp-dur').textContent).toBe('0:13')
+  })
+
+  it('filters by pet, genre, tag and search text', async () => {
+    const { container } = await setup(inspoRoutes([cat, dog, inner]))
+    await openInspirations(container)
+    const ids = () => [...container.querySelectorAll('.vw-insp-card')].map(card => card.getAttribute('data-id'))
+    const petButton = label => [...container.querySelectorAll('.vw-insp-tools .vw-seg button')].find(button => button.textContent === label)
+    await act(async () => { petButton('狗').click() })
+    expect(ids()).toEqual(['i-dog'])
+    await act(async () => { petButton('全部').click() })
+    expect(ids()).toEqual(['i-cat', 'i-dog', 'i-inner'])
+    const select = container.querySelector('.vw-insp-tools select')
+    const chooseGenre = async value => act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set.call(select, value)
+      select.dispatchEvent(new window.Event('change', { bubbles: true }))
+    })
+    await chooseGenre('拟人剧情')
+    expect(ids()).toEqual(['i-inner'])
+    await chooseGenre('all')
+    const tagButton = label => [...container.querySelectorAll('.vw-chips .vw-chip')].find(button => button.firstChild.textContent === label)
+    await act(async () => { tagButton('翻车').click() })
+    expect(ids()).toEqual(['i-dog'])
+    expect(tagButton('翻车').getAttribute('data-state')).toBe('include')
+    await act(async () => { tagButton('翻车').click() })
+    const search = container.querySelector('.vw-insp-tools .vw-search')
+    await act(async () => { setValue(search, '装无辜') })
+    expect(ids()).toEqual(['i-cat'])
+    await act(async () => { setValue(search, '没有这个内容') })
+    expect(container.querySelector('.vw-insp-grid')).toBeNull()
+    expect(container.querySelector('.vw-empty-text').textContent).toContain('没有符合筛选的视频')
+    await act(async () => { container.querySelector('.vw-empty-text button').click() })
+    expect(ids()).toEqual(['i-cat', 'i-dog', 'i-inner'])
+  })
+
+  it('adds a pasted link and clears the input', async () => {
+    const { container, calls } = await setup(inspoRoutes([], { postItems: [cat], added: 1 }))
+    await openInspirations(container)
+    expect(container.querySelector('.vw-empty h2').textContent).toBe('还没有灵感')
+    const input = container.querySelector('.vw-insp-add input')
+    expect(input.getAttribute('placeholder')).toContain('粘贴视频链接')
+    await act(async () => { setValue(input, 'https://x.com/cat/status/111') })
+    expect(container.querySelector('.vw-insp-add button').disabled).toBe(false)
+    await act(async () => { container.querySelector('.vw-insp-add').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    await act(async () => {})
+    const post = calls.find(call => call.url.endsWith('/inspirations') && call.method === 'POST')
+    expect(post.body).toEqual({ text: 'https://x.com/cat/status/111' })
+    expect(container.querySelector('.vw-toast').textContent).toBe('已加入 1 条')
+    expect(container.querySelector('.vw-insp-card[data-id="i-cat"]')).not.toBeNull()
+    expect(container.querySelector('.vw-insp-add input').value).toBe('')
+  })
+
+  it('imports X bookmarks from pasted text or an exported file and caps one batch at 50', async () => {
+    const { container, calls } = await setup(inspoRoutes([], { postItems: [cat, dog], added: 2 }))
+    await openInspirations(container)
+    await act(async () => { container.querySelector('.vw-insp-head-actions [data-action="batch-import"]').click() })
+    const dialog = container.querySelector('.vw-dialog[aria-label="批量导入视频链接"]')
+    expect(dialog).not.toBeNull()
+    const textarea = dialog.querySelector('textarea')
+    await act(async () => { setValue(textarea, 'https://x.com/cat/status/111\nhttps://twitter.com/cat/status/111\nhttps://x.com/dog/status/222') })
+    expect(dialog.textContent).toContain('识别到 2 条链接')
+    const fileInput = dialog.querySelector('input[type=file]')
+    Object.defineProperty(fileInput, 'files', {
+      configurable: true,
+      value: [{ name: 'bookmarks.json', text: async () => JSON.stringify([{ url: 'https://x.com/cat/status/111' }, { url: 'https://x.com/dog/status/222' }, { url: 'https://x.com/fox/status/333' }]) }]
+    })
+    await act(async () => { fileInput.dispatchEvent(new window.Event('change', { bubbles: true })) })
+    await act(async () => {})
+    expect(textarea.value.split('\n')).toHaveLength(3)
+    expect(dialog.textContent).toContain('bookmarks.json · 识别到 3 条链接')
+    const many = Array.from({ length: 51 }, (_, index) => `https://x.com/i/status/${1000 + index}`).join('\n')
+    await act(async () => { setValue(textarea, many) })
+    expect(dialog.querySelector('button[type=submit]').disabled).toBe(true)
+    expect(dialog.textContent).toContain('一次最多导入 50 条')
+    await act(async () => { setValue(textarea, 'https://x.com/cat/status/111\nhttps://x.com/dog/status/222') })
+    await act(async () => { dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    await act(async () => {})
+    const post = calls.find(call => call.url.endsWith('/inspirations') && call.method === 'POST')
+    expect(post.body.text).toContain('https://x.com/dog/status/222')
+    expect(container.querySelector('.vw-dialog[aria-label="批量导入视频链接"]')).toBeNull()
+    expect(container.querySelectorAll('.vw-insp-card')).toHaveLength(2)
+  })
+
+  it('opens a detail dialog with playback, funny beats and timestamp seeking', async () => {
+    const { container } = await setup(inspoRoutes([cat]))
+    await openInspirations(container)
+    await act(async () => { container.querySelector('.vw-insp-open').click() })
+    const dialog = container.querySelector('.vw-dialog.vw-insp-dialog')
+    expect(dialog).not.toBeNull()
+    const video = dialog.querySelector('video')
+    expect(video.getAttribute('src')).toBe('/api/video-workbench/media?kind=inspiration&id=i-cat')
+    expect(video.getAttribute('poster')).toBe('/api/video-workbench/media?kind=inspiration-cover&id=i-cat')
+    expect(dialog.textContent).toContain('橘猫偷吃被主人抓个正着')
+    expect(dialog.textContent).toContain('先给特写再切主人视角')
+    expect(dialog.textContent).toContain('依据：标题 + 语音 + 画面')
+    const times = [...dialog.querySelectorAll('button.vw-insp-time')]
+    expect(times.map(node => node.textContent)).toEqual(['00:03', '00:08'])
+    await act(async () => { times[1].click() })
+    expect(video.currentTime).toBe(8)
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    try {
+      const copyButton = [...dialog.querySelectorAll('.vw-insp-detail-actions button')].find(button => button.textContent.includes('复制灵感'))
+      await act(async () => { copyButton.click() })
+      expect(writeText).toHaveBeenCalledTimes(1)
+      const copied = writeText.mock.calls[0][0]
+      expect(copied).toContain('橘猫偷吃被抓包')
+      expect(copied).toContain('[00:03] 猫正啃鸡腿')
+      expect(copied).toContain('https://x.com/i/status/111')
+      expect(container.querySelector('.vw-toast').textContent).toBe('灵感已复制')
+    } finally { delete navigator.clipboard }
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await act(async () => { dialog.querySelector('.vw-danger').click() })
+    await act(async () => {})
+    expect(confirm).toHaveBeenCalledWith('删除这条灵感？下载的视频和封面也会一起删掉。')
+  })
+
+  it('shows failure and progress states and retries or cancels through the action route', async () => {
+    const failed = { ...cat, id: 'i-fail', title: '加载失败的猫', status: 'failed', error: 'DOWNLOAD_FAILED', analysis: null, hasFile: false, hasCover: false }
+    const running = { ...cat, id: 'i-run', title: '下载中的猫', status: 'downloading', progress: 42, analysis: null, hasFile: false, hasCover: false }
+    const { container, calls } = await setup(inspoRoutes([failed, running], {
+      action: body => body.action === 'retry'
+        ? [{ ...failed, status: 'queued', error: null }, running]
+        : [failed, { ...running, status: 'cancelled' }]
+    }))
+    await openInspirations(container)
+    expect(container.querySelector('.vw-insp-head .vw-sub').textContent).toBe('2 条视频 · 0 个爆笑点')
+    const failedCard = container.querySelector('.vw-insp-card[data-id="i-fail"]')
+    expect(failedCard.textContent).toContain('失败')
+    expect(failedCard.querySelector('.vw-insp-err').textContent).toBe('下载失败，可以重试。')
+    const runningCard = container.querySelector('.vw-insp-card[data-id="i-run"]')
+    expect(runningCard.querySelector('.vw-insp-state').textContent).toBe('下载中 42%')
+    expect(container.querySelector('.vw-insp-live').textContent).toBe('进行中 1')
+    await act(async () => { failedCard.querySelector('.vw-insp-foot button').click() })
+    await act(async () => {})
+    const retryCall = calls.find(call => call.url.endsWith('/inspirations/action') && call.body.action === 'retry')
+    expect(retryCall.body).toEqual({ id: 'i-fail', action: 'retry' })
+    expect(container.querySelector('.vw-insp-card[data-id="i-fail"] .vw-insp-state').textContent).toBe('排队中')
+    const cancelButton = container.querySelector('.vw-insp-card[data-id="i-run"] .vw-insp-foot button')
+    await act(async () => { cancelButton.click() })
+    await act(async () => {})
+    expect(calls.some(call => call.url.endsWith('/inspirations/action') && call.body.action === 'cancel')).toBe(true)
+  })
+})
+
+describe('video workbench X sync', () => {
+  const xCat = {
+    id: '123', url: 'https://x.com/i/status/123', source: 'likes', text: '橘猫偷吃被抓包 #橘猫',
+    author: '猫猫日常', authorHandle: 'catdaily', authorDescription: '每天更新猫咪视频',
+    publishedAt: 1765000000000, duration: 12.5, width: 1080, height: 1920,
+    thumbnail: 'https://pbs.twimg.com/amplify_video_thumb/123/img/preview.jpg',
+    mediaCount: 1, metrics: { play: 120000, like: 8800, repost: 130, reply: 42 }, tags: ['橘猫'],
+    theme: '萌宠', themeMatched: true, themeTerms: ['橘猫', '猫'], addedAt: 1765000000000
+  }
+  const xOther = {
+    ...xCat, id: '456', url: 'https://x.com/i/status/456', text: 'city walk and coffee', author: 'Travel',
+    authorHandle: 'travel', authorDescription: 'travel notes', thumbnail: 'https://pbs.twimg.com/amplify_video_thumb/456/img/preview.jpg',
+    metrics: { play: 5000, like: 120, repost: 4, reply: 2 }, tags: [], themeMatched: false, themeTerms: []
+  }
+  const xLast = {
+    likes: { at: 1765000000000, fetched: 12, videos: 2, added: 2, skipped: 0, error: null, message: null, cancelled: false },
+    bookmarks: null
+  }
+  const xView = (overrides = {}) => {
+    const value = {
+      handle: 'catdaily', theme: '萌宠', last: xLast, browser: 'chrome', available: true, running: null,
+      candidates: [xCat, xOther], limits: { candidates: 300, import: 50, min: 10, max: 500 }, ...overrides
+    }
+    value.counts = overrides.counts || {
+      total: value.candidates.length, matched: value.candidates.filter(item => item.themeMatched).length
+    }
+    return value
+  }
+  const xRoutes = (items, extra = {}) => route({
+    state: { ...statePayload, inspirationCount: items.length },
+    '/inspirations': entry => entry.method === 'POST'
+      ? { body: { items: extra.postItems || items, added: extra.added ?? 0, skipped: extra.skipped ?? 0 } }
+      : { body: { items: extra.postItems || items } },
+    ...extra.handlers
+  })
+  const openXSync = async container => {
+    await openTab(container, 'inspirations')
+    await act(async () => { container.querySelector('.vw-insp-head-actions [data-action="x-sync"]').click() })
+    await act(async () => {})
+    return container.querySelector('.vw-dialog[aria-label="同步 X 点赞与收藏"]')
+  }
+
+  it('opens X sync, starts a likes sync and shows results after polling', async () => {
+    let synced = false
+    const { container, calls } = await setup(xRoutes([], {
+      handlers: {
+        '/x/sync': () => ({ body: synced ? xView() : xView({ candidates: [], last: { likes: null, bookmarks: null } }) }),
+        '/x/sync/start': entry => {
+          synced = true
+          return { body: xView({ candidates: [], running: { source: 'likes', startedAt: 1765000000000 }, last: { likes: null, bookmarks: null } }) }
+        }
+      }
+    }))
+    const dialog = await openXSync(container)
+    expect(dialog).not.toBeNull()
+    expect(dialog.textContent).toContain('用本机浏览器里的 X 登录态')
+    expect(dialog.querySelector('input[aria-label="X 用户名"]').value).toBe('catdaily')
+    expect(dialog.querySelector('input[aria-label="主题"]').value).toBe('萌宠')
+    expect(dialog.querySelector('.vw-xsync-row-bottom').textContent).toContain('Chrome')
+    const start = dialog.querySelector('.vw-xsync-row-bottom button[type=submit]')
+    await act(async () => { start.click() })
+    const post = calls.find(call => call.url.endsWith('/x/sync/start'))
+    expect(post.body).toEqual({ source: 'likes', handle: 'catdaily', theme: '萌宠', limit: 100 })
+    expect(dialog.querySelector('.vw-xsync-row-bottom').textContent).toContain('同步中…')
+    expect([...dialog.querySelectorAll('button')].some(button => button.textContent === '取消同步')).toBe(true)
+    await wait(1600)
+    expect(dialog.querySelectorAll('.vw-xcand')).toHaveLength(1)
+    expect(dialog.textContent).toContain('2 条视频 · 1 条匹配主题')
+  })
+
+  it('shows elapsed seconds and busy state while an X sync is running', async () => {
+    const startedAt = Date.now() - 4000
+    const runningView = xView({ candidates: [], running: { source: 'likes', startedAt }, last: { likes: null, bookmarks: null } })
+    const { container } = await setup(xRoutes([], {
+      handlers: { '/x/sync': () => ({ body: runningView }), '/x/sync/start': () => ({ body: runningView }) }
+    }))
+    const dialog = await openXSync(container)
+    const submit = dialog.querySelector('.vw-xsync-row-bottom button[type=submit]')
+    expect(submit.getAttribute('aria-busy')).toBe('true')
+    expect(submit.disabled).toBe(true)
+    expect(submit.textContent).toMatch(/^同步中… \d+s$/)
+    expect(Number(submit.textContent.match(/(\d+)s$/)?.[1] || 0)).toBeGreaterThanOrEqual(4)
+  })
+
+  it('filters theme matches, removes selected candidates and imports the rest', async () => {
+    let current = xView()
+    const imported = { ...xCat, id: 'i-cat', platform: 'x', title: '橘猫偷吃被抓包', status: 'queued', progress: 0, hasFile: false, hasCover: false, analysis: null }
+    const { container, calls } = await setup(xRoutes([], {
+      postItems: [imported],
+      added: 1,
+      handlers: {
+        '/x/sync': () => ({ body: current }),
+        '/x/dismiss': entry => {
+          current = xView({ candidates: current.candidates.filter(item => !entry.body.ids.includes(item.id)) })
+          return { body: current }
+        },
+        '/x/import': () => ({ body: { added: 1, skipped: 0, items: [imported], x: xView({ candidates: [] }) } })
+      }
+    }))
+    const dialog = await openXSync(container)
+    const ids = () => [...dialog.querySelectorAll('.vw-xcand')].map(card => card.getAttribute('data-id'))
+    expect(ids()).toEqual(['123'])
+    const thumb = dialog.querySelector('.vw-xcand img')
+    expect(thumb.getAttribute('loading')).toBe('lazy')
+    expect(thumb.getAttribute('decoding')).toBe('async')
+    const filterButtons = [...dialog.querySelectorAll('.vw-xsync-tools .vw-seg button')]
+    await act(async () => { filterButtons.find(button => button.textContent === '全部视频').click() })
+    expect(ids()).toEqual(['123', '456'])
+    await act(async () => { dialog.querySelector('.vw-xcand[data-id="123"] .vw-xcand-open').click() })
+    expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 1')
+    const remove = [...dialog.querySelectorAll('.vw-xsync-foot button')].find(button => button.textContent === '移除所选')
+    await act(async () => { remove.click() })
+    await act(async () => {})
+    expect(calls.find(call => call.url.endsWith('/x/dismiss')).body).toEqual({ ids: ['123'] })
+    expect(ids()).toEqual(['456'])
+    await act(async () => { dialog.querySelector('.vw-xcand[data-id="456"] .vw-xcand-open').click() })
+    const analyze = [...dialog.querySelectorAll('.vw-xsync-foot button')].find(button => button.textContent.includes('拆解所选'))
+    await act(async () => { analyze.click() })
+    await act(async () => {})
+    expect(calls.find(call => call.url.endsWith('/x/import')).body).toEqual({ ids: ['456'] })
+    expect(container.querySelector('.vw-dialog[aria-label="同步 X 点赞与收藏"]')).toBeNull()
+    expect(container.querySelector('.vw-toast').textContent).toBe('已加入 1 条，开始下载拆解')
+    expect(container.querySelector('.vw-insp-card[data-id="i-cat"]')).not.toBeNull()
+  })
+
+  it('points to settings when no browser session is selected and omits handle for bookmarks', async () => {
+    const { container, calls } = await setup(xRoutes([], {
+      handlers: {
+        '/x/sync': () => ({ body: xView({ browser: 'none', candidates: [], last: { likes: null, bookmarks: null } }) }),
+        '/x/sync/start': () => ({ body: xView({ candidates: [] }) })
+      }
+    }))
+    const dialog = await openXSync(container)
+    expect(dialog.querySelector('.vw-xsync-notice').textContent).toContain('先在设置里选择已登录 X 的浏览器')
+    expect(dialog.querySelector('.vw-xsync-row-bottom button[type=submit]').disabled).toBe(true)
+    await act(async () => { [...dialog.querySelectorAll('.vw-xsync-notice button')].find(button => button.textContent === '去设置').click() })
+    expect(container.querySelector('.vw-dialog[aria-label="设置"]')).not.toBeNull()
+
+    const { container: paper, calls: paperCalls } = await setup(xRoutes([], {
+      handlers: {
+        '/x/sync': () => ({ body: xView() }),
+        '/x/sync/start': () => ({ body: xView({ running: { source: 'bookmarks', startedAt: 1765000000000 } }) })
+      }
+    }))
+    const bookmarks = await openXSync(paper)
+    await act(async () => { [...bookmarks.querySelectorAll('.vw-xsync-source .vw-seg button')].find(button => button.textContent.includes('收藏')).click() })
+    expect(bookmarks.querySelector('input[aria-label="X 用户名"]')).toBeNull()
+    await act(async () => { bookmarks.querySelector('.vw-xsync-row-bottom button[type=submit]').click() })
+    expect(paperCalls.find(call => call.url.endsWith('/x/sync/start')).body).toEqual({ source: 'bookmarks', theme: '萌宠', limit: 100 })
+  })
+
+  it('explains a missing gallery-dl install and lets the user recheck', async () => {
+    let available = false
+    const { container, calls } = await setup(xRoutes([], {
+      handlers: {
+        '/x/sync': () => ({ body: xView({ available, candidates: [], last: { likes: null, bookmarks: null } }) })
+      }
+    }))
+    const dialog = await openXSync(container)
+    expect(dialog.querySelector('.vw-xsync-notice').textContent).toContain('未找到 gallery-dl')
+    expect(dialog.querySelector('.vw-xsync-row-bottom button[type=submit]').disabled).toBe(true)
+    available = true
+    await act(async () => { [...dialog.querySelectorAll('button')].find(button => button.textContent === '重新检查').click() })
+    await act(async () => {})
+    expect(calls.filter(call => call.url.endsWith('/x/sync')).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('keeps candidates in one scroll container and lazily renders them in batches', async () => {
+    for (const count of [36, 59, 300]) {
+      const many = Array.from({ length: count }, (_, index) => ({
+        ...xCat, id: String(1000 + index), url: `https://x.com/i/status/${1000 + index}`,
+        text: `候选视频 ${index + 1}`, thumbnail: ''
+      }))
+      const { container } = await setup(xRoutes([], { handlers: { '/x/sync': () => ({ body: xView({ candidates: many }) }) } }))
+      const dialog = await openXSync(container)
+      const form = dialog.querySelector(':scope > form.vw-xsync')
+      const controls = form.querySelector(':scope > .vw-xsync-controls')
+      const footer = form.querySelector(':scope > footer.vw-xsync-foot')
+      const listwrap = form.querySelector(':scope > .vw-xsync-listwrap')
+      const tools = listwrap.querySelector(':scope > .vw-xsync-tools')
+      const list = listwrap.querySelector(':scope > .vw-xsync-list')
+      expect(dialog.classList.contains('vw-tall')).toBe(true)
+      expect(dialog.classList.contains('vw-xsync-dialog')).toBe(true)
+      expect(form.children).toHaveLength(3)
+      expect([...form.children]).toEqual([controls, listwrap, footer])
+      expect([...listwrap.children]).toEqual([tools, list])
+      expect(list.querySelectorAll(':scope > .vw-xcand')).toHaveLength(Math.min(count, 40))
+      expect(list.querySelectorAll(':scope > .vw-xcand img')).toHaveLength(0)
+      const more = list.querySelector(':scope > .vw-xsync-more')
+      if (count > 40) {
+        expect(more).not.toBeNull()
+        expect(more.textContent).toContain(`还有 ${count - 40} 条`)
+        await act(async () => { more.click() })
+        expect(list.querySelectorAll(':scope > .vw-xcand')).toHaveLength(Math.min(count, 80))
+      } else {
+        expect(more).toBeNull()
+      }
+      if (count > 80) {
+        Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 2400 })
+        Object.defineProperty(list, 'clientHeight', { configurable: true, value: 400 })
+        Object.defineProperty(list, 'scrollTop', { configurable: true, value: 1850 })
+        await act(async () => { list.dispatchEvent(new Event('scroll', { bubbles: true })) })
+        expect(list.querySelectorAll(':scope > .vw-xcand')).toHaveLength(120)
+      }
+      // selection still works in a large list
+      await act(async () => { list.querySelector('.vw-xcand .vw-xcand-open').click() })
+      expect(dialog.querySelector('.vw-xsync-foot .vw-xsync-count').textContent).toBe('已选 1')
+      // cleanup between sizes
+      await act(async () => { [...dialog.querySelectorAll('button')].find(button => button.textContent === '关闭').click() })
+    }
+
+    const css = document.getElementById('dsh-video-workbench-style').textContent
+    expect(css).toMatch(/\.vw-dialog\.vw-xsync-dialog\{[^}]*height:min\(760px,100%\)[^}]*max-height:100%/)
+    expect(css).not.toMatch(/\.vw-dialog\.vw-xsync-dialog\{[^}]*calc\(100vh/)
+    expect(css).toMatch(/\.vw-xsync\{[^}]*flex:1 1 0;[^}]*min-height:0;[^}]*overflow:hidden/)
+    expect(css).toMatch(/\.vw-xsync-listwrap\{[^}]*flex:1 1 0;[^}]*min-height:0;[^}]*overflow:hidden/)
+    expect(css).toMatch(/\.vw-xsync-list\{[^}]*min-height:0;[^}]*overflow-x:hidden;overflow-y:auto/)
+    expect(css).toMatch(/\.vw-xsync-list\{[^}]*grid-auto-rows:max-content/)
+    expect(css).not.toMatch(/\.vw-xcand-(pick|link)\{[^}]*backdrop-filter/)
+    expect(css).toMatch(/\.vw-xsync-more\{[^}]*grid-column:1\/-1/)
   })
 })

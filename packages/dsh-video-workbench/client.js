@@ -361,7 +361,57 @@ window.__ModuleLoader__.load({
         'error.PROJECT_NEEDS_RENDER': '这个片子还没有完成的成片，先去剪辑台剪一条。', 'error.PROJECT_NEEDS_TRANSFORM': '先填写并保存改造方式。',
         'error.PACKAGE_INVALID': '模型这次给的发布包不完整，再生成一次。', 'error.PACKAGE_LINK_INVALID': '链接域名和平台对不上，检查一下。',
         'error.COVER_INVALID': '封面时间点不对。', 'error.COVERS_UNAVAILABLE': '没有 ffmpeg，抽不了封面。',
-        'error.RENDER_INVALID': '检查画幅和填充方式。'
+        'error.RENDER_INVALID': '检查画幅和填充方式。',
+        'tab.inspirations': '灵感', inspSub: '{videos} 条视频 · {points} 个爆笑点', inspActive: '进行中 {n}',
+        inspPlaceholder: '粘贴视频链接（X、B 站、抖音、小红书、YouTube…）', inspAdd: '拆解', inspAdding: '加入中…',
+        inspImport: '批量导入', inspImportTitle: '批量导入视频链接',
+        inspImportPlaceholder: '粘贴多条视频链接，或 X 收藏导出的 JSON / CSV / TXT 内容',
+        inspImportHint: 'X 收藏可先导出为文件，或把帖子链接粘进来。',
+        inspImportFile: '选择导出文件', inspImportCount: '识别到 {count} 条链接', inspImportSubmit: '导入并拆解', inspImporting: '导入中…',
+        inspOpenX: '打开 X 收藏', inspImported: '已加入 {count} 条', inspImportedSkipped: '已加入 {count} 条，{skipped} 条已在库里',
+        inspAllSkipped: '这些视频已在灵感库里', inspAddFailed: '没有加入成功，检查链接后再试。', inspImportFailed: '导入没有成功，检查链接后再试。',
+        inspSearch: '搜内容、爆笑点或标签', inspAllPets: '全部', inspAllGenres: '全部类型', inspGenreLabel: '类型', inspTags: '标签',
+        inspEmptyTitle: '还没有灵感', inspEmptyText: '粘贴一个萌宠视频链接、批量导入，或同步 X 点赞和收藏；下载后会自动分类、描述内容、拆出爆笑点。',
+        inspNoMatch: '没有符合筛选的视频。', inspClear: '清除筛选', inspQueued: '排队中', inspDownloading: '下载中 {pct}%',
+        inspAnalyzing: '拆解中', inspStageAsr: '识别语音', inspStageModel: '理解画面', inspStageFrames: '抽关键帧',
+        inspCancelled: '已取消', inspFailed: '失败', inspRetry: '重试', inspCancel: '取消', inspReanalyze: '重新拆解',
+        inspDelete: '删除', inspConfirmDelete: '删除这条灵感？下载的视频和封面也会一起删掉。', inspDeleted: '已删除',
+        inspCopied: '灵感已复制', inspCopy: '复制灵感', inspSource: '原帖', inspReveal: '在文件夹中显示',
+        inspContent: '内容', inspFunnyPoints: '爆笑点', inspFunnyCount: '{n} 个爆笑点', inspFunny: '爆笑 {n}',
+        inspHook: '开头', inspIdea: '创作灵感', inspCraft: '借鉴：{text}', inspWhy: '好笑在哪',
+        inspBasis: '依据：{basis}', inspBasisMeta: '标题', inspBasisAsr: '语音', inspBasisFrames: '画面',
+        inspSeek: '跳到 {time}', inspNoVideo: '还没有下载到本地。', inspDetail: '灵感详情',
+        inspPet: '宠物', inspSourceOpen: '在原帖查看',
+        xSync: '同步 X', xSyncTitle: '同步 X 点赞与收藏', xSyncHint: '用本机浏览器里的 X 登录态读取视频元数据，不保存 X 密码。',
+        xSource: '来源', xLikes: '点赞', xBookmarks: '收藏', xHandle: 'X 用户名', xHandlePlaceholder: '@yourname',
+        xTheme: '主题', xThemePlaceholder: '萌宠（留空显示全部）', xLimit: '数量',
+        xBrowser: '浏览器登录态', xBrowserNone: '未选择浏览器', xBrowserValue: '{browser}', xOpenSettings: '去设置',
+        xNeedBrowser: '先在设置里选择已登录 X 的浏览器。', xNeedTool: '未找到 gallery-dl，请先安装后再试。',
+        xStart: '开始同步', xStarting: '开始中…', xRunning: '同步中…', xRunningElapsed: '同步中… {seconds}s', xCancel: '取消同步', xRecheck: '重新检查',
+        xLast: '上次同步 · {time} · {videos} 条视频', xLastAdded: '新增 {added} 条',
+        xCandidateCount: '{total} 条视频 · {matched} 条匹配主题',
+        xFilter: '候选筛选', xFilterTheme: '匹配主题', xFilterAll: '全部视频', xSearch: '搜文案、作者或标签',
+        xMatched: '匹配', xSensitive: '敏感', xNoCandidates: '还没有候选，先同步点赞或收藏。', xNoNew: '这次没有发现新的视频。',
+        xNoMatch: '这个筛选下没有视频。', xClearFilters: '查看全部视频', xNoText: '（无文案）', xOpenPost: '打开原帖',
+        xSelectAll: '全选', xSelectNone: '取消全选', xSelected: '已选 {count}', xSelectLimit: '一次最多拆解 50 条。',
+        xLoadMore: '加载更多（还有 {count} 条）',
+        xAnalyze: '拆解所选', xAnalyzing: '加入中…', xRemoveSelected: '移除所选',
+        xImported: '已加入 {count} 条，开始下载拆解', xImportedSkipped: '已加入 {count} 条，{skipped} 条已在灵感库',
+        xAllSkipped: '这些视频已在灵感库里', xSyncFailed: '这次 X 同步没完成，可以稍后再试。',
+        'error.INSPIRATION_NO_LINKS': '没有识别到支持的视频链接。支持 X、B 站、YouTube、TikTok、抖音、小红书、Instagram、Reddit。',
+        'error.INSPIRATION_TOO_MANY': '一次最多导入 50 条。', 'error.INSPIRATION_LIMIT': '灵感库已满 200 条，先删掉一些。',
+        'error.INSPIRATION_NOT_FOUND': '这条灵感已不存在。', 'error.INSPIRATION_INVALID': '模型这次没给出可用的拆解，可以重试。',
+        'error.INSPIRATION_FAILED': '这条没拆成，可以重试。', 'error.INSPIRATION_TIMEOUT': '拆解超时了，可以重试。',
+        'error.INSPIRATION_INTERRUPTED': '上次拆解被中断，可以重试。', 'error.DOWNLOAD_DIR_UNAVAILABLE': '下载目录写不进去。',
+        'error.X_SOURCE_INVALID': '选择点赞或收藏。', 'error.X_HANDLE_INVALID': '填一个有效的 X 用户名。',
+        'error.X_LIMIT_INVALID': '同步数量要在 10–500 之间。', 'error.X_BROWSER_REQUIRED': '先在设置里选择已登录 X 的浏览器。',
+        'error.GALLERYDL_MISSING': '没找到 gallery-dl，请先安装。', 'error.X_SYNC_RUNNING': 'X 同步正在进行中。',
+        'error.X_SYNC_FAILED': '这次 X 同步没完成，可以稍后再试。', 'error.X_AUTH_REQUIRED': 'X 登录态无效或过期，先在浏览器里重新登录 X。',
+        'error.X_RATE_LIMITED': 'X 暂时限制了读取，过几分钟再试。', 'error.X_SYNC_TIMEOUT': 'X 同步超时了，可以重试。',
+        'error.X_SYNC_TOO_LARGE': '这次拉到的数据太多，调小数量再试。', 'error.X_SYNC_CANCELLED': '同步已取消。',
+        'error.X_PARSE_FAILED': '读不懂 gallery-dl 返回的数据，更新后再试。', 'error.X_SELECTION_EMPTY': '先勾选至少一条视频。',
+        'error.X_SELECTION_TOO_MANY': '一次最多拆解 50 条。', 'error.X_CANDIDATE_NOT_FOUND': '这些候选已经不在列表里了。',
+        'error.X_TIMELINE_UNAVAILABLE': 'X 没返回这个列表，可能未登录、隐藏了点赞，或账号暂时受限。'
       },
       en: {
         title: 'Video Workbench',
@@ -710,7 +760,57 @@ window.__ModuleLoader__.load({
         'error.PROJECT_NEEDS_RENDER': 'This project has no finished re-cut yet. Make one in the studio.', 'error.PROJECT_NEEDS_TRANSFORM': 'Fill in and save the transform note first.',
         'error.PACKAGE_INVALID': 'The model returned an incomplete package. Generate again.', 'error.PACKAGE_LINK_INVALID': 'That link does not match the platform.',
         'error.COVER_INVALID': 'That cover time is not valid.', 'error.COVERS_UNAVAILABLE': 'ffmpeg is missing, so covers cannot be grabbed.',
-        'error.RENDER_INVALID': 'Check the frame and fit settings.'
+        'error.RENDER_INVALID': 'Check the frame and fit settings.',
+        'tab.inspirations': 'Inspiration', inspSub: '{videos} videos · {points} funny beats', inspActive: '{n} running',
+        inspPlaceholder: 'Paste a video link (X, Bilibili, Douyin, Xiaohongshu, YouTube…)', inspAdd: 'Analyze', inspAdding: 'Adding…',
+        inspImport: 'Batch import', inspImportTitle: 'Import video links',
+        inspImportPlaceholder: 'Paste multiple video links or an exported X bookmarks file (JSON / CSV / TXT)',
+        inspImportHint: 'Export X bookmarks to a file, or paste post links directly.',
+        inspImportFile: 'Choose export file', inspImportCount: '{count} links found', inspImportSubmit: 'Import and analyze', inspImporting: 'Importing…',
+        inspOpenX: 'Open X bookmarks', inspImported: 'Added {count}', inspImportedSkipped: 'Added {count}, {skipped} already saved',
+        inspAllSkipped: 'These videos are already in the library', inspAddFailed: 'Could not add these links. Check them and try again.', inspImportFailed: 'Import did not go through. Check the links and try again.',
+        inspSearch: 'Search content, funny beats or tags', inspAllPets: 'All', inspAllGenres: 'All types', inspGenreLabel: 'Type', inspTags: 'Tags',
+        inspEmptyTitle: 'No inspiration yet', inspEmptyText: 'Paste a pet video link, import a batch, or sync X likes and bookmarks. Each clip is downloaded, classified, described and broken into funny beats.',
+        inspNoMatch: 'No clips match these filters.', inspClear: 'Clear filters', inspQueued: 'Queued', inspDownloading: 'Downloading {pct}%',
+        inspAnalyzing: 'Analyzing', inspStageAsr: 'Transcribing', inspStageModel: 'Reading visuals', inspStageFrames: 'Extracting frames',
+        inspCancelled: 'Cancelled', inspFailed: 'Failed', inspRetry: 'Retry', inspCancel: 'Cancel', inspReanalyze: 'Re-analyze',
+        inspDelete: 'Delete', inspConfirmDelete: 'Delete this inspiration? The downloaded video and cover will be removed too.', inspDeleted: 'Deleted',
+        inspCopied: 'Inspiration copied', inspCopy: 'Copy inspiration', inspSource: 'Source', inspReveal: 'Show in folder',
+        inspContent: 'Content', inspFunnyPoints: 'Funny beats', inspFunnyCount: '{n} funny beats', inspFunny: '{n} funny',
+        inspHook: 'Hook', inspIdea: 'Idea', inspCraft: 'Borrow: {text}', inspWhy: 'Why it lands',
+        inspBasis: 'Based on: {basis}', inspBasisMeta: 'title', inspBasisAsr: 'speech', inspBasisFrames: 'frames',
+        inspSeek: 'Seek to {time}', inspNoVideo: 'Not downloaded yet.', inspDetail: 'Inspiration',
+        inspPet: 'Pet', inspSourceOpen: 'Open original',
+        xSync: 'Sync X', xSyncTitle: 'Sync X likes and bookmarks', xSyncHint: 'Reads video metadata from your local browser session. X passwords are never stored.',
+        xSource: 'Source', xLikes: 'Likes', xBookmarks: 'Bookmarks', xHandle: 'X username', xHandlePlaceholder: '@yourname',
+        xTheme: 'Theme', xThemePlaceholder: 'Cute pets (leave empty for all)', xLimit: 'Limit',
+        xBrowser: 'Browser session', xBrowserNone: 'No browser selected', xBrowserValue: '{browser}', xOpenSettings: 'Open settings',
+        xNeedBrowser: 'Choose a browser signed in to X in settings first.', xNeedTool: 'gallery-dl was not found. Install it and try again.',
+        xStart: 'Start sync', xStarting: 'Starting…', xRunning: 'Syncing…', xRunningElapsed: 'Syncing… {seconds}s', xCancel: 'Cancel sync', xRecheck: 'Check again',
+        xLast: 'Last sync · {time} · {videos} videos', xLastAdded: '{added} added',
+        xCandidateCount: '{total} videos · {matched} match the theme',
+        xFilter: 'Filter candidates', xFilterTheme: 'Matching theme', xFilterAll: 'All videos', xSearch: 'Search text, author or tags',
+        xMatched: 'Match', xSensitive: 'Sensitive', xNoCandidates: 'No candidates yet. Sync likes or bookmarks first.', xNoNew: 'No new videos were found.',
+        xNoMatch: 'No videos match these filters.', xClearFilters: 'Show all videos', xNoText: '(No text)', xOpenPost: 'Open post',
+        xSelectAll: 'Select all', xSelectNone: 'Clear selection', xSelected: '{count} selected', xSelectLimit: 'Analyze up to 50 videos at a time.',
+        xLoadMore: 'Load more ({count} remaining)',
+        xAnalyze: 'Analyze selected', xAnalyzing: 'Adding…', xRemoveSelected: 'Remove selected',
+        xImported: 'Added {count}; download and analysis started', xImportedSkipped: 'Added {count}, {skipped} already in the library',
+        xAllSkipped: 'These videos are already in the library', xSyncFailed: 'This X sync did not finish. Try again later.',
+        'error.INSPIRATION_NO_LINKS': 'No supported video link was found. X, Bilibili, YouTube, TikTok, Douyin, Xiaohongshu, Instagram and Reddit are supported.',
+        'error.INSPIRATION_TOO_MANY': 'Import up to 50 links at a time.', 'error.INSPIRATION_LIMIT': 'The inspiration library holds 200 clips. Delete a few first.',
+        'error.INSPIRATION_NOT_FOUND': 'This inspiration no longer exists.', 'error.INSPIRATION_INVALID': 'The model did not return usable inspiration. Try again.',
+        'error.INSPIRATION_FAILED': 'This clip could not be analyzed. Try again.', 'error.INSPIRATION_TIMEOUT': 'The inspiration job timed out. Try again.',
+        'error.INSPIRATION_INTERRUPTED': 'The last job was interrupted. Retry when ready.', 'error.DOWNLOAD_DIR_UNAVAILABLE': 'The download folder is not writable.',
+        'error.X_SOURCE_INVALID': 'Choose likes or bookmarks.', 'error.X_HANDLE_INVALID': 'Enter a valid X username.',
+        'error.X_LIMIT_INVALID': 'Choose a sync limit between 10 and 500.', 'error.X_BROWSER_REQUIRED': 'Choose a browser signed in to X in settings first.',
+        'error.GALLERYDL_MISSING': 'gallery-dl was not found. Install it first.', 'error.X_SYNC_RUNNING': 'An X sync is already running.',
+        'error.X_SYNC_FAILED': 'This X sync did not finish. Try again later.', 'error.X_AUTH_REQUIRED': 'The X session is missing or expired. Sign in to X in the browser again.',
+        'error.X_RATE_LIMITED': 'X is limiting reads for now. Try again in a few minutes.', 'error.X_SYNC_TIMEOUT': 'The X sync timed out. Try again.',
+        'error.X_SYNC_TOO_LARGE': 'This sync returned too much data. Try a smaller limit.', 'error.X_SYNC_CANCELLED': 'Sync cancelled.',
+        'error.X_PARSE_FAILED': 'gallery-dl returned unreadable data. Update it and try again.', 'error.X_SELECTION_EMPTY': 'Select at least one video first.',
+        'error.X_SELECTION_TOO_MANY': 'Analyze up to 50 videos at a time.', 'error.X_CANDIDATE_NOT_FOUND': 'These candidates are no longer in the list.',
+        'error.X_TIMELINE_UNAVAILABLE': 'X did not return this timeline. Sign in, check that likes are visible, or try again later.'
       }
     }
 
@@ -907,7 +1007,10 @@ window.__ModuleLoader__.load({
       copy: 'M9 9h10v10H9zM5 15V5h10',
       doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h6M10 16h6',
       dots: 'M6 12h.01M12 12h.01M18 12h.01',
-      send: 'M4 12l16-8-6 16-3-6-7-2z'
+      send: 'M4 12l16-8-6 16-3-6-7-2z',
+      heart: 'M12 20s-7-4.3-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.7-7 10-7 10z',
+      bookmark: 'M7 4h10v16l-5-3-5 3z',
+      paw: 'M12 13.6c-2.5 0-4.8 1.9-4.8 4.2 0 1.4 1.1 2 2.4 2 .9 0 1.6-.4 2.4-.4s1.5.4 2.4.4c1.3 0 2.4-.6 2.4-2 0-2.3-2.3-4.2-4.8-4.2zM6.7 9.7c.9-.4 1.3-1.6.9-2.7s-1.6-1.9-2.5-1.5-1.3 1.6-.9 2.7 1.6 1.9 2.5 1.5zM10.2 8.3c1 .2 2-.6 2.2-1.8s-.4-2.3-1.4-2.5-2 .6-2.2 1.8.4 2.3 1.4 2.5zM13.8 8.3c1-.2 1.8-1.3 1.4-2.5s-1.2-2-2.2-1.8-1.6 1.3-1.4 2.5 1.2 2 2.2 1.8zM17.3 9.7c.9.4 2.1 0 2.5-1.5s-.4-2.4-1.3-2.8-2 .3-2.5 1.5-.4 2.4 1.3 2.8z'
     }
     const Icon = ({ name, size = 16 }) => h('svg', {
       width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
@@ -962,7 +1065,7 @@ window.__ModuleLoader__.load({
 
     const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
-    function Dialog({ title, closeLabel, onClose, children, wide, tall, initialFocus }) {
+    function Dialog({ title, closeLabel, onClose, children, wide, tall, initialFocus, className }) {
       const ref = useRef(null)
       const close = useRef(onClose)
       close.current = onClose
@@ -989,7 +1092,7 @@ window.__ModuleLoader__.load({
         }
       }, [])
       return h('div', { className: 'vw-scrim', onMouseDown: event => { if (event.target === event.currentTarget) onClose() } },
-        h('div', { className: `vw-dialog${wide ? ' vw-wide' : ''}${tall ? ' vw-tall' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabIndex: -1, ref, 'data-dsh-no-drag': '' },
+        h('div', { className: `vw-dialog${wide ? ' vw-wide' : ''}${tall ? ' vw-tall' : ''}${className ? ` ${className}` : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabIndex: -1, ref, 'data-dsh-no-drag': '' },
           h('header', null, h('h2', null, title), h('button', { className: 'vw-icon', onClick: onClose, 'aria-label': closeLabel }, h(Icon, { name: 'close' }))),
           children))
     }
@@ -1478,7 +1581,7 @@ window.__ModuleLoader__.load({
         h('button', { className: 'vw-ghost', onClick: () => onPick(group) }, t('creatorVideos')))))
     }
 
-    const TABS = ['topics', 'board', 'library', 'studio', 'publish']
+    const TABS = ['topics', 'board', 'library', 'studio', 'publish', 'inspirations']
     const SHEET_DEFAULT = 432
     const SHEET_MIN = 360
     const SHEET_MAX = 960
@@ -1706,6 +1809,43 @@ window.__ModuleLoader__.load({
         if (alive.current) setView({ ready: true, data, error: null })
       }, [])
       return { view, load, apply }
+    }
+
+    function useInspirations({ enabled }) {
+      const [state, setState] = useState({ ready: false, items: [], error: null })
+      const alive = useRef(true)
+      const pending = useRef(null)
+      const load = useCallback(async (silent = false) => {
+        pending.current?.abort()
+        const controller = new AbortController()
+        pending.current = controller
+        if (!silent) setState(current => ({ ...current, error: null }))
+        try {
+          const data = await request('/inspirations', { signal: controller.signal })
+          if (!Array.isArray(data?.items)) throw new ApiError('UNAVAILABLE', 200)
+          if (alive.current && pending.current === controller) setState({ ready: true, items: data.items, error: null })
+        } catch (error) {
+          if (error?.name === 'AbortError') return
+          if (alive.current && pending.current === controller) setState(current => ({ ...current, ready: true, error: error?.code || 'UNAVAILABLE' }))
+        }
+      }, [])
+      useEffect(() => {
+        alive.current = true
+        return () => { alive.current = false; pending.current?.abort() }
+      }, [])
+      const active = state.items.some(item => ['queued', 'downloading', 'analyzing'].includes(item.status))
+      useEffect(() => {
+        if (!enabled) return undefined
+        void load()
+        const timer = setInterval(() => { void load(true) }, active ? 1500 : 8000)
+        return () => clearInterval(timer)
+      }, [enabled, active, load])
+      const apply = useCallback(items => {
+        pending.current?.abort()
+        pending.current = null
+        if (alive.current) setState({ ready: true, items, error: null })
+      }, [])
+      return { ...state, load, apply }
     }
 
     /** Topics are draft-only, so they load lazily with the tab rather than on mount. */
@@ -3457,6 +3597,687 @@ small{color:#8b867f}
             h('button', { type: 'button', className: 'vw-ghost vw-outline', disabled: !latestSource, onClick: () => onStudio(latestSource?.id) }, h(Icon, { name: 'scissors', size: 13 }), t('openStudio')))))
     }
 
+    const INSP_PETS = ['猫', '狗', '其他', '未知']
+    const INSP_GENRES = ['反差搞笑', '拟人剧情', '意外翻车', '配音整活', '日常萌态', '创意特效', '其他']
+    const INSP_PLATFORMS = { x: 'X', bilibili: 'B 站', youtube: 'YouTube', tiktok: 'TikTok', douyin: '抖音', xiaohongshu: '小红书', instagram: 'Instagram', reddit: 'Reddit', facebook: 'Facebook', vimeo: 'Vimeo' }
+    const INSP_DOMAINS = ['x.com', 'twitter.com', 'bilibili.com', 'b23.tv', 'youtube.com', 'youtu.be', 'tiktok.com', 'douyin.com', 'xiaohongshu.com', 'xhslink.com', 'instagram.com', 'reddit.com', 'redd.it', 'facebook.com', 'fb.watch', 'vimeo.com']
+    const INSP_URL = /(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:com|tv|be|co|me|link|it|watch)\/[^\s<>"'`）】》」』，。；！？]+/gi
+    const INSP_IMPORT_LIMIT = 50
+    const inspPlatform = (t, id) => INSP_PLATFORMS[id] || id || ''
+    const inspCoverUrl = item => `${API}/media?kind=inspiration-cover&id=${encodeURIComponent(item.id)}`
+    const inspMediaUrl = item => `${API}/media?kind=inspiration&id=${encodeURIComponent(item.id)}`
+    const inspSeconds = stamp => {
+      const match = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/.exec(String(stamp || ''))
+      if (!match) return null
+      return Number(match[1] || 0) * 3600 + Number(match[2]) * 60 + Number(match[3])
+    }
+    const inspRunning = item => ['queued', 'downloading', 'analyzing'].includes(item?.status)
+    const inspStatusText = (t, item) => {
+      if (item?.status === 'queued') return t('inspQueued')
+      if (item?.status === 'downloading') return t('inspDownloading', { pct: Math.round(Number(item.progress) || 0) })
+      if (item?.status === 'analyzing') return item.stage === 'asr' ? t('inspStageAsr') : item.stage === 'model' ? t('inspStageModel') : t('inspAnalyzing')
+      return ''
+    }
+    const inspBasisText = (t, analysis) => {
+      const labels = (analysis?.basis || []).map(key => key === 'asr' ? t('inspBasisAsr') : key === 'frames' ? t('inspBasisFrames') : key === 'meta' ? t('inspBasisMeta') : '').filter(Boolean)
+      return labels.length ? t('inspBasis', { basis: labels.join(' + ') }) : ''
+    }
+    function inspLinks(text) {
+      const found = String(text || '').match(INSP_URL) || []
+      const seen = new Set()
+      const out = []
+      for (const raw of found) {
+        const cleaned = raw.replace(/[,.;:!?)\]}]+$/, '')
+        let url
+        try { url = new URL(/^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`) } catch { continue }
+        const host = url.hostname.toLowerCase().replace(/^(www|m|mobile)\./, '')
+        if (!INSP_DOMAINS.some(domain => host === domain || host.endsWith(`.${domain}`))) continue
+        let key = url.href
+        const x = url.pathname.match(/\/status(?:es)?\/(\d+)/)
+        if (x && (host === 'x.com' || host === 'twitter.com')) key = `x:${x[1]}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        out.push(cleaned)
+      }
+      return out
+    }
+    function inspCopyText(t, item) {
+      const analysis = item.analysis
+      if (!analysis) return [item.title || item.url, item.url].filter(Boolean).join('\n')
+      const points = (analysis.funnyPoints || []).map(point => `- ${point.t ? `[${point.t}] ` : ''}${point.moment}${point.why ? ` — ${point.why}` : ''}${point.craft ? `（${t('inspCraft', { text: point.craft })}）` : ''}`)
+      return [
+        item.title || item.url,
+        analysis.summary,
+        [analysis.pet, analysis.genre, ...(analysis.tags || [])].filter(Boolean).join(' · '),
+        points.length ? `${t('inspFunnyPoints')}:\n${points.join('\n')}` : '',
+        analysis.idea ? `${t('inspIdea')} · ${analysis.idea}` : '',
+        item.url
+      ].filter(Boolean).join('\n')
+    }
+
+    function InspirationCard({ t, item, onOpen, onAction }) {
+      const analysis = item.analysis
+      const running = inspRunning(item)
+      const failed = item.status === 'failed' || item.status === 'cancelled'
+      const points = analysis?.funnyPoints || []
+      const first = points[0] || null
+      const [broken, setBroken] = useState(false)
+      useEffect(() => { setBroken(false) }, [item.cover])
+      return h('article', { className: 'vw-insp-card', 'data-id': item.id, 'data-status': item.status },
+        h('button', { type: 'button', className: 'vw-insp-open', onClick: onOpen, 'aria-label': `${t('inspDetail')} · ${item.title || item.url}` },
+          h('div', { className: 'vw-insp-cover' },
+            h(Icon, { name: 'paw', size: 30 }),
+            item.hasCover && !broken ? h('img', { src: inspCoverUrl(item), alt: '', loading: 'lazy', onError: () => setBroken(true) }) : null,
+            inspPlatform(t, item.platform) ? h('span', { className: 'vw-insp-badge' }, inspPlatform(t, item.platform)) : null,
+            Number.isFinite(item.duration) && item.duration > 0 ? h('span', { className: 'vw-insp-dur' }, duration(Math.round(item.duration))) : null,
+            running ? h('span', { className: 'vw-insp-state', role: 'status' }, inspStatusText(t, item)) : null,
+            running ? h('span', { className: 'vw-insp-prog', 'aria-hidden': 'true' }, h('i', { style: { width: `${Math.max(4, Math.min(100, Number(item.progress) || 0))}%` } })) : null),
+          h('div', { className: 'vw-insp-body' },
+            h('b', { className: 'vw-insp-title' }, item.title || item.url),
+            h('span', { className: 'vw-insp-meta' }, [item.author, inspPlatform(t, item.platform)].filter(Boolean).join(' · ') || item.url),
+            analysis ? h('div', { className: 'vw-insp-chips' },
+              h('span', { className: 'vw-insp-chip', 'data-kind': 'pet' }, analysis.pet),
+              analysis.genre ? h('span', { className: 'vw-insp-chip' }, analysis.genre) : null,
+              ...(analysis.tags || []).slice(0, 3).map(tag => h('span', { key: tag, className: 'vw-insp-chip' }, tag))) : null,
+            analysis?.summary ? h('p', { className: 'vw-insp-summary' }, analysis.summary) : null,
+            failed ? h('span', { className: 'vw-insp-err' }, item.status === 'cancelled' ? t('inspCancelled') : failureText(t, item.error, t('inspFailed'))) : null,
+            first ? h('span', { className: 'vw-insp-fun' }, h('b', null, t('inspFunnyCount', { n: points.length })), h('span', null, `${first.t ? `${first.t} ` : ''}${first.moment}`)) : null)),
+        failed || running ? h('div', { className: 'vw-insp-foot' },
+          failed
+            ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => onAction('retry') }, h(Icon, { name: 'refresh', size: 12 }), t('inspRetry'))
+            : h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => onAction('cancel') }, t('inspCancel'))) : null)
+    }
+
+    function InspirationDetail({ t, item, onAction, notify }) {
+      const videoRef = useRef(null)
+      const [broken, setBroken] = useState(false)
+      const analysis = item.analysis
+      const running = inspRunning(item)
+      const canPlay = Boolean(item.hasFile) && item.status !== 'downloading' && item.status !== 'queued'
+      const points = analysis?.funnyPoints || []
+      const basis = inspBasisText(t, analysis)
+      useEffect(() => { setBroken(false) }, [item.cover])
+      const copy = async () => {
+        const ok = await copyText(inspCopyText(t, item))
+        notify?.(ok ? t('inspCopied') : item.url)
+      }
+      const seek = stamp => {
+        const seconds = inspSeconds(stamp)
+        if (seconds === null || !videoRef.current) return
+        videoRef.current.currentTime = seconds
+        try { videoRef.current.play?.()?.catch?.(() => {}) } catch {}
+      }
+      return h('div', { className: 'vw-insp-detail' },
+        canPlay
+          ? h('video', { ref: videoRef, className: 'vw-insp-video', controls: true, preload: 'metadata', playsInline: true, poster: item.hasCover && !broken ? inspCoverUrl(item) : undefined, src: inspMediaUrl(item), onError: () => setBroken(true) })
+          : h('div', { className: 'vw-insp-video vw-insp-video-empty' }, h('span', null, running ? inspStatusText(t, item) : t('inspNoVideo'))),
+        h('div', { className: 'vw-insp-detail-meta' },
+          h('a', { href: item.url, target: '_blank', rel: 'noreferrer noopener' }, h(Icon, { name: 'external', size: 12 }), inspPlatform(t, item.platform) ? `${inspPlatform(t, item.platform)} · ${t('inspSource')}` : t('inspSource')),
+          item.author ? h('span', null, item.author) : null,
+          Number.isFinite(item.duration) && item.duration > 0 ? h('span', null, duration(Math.round(item.duration))) : null,
+          item.metrics?.play ? h('span', null, t('play', { count: compact(item.metrics.play) })) : null,
+          item.metrics?.like ? h('span', null, `${t('stat.like')} ${compact(item.metrics.like)}`) : null),
+        analysis ? h(React.Fragment, null,
+          h('div', { className: 'vw-insp-chips' },
+            h('span', { className: 'vw-insp-chip', 'data-kind': 'pet' }, analysis.pet),
+            analysis.genre ? h('span', { className: 'vw-insp-chip' }, analysis.genre) : null,
+            (analysis.tags || []).map(tag => h('span', { key: tag, className: 'vw-insp-chip' }, tag))),
+          analysis.summary ? h('section', { className: 'vw-insp-sec' }, h('h3', null, t('inspContent')), h('p', null, analysis.summary)) : null,
+          points.length ? h('section', { className: 'vw-insp-sec' },
+            h('h3', null, t('inspFunnyPoints')),
+            h('ol', { className: 'vw-insp-points' }, points.map((point, index) => {
+              const seekable = Boolean(point.t && inspSeconds(point.t) !== null && canPlay)
+              return h('li', { key: index, className: 'vw-insp-point' },
+                seekable
+                  ? h('button', { type: 'button', className: 'vw-insp-time', title: t('inspSeek', { time: point.t }), 'aria-label': t('inspSeek', { time: point.t }), onClick: () => seek(point.t) }, point.t)
+                  : h('span', { className: 'vw-insp-time vw-insp-time-off' }, point.t || '—'),
+                h('div', { className: 'vw-insp-point-body' },
+                  h('b', null, point.moment),
+                  point.why ? h('p', null, point.why) : null,
+                  point.craft ? h('p', { className: 'vw-insp-craft' }, t('inspCraft', { text: point.craft })) : null))
+            }))) : null,
+          analysis.hook || analysis.idea ? h('section', { className: 'vw-insp-sec' },
+            analysis.hook ? h('p', null, h('b', null, `${t('inspHook')} · `), analysis.hook) : null,
+            analysis.idea ? h('p', { className: 'vw-insp-idea' }, h('b', null, `${t('inspIdea')} · `), analysis.idea) : null) : null,
+          basis ? h('p', { className: 'vw-note' }, basis) : null) : null,
+        item.error ? h('p', { className: 'vw-note vw-warn-line', role: 'alert' }, failureText(t, item.error, t('inspFailed'))) : null,
+        h('div', { className: 'vw-insp-detail-actions' },
+          h('a', { className: 'vw-ghost vw-outline', href: item.url, target: '_blank', rel: 'noreferrer noopener' }, h(Icon, { name: 'external', size: 13 }), t('inspSourceOpen')),
+          analysis ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { void copy() } }, h(Icon, { name: 'copy', size: 13 }), t('inspCopy')) : null,
+          item.hasFile ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => onAction('reveal') }, h(Icon, { name: 'folder', size: 13 }), t('inspReveal')) : null,
+          h('span', { className: 'vw-grow' }),
+          running ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => onAction('cancel') }, t('inspCancel')) : null,
+          !running ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => onAction('retry') }, h(Icon, { name: 'refresh', size: 13 }), item.status === 'done' ? t('inspReanalyze') : t('inspRetry')) : null,
+          h('button', {
+            type: 'button', className: 'vw-danger', onClick: () => { if (window.confirm(t('inspConfirmDelete'))) onAction('delete') }
+          }, h(Icon, { name: 'trash', size: 13 }), t('inspDelete'))))
+    }
+
+    function InspirationImportDialog({ t, onClose, onSubmit, notify, fail }) {
+      const [text, setText] = useState('')
+      const [fileName, setFileName] = useState('')
+      const [busy, setBusy] = useState(false)
+      const [reading, setReading] = useState(false)
+      const count = useMemo(() => inspLinks(text).length, [text])
+      const pick = async event => {
+        const chosen = event.target.files?.[0]
+        if (!chosen) return
+        setReading(true)
+        try {
+          const raw = await chosen.text()
+          const links = inspLinks(raw)
+          setText(links.length ? links.join('\n') : raw)
+          setFileName(chosen.name)
+          if (!links.length) notify?.(t('error.INSPIRATION_NO_LINKS'))
+        } catch { fail?.({ code: 'INSPIRATION_FAILED' }, t('inspImportFailed')) } finally {
+          setReading(false)
+          event.target.value = ''
+        }
+      }
+      const submit = async event => {
+        event.preventDefault()
+        if (!text.trim() || busy || reading || count > INSP_IMPORT_LIMIT) return
+        setBusy(true)
+        try {
+          const reply = await onSubmit(text)
+          if (reply) onClose()
+        } finally { setBusy(false) }
+      }
+      const hint = reading ? t('inspAdding')
+        : count > INSP_IMPORT_LIMIT ? t('error.INSPIRATION_TOO_MANY')
+          : fileName ? `${fileName} · ${t('inspImportCount', { count })}`
+            : count ? t('inspImportCount', { count }) : t('inspImportHint')
+      return h(Dialog, { title: t('inspImportTitle'), closeLabel: t('close'), onClose, wide: true, className: 'vw-insp-import-dialog' },
+        h('form', { className: 'vw-form vw-insp-import', onSubmit: submit },
+          h('textarea', { rows: 7, value: text, placeholder: t('inspImportPlaceholder'), 'aria-label': t('inspImportPlaceholder'), onChange: event => { setText(event.target.value); setFileName('') } }),
+          h('div', { className: 'vw-insp-file-row' },
+            h('label', { className: 'vw-ghost vw-outline vw-insp-file' },
+              h(Icon, { name: 'folder', size: 13 }), t('inspImportFile'),
+              h('input', { type: 'file', accept: '.json,.csv,.txt,.html,.htm,.md', onChange: pick })),
+            h('span', { className: count > INSP_IMPORT_LIMIT ? 'vw-note vw-warn' : 'vw-note' }, hint),
+            h('a', { className: 'vw-insp-xlink', href: 'https://x.com/i/bookmarks', target: '_blank', rel: 'noreferrer noopener' }, h(Icon, { name: 'external', size: 12 }), t('inspOpenX'))),
+          h('footer', null,
+            h('span', { className: 'vw-grow' }),
+            h('button', { type: 'button', className: 'vw-ghost', onClick: onClose }, t('cancel')),
+            h('button', { type: 'submit', className: 'vw-primary', disabled: busy || reading || !text.trim() || count > INSP_IMPORT_LIMIT }, busy ? t('inspImporting') : t('inspImportSubmit')))))
+    }
+
+    const XCandidateCard = React.memo(function XCandidateCard({ t, item, picked, onToggle }) {
+      const [broken, setBroken] = useState(false)
+      useEffect(() => { setBroken(false) }, [item.thumbnail])
+      const title = item.text || t('xNoText')
+      const meta = [
+        item.metrics?.play !== null && item.metrics?.play !== undefined ? t('play', { count: compact(item.metrics.play) }) : null,
+        item.metrics?.like !== null && item.metrics?.like !== undefined ? `${t('stat.like')} ${compact(item.metrics.like)}` : null,
+        item.source === 'likes' ? t('xLikes') : t('xBookmarks'),
+        item.sensitive ? t('xSensitive') : null
+      ].filter(Boolean).join(' · ')
+      return h('article', { className: 'vw-xcand', 'data-id': item.id, 'data-picked': picked ? 'true' : 'false' },
+        h('button', {
+          type: 'button', className: 'vw-xcand-pick', role: 'checkbox', 'aria-checked': picked ? 'true' : 'false',
+          'aria-label': `${picked ? t('xSelectNone') : t('xSelectAll')} · ${title}`, onClick: () => onToggle(item.id)
+        }, picked ? h(Icon, { name: 'check', size: 12 }) : null),
+        h('button', { type: 'button', className: 'vw-xcand-open', onClick: () => onToggle(item.id) },
+          h('span', { className: 'vw-xcand-thumb' },
+            item.thumbnail && !broken
+              ? h('img', { src: item.thumbnail, alt: '', loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer', onError: () => setBroken(true) })
+              : h(Icon, { name: 'film', size: 22 }),
+            Number.isFinite(item.duration) && item.duration > 0 ? h('span', { className: 'vw-xcand-dur' }, duration(Math.round(item.duration))) : null,
+            item.themeMatched ? h('span', { className: 'vw-xcand-match' }, t('xMatched')) : null),
+          h('span', { className: 'vw-xcand-body' },
+            h('b', { className: 'vw-xcand-text' }, title),
+            h('span', { className: 'vw-xcand-author' }, [item.authorHandle ? `@${item.authorHandle}` : null, item.author].filter(Boolean).join(' · ') || 'X'),
+            h('span', { className: 'vw-xcand-meta' }, meta),
+            (item.themeTerms?.length || item.tags?.length) ? h('span', { className: 'vw-xcand-tags' }, [
+              ...(item.themeMatched ? (item.themeTerms || []).slice(0, 3).map(term => h('em', { key: `term-${term}` }, term)) : []),
+              ...(item.tags || []).slice(0, 4).map(tag => h('span', { key: `tag-${tag}` }, `#${tag}`))
+            ]) : null)),
+        h('a', {
+          className: 'vw-xcand-link', href: item.url, target: '_blank', rel: 'noreferrer noopener',
+          title: t('xOpenPost'), 'aria-label': t('xOpenPost')
+        }, h(Icon, { name: 'external', size: 12 })))
+    })
+
+    const X_SYNC_BATCH = 40
+    const xViewStamp = view => JSON.stringify([
+      view?.handle, view?.theme, view?.browser, view?.available,
+      view?.running?.source || null, view?.running?.startedAt || null,
+      view?.last?.likes?.at || null, view?.last?.likes?.error || null,
+      view?.last?.bookmarks?.at || null, view?.last?.bookmarks?.error || null,
+      view?.candidates?.length || 0, view?.candidates?.[0]?.id || null, view?.candidates?.at(-1)?.id || null
+    ])
+
+    function XSyncDialog({ t, onClose, notify, onImport, onOpenSettings }) {
+      const [view, setView] = useState(null)
+      const [source, setSource] = useState('likes')
+      const [handle, setHandle] = useState('')
+      const [theme, setTheme] = useState('萌宠')
+      const [limit, setLimit] = useState(100)
+      const [filter, setFilter] = useState('theme')
+      const [query, setQuery] = useState('')
+      const [selected, setSelected] = useState(() => new Set())
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+      const [visibleCount, setVisibleCount] = useState(X_SYNC_BATCH)
+      const alive = useRef(true)
+      const ready = useRef(false)
+      const viewKey = useRef('')
+      const selectedRef = useRef(selected)
+      const listRef = useRef(null)
+      selectedRef.current = selected
+
+      const load = useCallback(async (silent = false) => {
+        if (!silent) setError(null)
+        try {
+          const next = await request('/x/sync')
+          if (!alive.current) return
+          const stamp = xViewStamp(next)
+          const first = !ready.current
+          if (first || stamp !== viewKey.current) {
+            viewKey.current = stamp
+            setView(next)
+          }
+          if (first) {
+            ready.current = true
+            setHandle(next.handle || '')
+            setTheme(next.theme ?? '萌宠')
+            setFilter(String(next.theme || '').trim() ? 'theme' : 'all')
+            if ((next.last?.bookmarks?.at || 0) > (next.last?.likes?.at || 0)) setSource('bookmarks')
+          }
+        } catch (failure) {
+          if (alive.current) setError(failure?.code || 'X_SYNC_FAILED')
+        }
+      }, [])
+
+      useEffect(() => {
+        alive.current = true
+        void load()
+        return () => { alive.current = false }
+      }, [load])
+
+      const running = Boolean(view?.running)
+      const startedAt = Number(view?.running?.startedAt) || 0
+      const [elapsed, setElapsed] = useState(0)
+      const runBase = useRef(null)
+      useEffect(() => {
+        if (!running) return undefined
+        const timer = setInterval(() => { void load(true) }, 1500)
+        return () => clearInterval(timer)
+      }, [running, load])
+      useEffect(() => {
+        if (!running) {
+          runBase.current = null
+          setElapsed(0)
+          return undefined
+        }
+        if (runBase.current === null) {
+          const now = Date.now()
+          const age = startedAt > 0 ? now - startedAt : 0
+          runBase.current = age >= 0 && age <= 30 * 60_000 ? startedAt : now
+        }
+        const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - runBase.current) / 1000)))
+        tick()
+        const timer = setInterval(tick, 1000)
+        return () => clearInterval(timer)
+      }, [running, startedAt])
+
+      const historyStamp = `${view?.theme || ''}:${view?.last?.likes?.at || ''}:${view?.last?.bookmarks?.at || ''}`
+      useEffect(() => {
+        setVisibleCount(X_SYNC_BATCH)
+        if (listRef.current) listRef.current.scrollTop = 0
+      }, [filter, query, historyStamp])
+
+      const start = async event => {
+        event?.preventDefault?.()
+        if (busy || running || !view) return
+        setBusy(true)
+        setError(null)
+        try {
+          const body = { source, theme: theme.trim(), limit }
+          if (source === 'likes') body.handle = handle.trim()
+          const next = await request('/x/sync/start', { method: 'POST', body })
+          if (!alive.current) return
+          setView(next)
+          setSelected(new Set())
+        } catch (failure) { if (alive.current) setError(failure?.code || 'X_SYNC_FAILED') } finally {
+          if (alive.current) setBusy(false)
+        }
+      }
+
+      const cancel = async () => {
+        try {
+          const next = await request('/x/sync/cancel', { method: 'POST' })
+          if (alive.current) setView(next)
+        } catch (failure) { if (alive.current) setError(failure?.code || 'X_SYNC_FAILED') }
+      }
+
+      const toggle = useCallback(id => {
+        const current = selectedRef.current
+        if (current.has(id)) {
+          const next = new Set(current)
+          next.delete(id)
+          selectedRef.current = next
+          setSelected(next)
+        } else if (current.size >= 50) {
+          notify?.(t('xSelectLimit'))
+        } else {
+          const next = new Set(current).add(id)
+          selectedRef.current = next
+          setSelected(next)
+        }
+      }, [notify, t])
+
+      const candidates = view?.candidates || []
+      const storedTheme = String(view?.theme || '').trim()
+      const themeActive = Boolean(storedTheme)
+      const active = filter === 'theme' && themeActive ? candidates.filter(item => item.themeMatched) : candidates
+      const needle = query.trim().toLocaleLowerCase()
+      const filtered = active.filter(item => {
+        if (!needle) return true
+        return [item.text, item.author, item.authorHandle, ...(item.tags || []), ...(item.themeTerms || [])]
+          .filter(Boolean).join(' ').toLocaleLowerCase().includes(needle)
+      })
+      const shown = filtered.slice(0, visibleCount)
+      const remaining = filtered.length - shown.length
+      const loadMore = () => setVisibleCount(current => Math.min(filtered.length, current + X_SYNC_BATCH))
+      const onListScroll = event => {
+        if (remaining <= 0) return
+        const node = event.currentTarget
+        if (node.scrollTop + node.clientHeight >= node.scrollHeight - 240) loadMore()
+      }
+      const visiblePicked = filtered.length > 0 && filtered.every(item => selected.has(item.id))
+      const toggleVisible = () => {
+        setSelected(current => {
+          const next = new Set(current)
+          if (visiblePicked) for (const item of filtered) next.delete(item.id)
+          else for (const item of filtered) {
+            if (next.size >= 50) break
+            next.add(item.id)
+          }
+          return next
+        })
+      }
+
+      const removeSelected = async () => {
+        if (!selected.size || busy) return
+        setBusy(true)
+        setError(null)
+        try {
+          const next = await request('/x/dismiss', { method: 'POST', body: { ids: [...selected] } })
+          if (!alive.current) return
+          setView(next)
+          setSelected(new Set())
+        } catch (failure) { if (alive.current) setError(failure?.code || 'X_SYNC_FAILED') } finally {
+          if (alive.current) setBusy(false)
+        }
+      }
+
+      const importSelected = async () => {
+        if (!selected.size || busy) return
+        setBusy(true)
+        setError(null)
+        try {
+          const reply = await onImport([...selected])
+          if (reply) onClose()
+        } catch (failure) { if (alive.current) setError(failure?.code || 'X_SYNC_FAILED') } finally {
+          if (alive.current) setBusy(false)
+        }
+      }
+
+      const last = view?.last?.[source] || null
+      const lastError = last?.error && !error ? last.error : null
+      const browserName = { chrome: 'Chrome', edge: 'Edge', safari: 'Safari', firefox: 'Firefox' }[view?.browser] || view?.browser || ''
+      const lastText = last?.at
+        ? [t('xLast', { time: clock(last.at), videos: last.videos }), last.added ? t('xLastAdded', { added: last.added }) : null].filter(Boolean).join(' · ')
+        : null
+      const canStart = Boolean(view && view.available && view.browser && view.browser !== 'none' && !busy && !running && (source !== 'likes' || handle.trim()))
+
+      return h(Dialog, { title: t('xSyncTitle'), closeLabel: t('close'), onClose, tall: true, className: 'vw-xsync-dialog' },
+        h('form', { className: 'vw-xsync', onSubmit: start },
+          h('div', { className: 'vw-xsync-controls' },
+            h('p', { className: 'vw-note vw-xsync-hint' }, t('xSyncHint')),
+            h('div', { className: 'vw-xsync-row' },
+              h('div', { className: 'vw-xsync-field vw-xsync-source' },
+                h('span', { className: 'vw-xsync-label' }, t('xSource')),
+                h('div', { className: 'vw-seg', role: 'group', 'aria-label': t('xSource') },
+                  ['likes', 'bookmarks'].map(id => h('button', {
+                    key: id, type: 'button', 'aria-pressed': source === id ? 'true' : 'false', disabled: Boolean(running),
+                    onClick: () => setSource(id)
+                  }, h(Icon, { name: id === 'likes' ? 'heart' : 'bookmark', size: 12 }), t(id === 'likes' ? 'xLikes' : 'xBookmarks'))))),
+              source === 'likes' ? h('label', { className: 'vw-xsync-field' },
+                h('span', { className: 'vw-xsync-label' }, t('xHandle')),
+                h('input', {
+                  type: 'text', value: handle, maxLength: 16, placeholder: t('xHandlePlaceholder'), 'aria-label': t('xHandle'),
+                  disabled: Boolean(running), onChange: event => setHandle(event.target.value)
+                })) : null,
+              h('label', { className: 'vw-xsync-field' },
+                h('span', { className: 'vw-xsync-label' }, t('xTheme')),
+                h('input', {
+                  type: 'text', value: theme, maxLength: 40, placeholder: t('xThemePlaceholder'), 'aria-label': t('xTheme'),
+                  disabled: Boolean(running), onChange: event => setTheme(event.target.value)
+                })),
+              h('div', { className: 'vw-xsync-field vw-xsync-limit' },
+                h('span', { className: 'vw-xsync-label' }, t('xLimit')),
+                h('div', { className: 'vw-seg', role: 'group', 'aria-label': t('xLimit') },
+                  [50, 100, 200, 500].map(value => h('button', {
+                    key: value, type: 'button', 'aria-pressed': limit === value ? 'true' : 'false', disabled: Boolean(running),
+                    onClick: () => setLimit(value)
+                  }, String(value)))))),
+            h('div', { className: 'vw-xsync-row vw-xsync-row-bottom' },
+              h('span', { className: 'vw-note' }, `${t('xBrowser')} · ${view?.browser === 'none' ? t('xBrowserNone') : browserName}`),
+              lastText ? h('span', { className: 'vw-note vw-xsync-last' }, lastText) : null,
+              h('span', { className: 'vw-grow' }),
+              view && !view.available ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { void load() } }, h(Icon, { name: 'refresh', size: 12 }), t('xRecheck')) : null,
+              running ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { void cancel() } }, t('xCancel')) : null,
+              h('button', { type: 'submit', className: 'vw-primary', disabled: !canStart, 'aria-busy': running || busy ? 'true' : undefined },
+                busy ? t('xStarting') : running ? (elapsed > 0 ? t('xRunningElapsed', { seconds: elapsed }) : t('xRunning')) : t('xStart'))),
+            view?.browser === 'none' ? h('div', { className: 'vw-xsync-notice' },
+              h(Icon, { name: 'alert', size: 14 }), h('span', null, t('xNeedBrowser')),
+              h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { onClose(); onOpenSettings?.() } }, t('xOpenSettings'))) : null,
+            view && !view.available ? h('div', { className: 'vw-xsync-notice' },
+              h(Icon, { name: 'alert', size: 14 }), h('span', null, t('xNeedTool'))) : null,
+            error ? h('p', { className: 'vw-note vw-warn-line', role: 'alert' }, failureText(t, error, t('xSyncFailed'))) : null,
+            lastError ? h('p', { className: 'vw-note vw-warn-line', role: 'status' }, failureText(t, lastError, t('xSyncFailed'))) : null),
+          h('div', { className: 'vw-xsync-listwrap' },
+            h('div', { className: 'vw-xsync-tools' },
+              themeActive ? h('div', { className: 'vw-seg', role: 'group', 'aria-label': t('xFilter') },
+                [['theme', t('xFilterTheme')], ['all', t('xFilterAll')]].map(([id, label]) => h('button', {
+                  key: id, type: 'button', 'aria-pressed': filter === id ? 'true' : 'false', onClick: () => setFilter(id)
+                }, label))) : null,
+              h('label', { className: 'vw-searchbox' },
+                h(Icon, { name: 'search', size: 14 }),
+                h('input', { type: 'search', className: 'vw-search', placeholder: t('xSearch'), 'aria-label': t('xSearch'), value: query, onChange: event => setQuery(event.target.value) })),
+              h('span', { className: 'vw-grow' }),
+              h('span', { className: 'vw-note vw-xsync-count' }, t('xCandidateCount', { total: candidates.length, matched: view?.counts?.matched || 0 })),
+              filtered.length ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: toggleVisible }, visiblePicked ? t('xSelectNone') : t('xSelectAll')) : null),
+            !view ? h('p', { className: 'vw-note' }, t('xStarting'))
+              : filtered.length ? h('div', { className: 'vw-xsync-list', ref: listRef, onScroll: onListScroll },
+                shown.map(item => h(XCandidateCard, {
+                  key: item.id, t, item, picked: selected.has(item.id), onToggle: toggle
+                })),
+                remaining > 0 ? h('button', {
+                  type: 'button', className: 'vw-ghost vw-outline vw-xsync-more', onClick: loadMore
+                }, t('xLoadMore', { count: remaining })) : null)
+                : h('div', { className: 'vw-empty-text' },
+                  h('p', null, candidates.length ? t('xNoMatch') : (last?.at ? t('xNoNew') : t('xNoCandidates'))),
+                  candidates.length && (filter === 'theme' && themeActive || query.trim())
+                    ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { setFilter('all'); setQuery('') } }, t('xClearFilters'))
+                    : null)),
+          h('footer', { className: 'vw-xsync-foot' },
+            h('span', { className: 'vw-xsync-count' }, t('xSelected', { count: selected.size })),
+            selected.size ? h('button', { type: 'button', className: 'vw-ghost vw-outline', disabled: busy, onClick: () => { void removeSelected() } }, t('xRemoveSelected')) : null,
+            h('span', { className: 'vw-grow' }),
+            h('button', { type: 'button', className: 'vw-ghost', onClick: onClose }, t('close')),
+            h('button', { type: 'button', className: 'vw-primary', disabled: !selected.size || busy, onClick: () => { void importSelected() } },
+              h(Icon, { name: 'download', size: 13 }), busy ? t('xAnalyzing') : t('xAnalyze')))))
+    }
+
+    function InspirationView({ t, notify, fail, onCount, onSettings }) {
+      const inspo = useInspirations({ enabled: true })
+      const [draft, setDraft] = useState('')
+      const [adding, setAdding] = useState(false)
+      const [importOpen, setImportOpen] = useState(false)
+      const [xOpen, setXOpen] = useState(false)
+      const [detailId, setDetailId] = useState(null)
+      const [query, setQuery] = useState('')
+      const [petFilter, setPetFilter] = useState('all')
+      const [genreFilter, setGenreFilter] = useState('all')
+      const [tagFilter, setTagFilter] = useState('')
+      const items = inspo.items
+      useEffect(() => { if (inspo.ready && onCount) onCount(items.length) }, [inspo.ready, items.length, onCount])
+      const analyzed = useMemo(() => items.filter(item => item.analysis), [items])
+      const totalPoints = useMemo(() => analyzed.reduce((sum, item) => sum + (item.analysis.funnyPoints?.length || 0), 0), [analyzed])
+      const activeCount = items.filter(inspRunning).length
+      const { petCounts, genreCounts, tagCounts } = useMemo(() => {
+        const pets = new Map()
+        const genres = new Map()
+        const tags = new Map()
+        for (const item of analyzed) {
+          const analysis = item.analysis
+          if (analysis.pet) pets.set(analysis.pet, (pets.get(analysis.pet) || 0) + 1)
+          if (analysis.genre) genres.set(analysis.genre, (genres.get(analysis.genre) || 0) + 1)
+          for (const tag of analysis.tags || []) tags.set(tag, (tags.get(tag) || 0) + 1)
+        }
+        return { petCounts: pets, genreCounts: genres, tagCounts: tags }
+      }, [analyzed])
+      const petOptions = ['all', ...INSP_PETS.filter(pet => petCounts.has(pet))]
+      const genreOptions = ['all', ...INSP_GENRES.filter(genre => genreCounts.has(genre))]
+      const tagOptions = useMemo(() => [...tagCounts.entries()].sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0])).slice(0, 12), [tagCounts])
+      const needle = query.trim().toLocaleLowerCase()
+      const filtered = items.filter(item => {
+        const analysis = item.analysis
+        if (petFilter !== 'all' && analysis?.pet !== petFilter) return false
+        if (genreFilter !== 'all' && analysis?.genre !== genreFilter) return false
+        if (tagFilter && !(analysis?.tags || []).includes(tagFilter)) return false
+        if (!needle) return true
+        const haystack = [
+          item.title, item.author, item.url, analysis?.summary, analysis?.hook, analysis?.idea,
+          ...(analysis?.tags || []), ...((analysis?.funnyPoints || []).flatMap(point => [point.moment, point.why, point.craft]))
+        ].filter(Boolean).join('\n').toLocaleLowerCase()
+        return haystack.includes(needle)
+      })
+      const hasFilter = Boolean(query.trim() || petFilter !== 'all' || genreFilter !== 'all' || tagFilter)
+      const clearFilters = () => { setQuery(''); setPetFilter('all'); setGenreFilter('all'); setTagFilter('') }
+      const detailed = detailId ? items.find(item => item.id === detailId) || null : null
+      useEffect(() => { if (detailId && inspo.ready && !detailed) setDetailId(null) }, [detailId, detailed, inspo.ready])
+      const announce = reply => {
+        const added = Number(reply?.added) || 0
+        const skipped = Number(reply?.skipped) || 0
+        if (added && skipped) notify(t('inspImportedSkipped', { count: added, skipped }))
+        else if (added) notify(t('inspImported', { count: added }))
+        else if (skipped) notify(t('inspAllSkipped'))
+      }
+      const addLinks = async text => {
+        const reply = await request('/inspirations', { method: 'POST', body: { text } })
+        if (Array.isArray(reply?.items)) inspo.apply(reply.items)
+        else await inspo.load()
+        announce(reply)
+        return reply
+      }
+      const submitLink = async event => {
+        event?.preventDefault?.()
+        const text = draft.trim()
+        if (!text || adding) return
+        setAdding(true)
+        try {
+          await addLinks(text)
+          setDraft('')
+        } catch (error) { fail(error, t('inspAddFailed')) } finally { setAdding(false) }
+      }
+      const importLinks = async text => {
+        try {
+          await addLinks(text)
+          return true
+        } catch (error) {
+          fail(error, t('inspImportFailed'))
+          return false
+        }
+      }
+      const importX = async ids => {
+        try {
+          const reply = await request('/x/import', { method: 'POST', body: { ids } })
+          if (Array.isArray(reply?.items)) inspo.apply(reply.items)
+          else await inspo.load()
+          const added = Number(reply?.added) || 0
+          const skipped = Number(reply?.skipped) || 0
+          if (added && skipped) notify(t('xImportedSkipped', { count: added, skipped }))
+          else if (added) notify(t('xImported', { count: added }))
+          else if (skipped) notify(t('xAllSkipped'))
+          return reply
+        } catch (error) {
+          fail(error, t('inspAddFailed'))
+          return null
+        }
+      }
+      const act = async (item, action, close = false) => {
+        try {
+          const reply = await request('/inspirations/action', { method: 'POST', body: { id: item.id, action } })
+          if (Array.isArray(reply?.items)) inspo.apply(reply.items)
+          else await inspo.load()
+          if (action === 'delete') {
+            notify(t('inspDeleted'))
+            if (detailId === item.id) setDetailId(null)
+          } else if (close && detailId === item.id) setDetailId(null)
+        } catch (error) { fail(error) }
+      }
+      const tools = items.length ? h('div', { className: 'vw-insp-tools' },
+        h('label', { className: 'vw-searchbox' },
+          h(Icon, { name: 'search', size: 15 }),
+          h('input', { className: 'vw-search', type: 'search', placeholder: t('inspSearch'), 'aria-label': t('inspSearch'), value: query, onChange: event => setQuery(event.target.value) })),
+        petOptions.length > 1 ? h('div', { className: 'vw-seg', role: 'group', 'aria-label': t('inspPet') },
+          petOptions.map(id => h('button', { key: id, type: 'button', 'aria-pressed': petFilter === id ? 'true' : 'false', onClick: () => setPetFilter(id) }, id === 'all' ? t('inspAllPets') : id))) : null,
+        genreOptions.length > 1 ? h('span', { className: 'vw-select' },
+          h('select', { value: genreFilter, 'aria-label': t('inspGenreLabel'), onChange: event => setGenreFilter(event.target.value) },
+            genreOptions.map(id => h('option', { key: id, value: id }, id === 'all' ? t('inspAllGenres') : id))),
+          h(Icon, { name: 'chevron', size: 13 })) : null,
+        h('span', { className: 'vw-grow' }),
+        hasFilter ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: clearFilters }, t('inspClear')) : null,
+        h('button', { type: 'button', className: 'vw-icon vw-square', title: t('refresh'), 'aria-label': t('refresh'), onClick: () => { void inspo.load() } }, h(Icon, { name: 'refresh', size: 15 }))) : null
+      const tagRow = tagOptions.length ? h('div', { className: 'vw-chips', role: 'group', 'aria-label': t('inspTags') },
+        h('span', { className: 'vw-chips-label', 'aria-hidden': 'true' }, t('inspTags')),
+        tagOptions.map(([tag, count]) => h('button', {
+          key: tag, type: 'button', className: 'vw-chip', 'data-state': tagFilter === tag ? 'include' : 'none',
+          'aria-pressed': tagFilter === tag ? 'true' : 'false', onClick: () => setTagFilter(current => current === tag ? '' : tag)
+        }, tag, h('span', null, count)))) : null
+      return h('div', { className: 'vw-insp' },
+        h('header', { className: 'vw-insp-head' },
+          h('div', { className: 'vw-head-main' },
+            h('h1', null, t('tab.inspirations')),
+            h('p', { className: 'vw-sub' }, t('inspSub', { videos: items.length, points: totalPoints }))),
+          h('div', { className: 'vw-insp-head-actions' },
+            activeCount ? h('span', { className: 'vw-insp-live', role: 'status' }, t('inspActive', { n: activeCount })) : null,
+            h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'x-sync', onClick: () => setXOpen(true) }, h(Icon, { name: 'heart', size: 14 }), t('xSync')),
+            h('button', { type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'batch-import', onClick: () => setImportOpen(true) }, h(Icon, { name: 'link', size: 14 }), t('inspImport')))),
+        h('form', { className: 'vw-insp-add', onSubmit: submitLink },
+          h('label', { className: 'vw-insp-addbox' },
+            h(Icon, { name: 'link', size: 15 }),
+            h('input', { type: 'text', value: draft, placeholder: t('inspPlaceholder'), 'aria-label': t('inspPlaceholder'), onChange: event => setDraft(event.target.value) })),
+          h('button', { type: 'submit', className: 'vw-primary', disabled: adding || !draft.trim() }, adding ? t('inspAdding') : t('inspAdd'))),
+        inspo.error ? h('p', { className: 'vw-note vw-warn-line', role: 'alert' }, failureText(t, inspo.error, t('inspAddFailed'))) : null,
+        !inspo.ready ? h('div', { className: 'vw-insp-grid', 'aria-hidden': 'true' }, [0, 1, 2].map(index => h('div', { key: index, className: 'vw-sk-card' }, h('i', { className: 'vw-sk-a' }), h('i', { className: 'vw-sk-b' }), h('i', { className: 'vw-sk-c' }), h('i', { className: 'vw-sk-d' }))))
+          : !items.length ? h('div', { className: 'vw-empty' },
+            h('span', { className: 'vw-empty-frame', 'aria-hidden': 'true' }, h(Icon, { name: 'paw', size: 22 })),
+            h('h2', null, t('inspEmptyTitle')),
+            h('p', null, t('inspEmptyText')),
+            h('div', { className: 'vw-empty-actions' },
+              h('button', { type: 'button', className: 'vw-primary', onClick: () => setXOpen(true) }, h(Icon, { name: 'heart', size: 14 }), t('xSync')),
+              h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => setImportOpen(true) }, h(Icon, { name: 'link', size: 14 }), t('inspImport'))))
+          : h(React.Fragment, null,
+            tools, tagRow,
+            filtered.length ? h('div', { className: 'vw-insp-grid' }, filtered.map(item => h(InspirationCard, {
+              key: item.id, t, item, onOpen: () => setDetailId(item.id), onAction: action => { void act(item, action) }
+            }))) : h('div', { className: 'vw-empty-text' },
+              h('p', null, t('inspNoMatch')),
+              h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: clearFilters }, t('inspClear')))),
+        detailId && detailed ? h(Dialog, { title: detailed.title || t('inspDetail'), closeLabel: t('close'), onClose: () => setDetailId(null), tall: true, className: 'vw-insp-dialog' },
+          h(InspirationDetail, {
+            t, item: detailed, notify,
+            onAction: action => { void act(detailed, action, action === 'delete') }
+          })) : null,
+        xOpen ? h(XSyncDialog, { t, onClose: () => setXOpen(false), notify, onImport: importX, onOpenSettings: onSettings }) : null,
+        importOpen ? h(InspirationImportDialog, { t, onClose: () => setImportOpen(false), onSubmit: importLinks, notify, fail }) : null)
+    }
+
     function PlayerDialog({ t, item, video, onClose, onAction, onStudio, onSummary }) {
       const ref = useRef(null)
       const [failed, setFailed] = useState(false)
@@ -5106,6 +5927,7 @@ small{color:#8b867f}
         setPackId(null)
         setTab(id)
       }
+      const setInspirationCount = useCallback(count => patch({ inspirationCount: count }), [patch])
 
       const mergeProject = next => {
         if (!next || typeof next.id !== 'string') return
@@ -5316,7 +6138,8 @@ small{color:#8b867f}
         topics: topics.latest?.items?.length || 0,
         library: lib.stats.sources + lib.stats.renders,
         studio: renderItems.filter(isActive).length,
-        publish: projects.filter(item => projectStage(item, data) === 'package').length
+        publish: projects.filter(item => projectStage(item, data) === 'package').length,
+        inspirations: data?.inspirationCount || 0
       }
       const pulses = { board: busy, topics: drafting, library: downloading, studio: rendering }
 
@@ -5446,6 +6269,9 @@ small{color:#8b867f}
                   onOpenPack: id => setPackId(id),
                   onTopics: () => goTab('topics'),
                   onBoard: () => goTab('board')
+                })
+                : tab === 'inspirations' ? h(InspirationView, {
+                  t, notify, fail, onCount: setInspirationCount, onSettings: () => setSettings(true)
                 })
                 : h(StudioView, {
                   t, sources, renders: renderItems, records: renderRecords, project, onPackage: setPackId, selectedId: studioId, onSelect: setStudioId,
@@ -6841,6 +7667,155 @@ body:not([data-ds-dark-theme]) .vw-ambient i{opacity:.55}
 .vw-bulk-files input{width:15px;height:15px;margin:0;accent-color:var(--vw-primary)}
 .vw-lib-bulk .vw-bulk-hint{color:var(--vw-ink-4);font-size:10.5px;line-height:15px}
 @container vw (max-width:620px){.vw-lib-bulk{gap:8px;padding:8px 10px}.vw-lib-bulk .vw-bulk-hint{flex-basis:100%}}
+.vw-insp{display:flex;flex-direction:column;gap:14px;min-height:100%;padding:6px 26px 32px}
+.vw-insp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0 0 2px}
+.vw-insp-head h1{margin-top:5px;font-size:30px;line-height:38px;font-weight:300;letter-spacing:-.02em}
+.vw-insp-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vw-insp-head-actions .vw-ghost{height:32px;font-size:12px}
+.vw-insp-live{display:inline-flex;align-items:center;gap:6px;color:var(--vw-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums}
+.vw-insp-live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--vw-accent);animation:vw-breathe 1.4s ease-in-out infinite}
+.vw-insp-add{display:flex;align-items:center;gap:8px}
+.vw-insp-addbox{flex:1;display:flex;align-items:center;gap:8px;min-width:0;height:40px;padding:0 12px;border-radius:12px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-4);transition:box-shadow .18s,color .18s}
+.vw-insp-addbox:focus-within{box-shadow:inset 0 0 0 1px var(--vw-accent);color:var(--vw-accent)}
+.vw-insp-addbox input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;color:var(--vw-ink);font-size:13px}
+.vw-insp-add .vw-primary{height:40px;border-radius:12px;padding:0 20px;font-size:13px}
+.vw-insp-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vw-insp-tools .vw-searchbox{flex:0 1 260px;height:34px}
+.vw-insp-tools .vw-seg button{height:26px;line-height:26px;font-size:12px}
+.vw-insp-tools .vw-select select{height:32px;font-size:12px}
+.vw-insp-tools .vw-ghost{height:32px;font-size:12px}
+.vw-insp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;align-items:start}
+.vw-insp-card{position:relative;display:flex;flex-direction:column;min-width:0;border-radius:var(--vw-r-xl);background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line),var(--dsw-elevation-soft);overflow:hidden;transition:transform .3s var(--vw-ease),box-shadow .3s var(--vw-ease)}
+.vw-insp-card:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 .5px var(--vw-line-strong),var(--dsw-elevation-prominent)}
+.vw-insp-card[data-status=failed],.vw-insp-card[data-status=cancelled]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--vw-error) 40%,transparent)}
+.vw-insp-open{display:flex;flex-direction:column;width:100%;min-width:0;padding:0;text-align:left}
+.vw-insp-cover{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;margin:6px 6px 0;border-radius:15px;overflow:hidden;background:radial-gradient(120% 120% at 18% 0%,color-mix(in srgb,var(--vw-accent) 14%,transparent),transparent 70%),var(--vw-card);color:var(--vw-ink-4)}
+.vw-insp-cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s var(--vw-ease)}
+.vw-insp-card:hover .vw-insp-cover>img{transform:scale(1.025)}
+.vw-insp-cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--vw-media) 18%,transparent),transparent 34%,transparent 70%,color-mix(in srgb,var(--vw-media) 28%,transparent))}
+.vw-insp-badge,.vw-insp-dur{position:absolute;z-index:3;height:20px;line-height:20px;border-radius:999px;background:color-mix(in srgb,var(--vw-media) 62%,transparent);backdrop-filter:blur(10px) saturate(140%);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--vw-on-media) 16%,transparent);color:color-mix(in srgb,var(--vw-on-media) 88%,transparent);font-size:10.5px;white-space:nowrap}
+.vw-insp-badge{left:8px;top:8px;padding:0 8px}
+.vw-insp-dur{right:8px;bottom:8px;padding:0 7px;font-variant-numeric:tabular-nums}
+.vw-insp-state{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--vw-media) 46%,transparent);backdrop-filter:blur(2px);color:var(--vw-on-media);font-size:12px}
+.vw-insp-prog{position:absolute;left:0;right:0;bottom:0;z-index:3;display:block;height:3px;background:color-mix(in srgb,var(--vw-on-media) 20%,transparent)}
+.vw-insp-prog>i{display:block;height:100%;background:var(--vw-on-media);transition:width .25s linear}
+.vw-insp-body{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 13px 12px}
+.vw-insp-title{font-size:13px;line-height:19px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vw-insp-meta{font-size:11px;line-height:16px;color:var(--vw-ink-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-insp-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.vw-insp-chip{height:20px;max-width:100%;padding:0 7px;border-radius:999px;box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:10.5px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-insp-chip[data-kind=pet]{background:color-mix(in srgb,var(--vw-accent) 12%,transparent);color:var(--vw-accent);box-shadow:none}
+.vw-insp-summary{margin:0;font-size:12px;line-height:18px;color:var(--vw-ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vw-insp-err{font-size:11px;line-height:16px;color:var(--vw-error)}
+.vw-insp-fun{display:flex;align-items:center;gap:6px;min-width:0;padding-top:6px;border-top:.5px solid var(--vw-line);color:var(--vw-ink-3);font-size:11px;line-height:16px}
+.vw-insp-fun b{flex:none;color:var(--vw-hot);font-weight:500}
+.vw-insp-fun span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw-insp-foot{display:flex;align-items:center;gap:6px;padding:0 13px 10px}
+.vw-insp-foot .vw-ghost{height:26px;padding:0 9px;font-size:11px}
+.vw-dialog.vw-insp-dialog{width:min(900px,100%)}
+.vw-dialog.vw-insp-dialog>header h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-insp-detail{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:14px 18px 16px;overflow:auto;overscroll-behavior:contain}
+.vw-insp-video{width:100%;max-height:min(46vh,460px);aspect-ratio:16/9;border-radius:14px;background:var(--vw-media);object-fit:contain}
+.vw-insp-video-empty{display:flex;align-items:center;justify-content:center;color:color-mix(in srgb,var(--vw-on-media) 72%,transparent);font-size:12px}
+.vw-insp-detail-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;color:var(--vw-ink-3);font-size:12px;line-height:18px}
+.vw-insp-detail-meta a{display:inline-flex;align-items:center;gap:4px;color:var(--vw-accent);text-decoration:none}
+.vw-insp-detail-meta a:hover{text-decoration:underline}
+.vw-insp-sec{display:flex;flex-direction:column;gap:8px}
+.vw-insp-sec h3{margin:0;font-size:11px;line-height:16px;font-weight:500;color:var(--vw-ink-4);letter-spacing:.04em}
+.vw-insp-sec p{margin:0;font-size:13px;line-height:21px;color:var(--vw-ink-2)}
+.vw-insp-points{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.vw-insp-point{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
+.vw-insp-time{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:52px;padding:0 7px;border-radius:7px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-2);font-size:11px;font-variant-numeric:tabular-nums}
+button.vw-insp-time:hover{background:var(--vw-hover);color:var(--vw-ink)}
+.vw-insp-time-off{color:var(--vw-ink-4)}
+.vw-insp-point-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vw-insp-point-body b{font-size:13px;line-height:20px;font-weight:500}
+.vw-insp-point-body p{font-size:12px;line-height:19px;color:var(--vw-ink-3)}
+.vw-insp-point-body p.vw-insp-craft{color:var(--vw-ink-2)}
+.vw-insp-detail-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:.5px solid var(--vw-line)}
+.vw-insp-detail-actions .vw-ghost,.vw-insp-detail-actions .vw-danger{height:32px;padding:0 12px;border-radius:999px;font-size:12px}
+.vw-dialog.vw-insp-import-dialog{width:min(560px,100%)}
+.vw-insp-import{gap:12px}
+.vw-insp-import textarea{min-height:150px;resize:vertical}
+.vw-insp-file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vw-insp-file{position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:999px;font-size:12px;cursor:pointer}
+.vw-insp-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.vw-insp-file-row .vw-note{flex:1;min-width:0}
+.vw-insp-xlink{display:inline-flex;align-items:center;gap:4px;margin-left:auto;color:var(--vw-accent);font-size:12px;text-decoration:none;white-space:nowrap}
+.vw-insp-xlink:hover{text-decoration:underline}
+.vw-insp-import footer{padding-top:8px}
+.vw-dialog.vw-xsync-dialog{width:min(940px,100%);height:min(760px,100%);max-height:100%;isolation:isolate}
+.vw-xsync{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;gap:12px;padding:14px 18px 16px;overflow:hidden}
+.vw-xsync-controls{flex:none;display:flex;flex-direction:column;gap:10px;min-width:0}
+.vw-xsync-hint{margin:0}
+.vw-xsync-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;min-width:0}
+.vw-xsync-row-bottom{align-items:center}
+.vw-xsync-field{display:flex;flex-direction:column;gap:5px;flex:1 1 150px;min-width:0}
+.vw-xsync-source,.vw-xsync-limit{flex:0 1 auto}
+.vw-xsync-label{font-size:11px;line-height:16px;color:var(--vw-ink-4);white-space:nowrap}
+.vw-xsync-field input{width:100%;height:34px;padding:0 10px;border:0;border-radius:10px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink);font-size:12.5px;outline:0}
+.vw-xsync-field input:focus{box-shadow:inset 0 0 0 1px var(--vw-accent)}
+.vw-xsync-field input:disabled{opacity:.6}
+.vw-xsync-source .vw-seg button,.vw-xsync-limit .vw-seg button{display:inline-flex;align-items:center;gap:5px;height:34px;line-height:34px;font-size:12px}
+.vw-xsync-last{margin-left:2px}
+.vw-xsync-notice{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--vw-hot) 10%,transparent);color:var(--vw-ink-2);font-size:12px;line-height:18px}
+.vw-xsync-notice .vw-ghost{margin-left:auto;height:26px;font-size:11px}
+.vw-xsync-listwrap{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.vw-xsync-tools{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.vw-xsync-tools .vw-searchbox{flex:0 1 240px;height:32px}
+.vw-xsync-tools .vw-seg button{height:26px;line-height:26px;font-size:11.5px}
+.vw-xsync-tools .vw-ghost{height:30px;font-size:11.5px}
+.vw-xsync-count{font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vw-xsync-list{flex:1 1 0;min-height:0;min-width:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;gap:10px;align-content:start;padding:2px 2px 4px}
+.vw-xsync-more{grid-column:1/-1;justify-self:center;height:32px;padding:0 14px;border-radius:999px;font-size:12px}
+.vw-xcand{position:relative;display:flex;min-width:0;border-radius:14px;background:var(--vw-layer-1);box-shadow:inset 0 0 0 .5px var(--vw-line);overflow:hidden;transition:background .16s,box-shadow .16s}
+.vw-xcand:hover{box-shadow:inset 0 0 0 .5px var(--vw-line-strong)}
+.vw-xcand[data-picked=true]{background:color-mix(in srgb,var(--vw-accent) 7%,var(--vw-layer-1));box-shadow:inset 0 0 0 1px var(--vw-accent)}
+.vw-xcand-pick{position:absolute;left:7px;top:7px;z-index:3;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--vw-media) 72%,transparent);color:var(--vw-on-media);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--vw-on-media) 48%,transparent)}
+.vw-xcand[data-picked=true] .vw-xcand-pick{background:var(--vw-accent);color:var(--vw-on-primary);box-shadow:none}
+.vw-xcand-open{flex:1;min-width:0;display:flex;gap:10px;padding:8px;text-align:left}
+.vw-xcand-thumb{position:relative;flex:none;width:124px;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:var(--vw-media);color:var(--vw-ink-4);display:flex;align-items:center;justify-content:center}
+.vw-xcand-thumb>img{width:100%;height:100%;object-fit:cover}
+.vw-xcand-dur{position:absolute;right:5px;bottom:5px;height:18px;padding:0 5px;border-radius:5px;background:color-mix(in srgb,var(--vw-media) 64%,transparent);color:var(--vw-on-media);font-size:10px;line-height:18px;font-variant-numeric:tabular-nums}
+.vw-xcand-match{position:absolute;left:5px;bottom:5px;height:18px;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--vw-accent) 88%,var(--vw-media));color:var(--vw-on-primary);font-size:10px;line-height:18px}
+.vw-xcand-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-right:22px}
+.vw-xcand-text{font-size:12.5px;line-height:18px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vw-xcand-author,.vw-xcand-meta{font-size:11px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-xcand-author{color:var(--vw-ink-3)}
+.vw-xcand-meta{color:var(--vw-ink-4)}
+.vw-xcand-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;max-height:22px;overflow:hidden}
+.vw-xcand-tags span,.vw-xcand-tags em{height:20px;padding:0 6px;border-radius:999px;box-shadow:inset 0 0 0 .5px var(--vw-line);color:var(--vw-ink-3);font-size:10px;font-style:normal;line-height:20px;white-space:nowrap}
+.vw-xcand-tags em{background:color-mix(in srgb,var(--vw-accent) 12%,transparent);color:var(--vw-accent);box-shadow:none}
+.vw-xcand-link{position:absolute;right:7px;top:7px;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:8px;background:var(--vw-card);color:var(--vw-ink-3);box-shadow:inset 0 0 0 .5px var(--vw-line);opacity:.86;transition:opacity .15s,color .15s}
+.vw-xcand-link:hover{opacity:1;color:var(--vw-accent)}
+.vw-xsync-foot{flex:none;display:flex;align-items:center;gap:8px;padding-top:10px;border-top:.5px solid var(--vw-line)}
+.vw-xsync-foot .vw-primary,.vw-xsync-foot .vw-ghost{height:32px;border-radius:999px;font-size:12px}
+@container (max-width:680px){
+  .vw-xsync{padding:12px}
+  .vw-xsync-list{grid-template-columns:minmax(0,1fr)}
+  .vw-xsync-tools .vw-searchbox{flex-basis:100%;max-width:none}
+}
+@container (max-width:440px){
+  .vw-xcand-thumb{width:96px}
+  .vw-xsync-row{align-items:stretch}
+  .vw-xsync-field,.vw-xsync-source,.vw-xsync-limit{flex-basis:100%}
+}
+@media (max-height:620px){
+  .vw-xsync{gap:8px;padding:10px 14px 12px}
+  .vw-xsync-controls{gap:7px}
+  .vw-xsync-listwrap{gap:7px}
+  .vw-xsync-hint{display:none}
+}
+@container vw (max-width:900px){
+  .vw-insp{padding:0 16px 28px}
+  .vw-insp-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+}
+@container vw (max-width:620px){
+  .vw-insp-head{flex-direction:column;align-items:flex-start;gap:10px}
+  .vw-insp-tools .vw-searchbox{flex-basis:100%;max-width:none}
+  .vw-insp-add .vw-primary{padding:0 14px}
+  .vw-insp-point{grid-template-columns:52px minmax(0,1fr);gap:8px}
+}
 `
 
 

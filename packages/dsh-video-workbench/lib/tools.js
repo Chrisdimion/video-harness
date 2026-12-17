@@ -46,10 +46,12 @@ export function createToolLocator(options = {}) {
   let cached = null
   return async function tools(force = false) {
     if (!force && cached && Date.now() - cached.at < CACHE_MS) return cached.value
-    const [ytDlp, ffmpeg, located] = await Promise.all([locate('yt-dlp', options), locate('ffmpeg', options), locate('ffprobe', options)])
+    const [ytDlp, ffmpeg, located, galleryDl] = await Promise.all([
+      locate('yt-dlp', options), locate('ffmpeg', options), locate('ffprobe', options), locate('gallery-dl', options)
+    ])
     const sibling = siblingProbe(ffmpeg, options.platform)
     const ffprobe = sibling && await executable(sibling, options) ? sibling : located
-    const value = { ytDlp, ffmpeg, ffprobe, ffmpegDir: ffmpeg ? dirname(ffmpeg) : null }
+    const value = { ytDlp, ffmpeg, ffprobe, ffmpegDir: ffmpeg ? dirname(ffmpeg) : null, galleryDl }
     cached = { at: Date.now(), value }
     return value
   }

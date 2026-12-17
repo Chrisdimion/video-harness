@@ -9,6 +9,7 @@ import { WorkbenchError } from './lib/errors.js'
 import { FREE_QUOTA, MAX_ITEMS, PLATFORMS as CROSS_PLATFORMS, createCross, MONID_RECORD, monidRecord } from './lib/cross.js'
 import { createLibrary } from './lib/library.js'
 import { createPlans } from './lib/plans.js'
+import { createInspirations } from './lib/inspirations.js'
 import { createMedia } from './lib/media.js'
 import { createProjects } from './lib/projects.js'
 import { buildCover, coverFile, coverReady } from './lib/covers.js'
@@ -23,6 +24,7 @@ import { createSummaries } from './lib/summaries.js'
 import { createTopics } from './lib/topics.js'
 import { createTopicCenter } from './lib/topic-center.js'
 import { createToolLocator } from './lib/tools.js'
+import { createXSync } from './lib/xsync.js'
 
 export const name = 'dsh-video-workbench'
 export const inject = ['connection', 'credentials']
@@ -216,6 +218,17 @@ export function apply(ctx, config, network = {}) {
     tools: network.tools || tools, spawnImpl: network.spawn, fetchImpl: network.fetchImpl,
     settings: async () => (await store.read()).settings
   })
+  const inspirations = createInspirations({
+    ctx, store, tools: network.tools || tools, spawnImpl: network.spawn, clock, logger: ctx.logger,
+    home: network.home, platform: network.platform, whisper,
+    account: () => accounts.active('bilibili'),
+    settings: async () => (await store.read()).settings,
+    ...(network.transcribe ? { transcribe: network.transcribe } : {}),
+    ...(network.frames ? { frames: network.frames } : {})
+  })
+  const xSync = createXSync({
+    store, tools: network.tools || tools, spawnImpl: network.spawn, clock, logger: ctx.logger
+  })
   const schedule = createSchedule({
     store, clock: network.clock, logger: ctx.logger,
     trigger: watchIds => runner.enqueue(watchIds, 'schedule'),
@@ -228,11 +241,14 @@ export function apply(ctx, config, network = {}) {
     schedule.start()
     void downloads.recover()
     void renders.recover()
+    void inspirations.recover()
     return () => {
       schedule.stop()
       runner.dispose()
       summaries.dispose()
       breakdowns.dispose()
+      inspirations.dispose()
+      xSync.dispose()
       downloads.dispose()
       renders.dispose()
       library.dispose()
@@ -265,6 +281,7 @@ export function apply(ctx, config, network = {}) {
       accounts: await accountView(),
       projects: (await projects.list(state)).projects,
       activeProject: state.activeProject,
+      inspirationCount: state.inspirations.length,
       state: {
         revision: state.revision,
         settings: { ...state.settings, downloadDir: state.settings.downloadDir || defaultDownloadDir(network.home) },
@@ -499,6 +516,42 @@ export function apply(ctx, config, network = {}) {
     return { downloads: downloads.list(await store.read()) }
   })
 
+  route('/inspirations', ['GET', 'POST'], async request => {
+    if (request.method === 'GET') return { items: inspirations.list(await store.read()) }
+    return inspirations.add(await readJson(request, 512 * 1024))
+  })
+
+  route('/inspirations/action', ['POST'], async request => {
+    const body = await readJson(request)
+    const id = typeof body?.id === 'string' ? body.id : null
+    if (!id) throw new WorkbenchError('An inspiration id is required.', 400, 'INSPIRATION_NOT_FOUND')
+    if (body.action === 'retry') await inspirations.retry(id)
+    else if (body.action === 'cancel') await inspirations.cancel(id)
+    else if (body.action === 'delete') await inspirations.remove(id)
+    else if (body.action === 'reveal') await inspirations.reveal(id)
+    else throw new WorkbenchError('Unknown inspiration action.', 404, 'NOT_FOUND')
+    return { items: inspirations.list(await store.read()) }
+  })
+
+  route('/x/sync', ['GET'], async () => xSync.view())
+
+  route('/x/sync/start', ['POST'], async request => xSync.start(await readJson(request)))
+
+  route('/x/sync/cancel', ['POST'], async () => xSync.cancel())
+
+  route('/x/import', ['POST'], async request => {
+    const body = await readJson(request)
+    const picked = await xSync.pick(body?.ids)
+    const reply = await inspirations.add({ urls: picked.map(item => item.url) })
+    await xSync.remove(picked.map(item => item.id))
+    return { ...reply, x: await xSync.view() }
+  })
+
+  route('/x/dismiss', ['POST'], async request => {
+    const body = await readJson(request)
+    return xSync.remove(body?.ids)
+  })
+
   route('/renders', ['GET', 'POST'], async request => {
     if (request.method === 'GET') return { renders: await renders.list() }
     await renders.enqueue(await readJson(request))
@@ -702,5 +755,5 @@ export function apply(ctx, config, network = {}) {
     return { runner: runner.status() }
   })
 
-  return { store, runner, summaries, downloads, renders, plans, projects, library, schedule, bili, accounts }
+  return { store, runner, summaries, downloads, renders, plans, projects, library, schedule, bili, accounts, inspirations, xSync }
 }
