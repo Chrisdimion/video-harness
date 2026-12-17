@@ -38,7 +38,7 @@
 在 DSH Desktop 的对话里让 Agent 直接安装打包产物：
 
 ```text
-install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.11.0.tgz", replace: true })
+install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.12.0.tgz", replace: true })
 ```
 
 或在「工作台市场 → 已安装」里安装本地 `.tgz`，然后重启 Harness（右下角「重启 Harness」，不用退出应用）。
@@ -46,7 +46,7 @@ install_local_workbench({ path: "/绝对路径/dsh-video-workbench-0.11.0.tgz", 
 依赖：
 
 - `yt-dlp` 与 `ffmpeg` 在 PATH 或 Homebrew 目录中。缺失时设置页会显示缺哪一个，扫描和摘要仍可用。
-- 同步 X 点赞与收藏需要 `gallery-dl`（如 `brew install gallery-dl`）。「灵感 → 同步 X」使用设置里选择的浏览器 Cookie；当前读取该浏览器的默认配置，X 改版后更新 gallery-dl 即可。
+- 同步 X 点赞与收藏需要 `gallery-dl`；缺少时「同步 X」会自动安装并验证：macOS/Linux 优先 `brew install gallery-dl`，失败后回退到隔离的 Python venv + pip，Linux/Windows 在没有包管理器或 Python 时下载官方独立可执行文件到 `~/.local/bin`。手动安装 `brew install gallery-dl` 仍然有效。「灵感 → 同步 X」使用设置里选择的浏览器 Cookie；当前读取该浏览器的默认配置，X 改版后更新 gallery-dl 即可。
 - 可选：`whisper-cli`（`brew install whisper-cpp`）和一个 ggml 模型，默认找 `~/.cache/whisper/ggml-large-v3-turbo-q5_0.bin` 等；可用插件配置 `whisperModel` 或环境变量 `DSH_WHISPER_MODEL` 指定。缺失时左栏底部提示「语音转写未就绪」，摘要退回元数据。
 - 宿主的凭据服务（`@deepseek-ai/dsh-credentials`，DSH Desktop 自带）。
 

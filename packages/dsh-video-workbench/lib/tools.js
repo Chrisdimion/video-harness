@@ -5,12 +5,23 @@ import { delimiter, dirname, join, win32 } from 'node:path'
 
 const CACHE_MS = 60_000
 
+/** Directory owned by the workbench for self-installed CLI tools. */
+export function managedToolDirectory({ home = homedir() } = {}) {
+  return join(home, '.local', 'bin')
+}
+
+/** Isolated Python environment used when gallery-dl is installed through pip. */
+export function pythonVenvToolDirectory({ home = homedir(), platform = process.platform } = {}) {
+  return join(home, '.cache', 'dsh-video-workbench', 'gallery-dl-venv', platform === 'win32' ? 'Scripts' : 'bin')
+}
+
 /** GUI-launched hosts often have a minimal PATH, so common package-manager locations are checked first. */
 export function toolDirectories({ env = process.env, platform = process.platform, home = homedir() } = {}) {
   const common = platform === 'win32'
     ? [join(home, 'scoop', 'shims'), join(home, 'AppData', 'Local', 'Microsoft', 'WinGet', 'Links')]
     : ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', join(home, '.local', 'bin')]
-  return [...new Set([...common, ...String(env.PATH || env.Path || '').split(delimiter)].filter(Boolean))]
+  const owned = [managedToolDirectory({ home }), pythonVenvToolDirectory({ home, platform })]
+  return [...new Set([...common, ...owned, ...String(env.PATH || env.Path || '').split(delimiter)].filter(Boolean))]
 }
 
 export function executableName(name, platform = process.platform) {

@@ -1,6 +1,6 @@
 {
   "name": "video-harness",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "DSH Desktop video workbench: Bilibili topic board, local media library, re-cut studio, pet inspiration library and X likes/bookmarks sync.",
   "type": "module",

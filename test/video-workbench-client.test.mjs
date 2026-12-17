@@ -3382,6 +3382,7 @@ describe('video workbench X sync', () => {
     const post = calls.find(call => call.url.endsWith('/x/sync/start'))
     expect(post.body).toEqual({ source: 'likes', handle: 'catdaily', theme: '萌宠', limit: 100 })
     expect(dialog.querySelector('.vw-xsync-row-bottom').textContent).toContain('同步中…')
+    expect(calls.some(call => call.url.endsWith('/deps/install'))).toBe(false)
     expect([...dialog.querySelectorAll('button')].some(button => button.textContent === '取消同步')).toBe(true)
     await wait(1600)
     expect(dialog.querySelectorAll('.vw-xcand')).toHaveLength(1)
@@ -3469,20 +3470,99 @@ describe('video workbench X sync', () => {
     expect(paperCalls.find(call => call.url.endsWith('/x/sync/start')).body).toEqual({ source: 'bookmarks', theme: '萌宠', limit: 100 })
   })
 
-  it('explains a missing gallery-dl install and lets the user recheck', async () => {
+  it('auto-installs a missing gallery-dl and enables sync when it completes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      let available = false
+      let status = 'installing'
+      let step = 'brew'
+      const { container, calls } = await setup(xRoutes([], {
+        handlers: {
+          '/x/sync': () => ({ body: xView({ available, candidates: [], last: { likes: null, bookmarks: null } }) }),
+          '/deps/install': entry => entry.method === 'POST'
+            ? { body: { install: { name: 'gallery-dl', status: 'installing', step: 'brew' } } }
+            : { body: { install: { name: 'gallery-dl', status, step } } }
+        }
+      }))
+      const dialog = await openXSync(container)
+      await act(async () => {})
+      const posts = calls.filter(call => call.method === 'POST' && call.url.endsWith('/deps/install'))
+      expect(posts).toHaveLength(1)
+      expect(posts[0].body).toEqual({ name: 'gallery-dl' })
+      const notice = dialog.querySelector('.vw-xinstall')
+      expect(notice).not.toBeNull()
+      expect(notice.getAttribute('data-state')).toBe('installing')
+      expect(notice.textContent).toContain('正在自动安装 gallery-dl')
+      expect(notice.textContent).toContain('正在通过 Homebrew 安装')
+      expect(dialog.querySelector('.vw-xsync-row-bottom button[type=submit]').disabled).toBe(true)
+      status = 'done'
+      step = 'ready'
+      available = true
+      await act(async () => { await vi.advanceTimersByTimeAsync(1300) })
+      await act(async () => {})
+      expect(calls.some(call => call.method === 'GET' && call.url.endsWith('/deps/install?name=gallery-dl'))).toBe(true)
+      expect(dialog.querySelector('.vw-xinstall')).toBeNull()
+      expect(dialog.querySelector('.vw-xsync-row-bottom button[type=submit]').disabled).toBe(false)
+      expect(container.querySelector('.vw-toast').textContent).toBe('gallery-dl 已安装，可以开始同步了。')
+    } finally { vi.useRealTimers() }
+  })
+
+  it('shows a retry after a failed auto-installation and retries on demand', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      let posts = 0
+      let status = 'installing'
+      const { container } = await setup(xRoutes([], {
+        handlers: {
+          '/x/sync': () => ({ body: xView({ available: false, candidates: [], last: { likes: null, bookmarks: null } }) }),
+          '/deps/install': entry => {
+            if (entry.method === 'POST') {
+              posts += 1
+              status = 'installing'
+              return { body: { install: { name: 'gallery-dl', status: 'installing', step: 'python' } } }
+            }
+            return { body: { install: { name: 'gallery-dl', status, step: 'python', detail: 'python: network down' } } }
+          }
+        }
+      }))
+      const dialog = await openXSync(container)
+      await act(async () => {})
+      expect(posts).toBe(1)
+      status = 'failed'
+      await act(async () => { await vi.advanceTimersByTimeAsync(1300) })
+      await act(async () => {})
+      const notice = dialog.querySelector('.vw-xinstall')
+      expect(notice.getAttribute('data-state')).toBe('failed')
+      expect(notice.textContent).toContain('gallery-dl 自动安装失败，可以重试。')
+      const retry = notice.querySelector('[data-action="install-tool"]')
+      expect(retry.textContent).toBe('重试安装')
+      await act(async () => { retry.click() })
+      await act(async () => {})
+      expect(posts).toBe(2)
+      expect(dialog.querySelector('.vw-xinstall').textContent).toContain('正在自动安装 gallery-dl')
+      expect(dialog.querySelector('.vw-xinstall').textContent).toContain('正在通过 Python 安装')
+    } finally { vi.useRealTimers() }
+  })
+
+  it('keeps manual recheck when auto-install has failed', async () => {
     let available = false
     const { container, calls } = await setup(xRoutes([], {
       handlers: {
-        '/x/sync': () => ({ body: xView({ available, candidates: [], last: { likes: null, bookmarks: null } }) })
+        '/x/sync': () => ({ body: xView({ available, candidates: [], last: { likes: null, bookmarks: null } }) }),
+        '/deps/install': () => ({ body: { install: { name: 'gallery-dl', status: 'failed', step: 'brew', detail: 'network blocked' } } })
       }
     }))
     const dialog = await openXSync(container)
-    expect(dialog.querySelector('.vw-xsync-notice').textContent).toContain('未找到 gallery-dl')
+    await act(async () => {})
+    expect(dialog.querySelector('.vw-xinstall').getAttribute('data-state')).toBe('failed')
     expect(dialog.querySelector('.vw-xsync-row-bottom button[type=submit]').disabled).toBe(true)
+    const before = calls.filter(call => call.url.endsWith('/x/sync')).length
     available = true
     await act(async () => { [...dialog.querySelectorAll('button')].find(button => button.textContent === '重新检查').click() })
     await act(async () => {})
-    expect(calls.filter(call => call.url.endsWith('/x/sync')).length).toBeGreaterThanOrEqual(2)
+    expect(calls.filter(call => call.url.endsWith('/x/sync')).length).toBeGreaterThan(before)
+    expect(dialog.querySelector('.vw-xinstall')).toBeNull()
+    expect(dialog.querySelector('.vw-xsync-row-bottom button[type=submit]').disabled).toBe(false)
   })
 
   it('keeps candidates in one scroll container and lazily renders them in batches', async () => {

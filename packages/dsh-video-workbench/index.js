@@ -3,6 +3,7 @@ import Schema from '@deepseek-ai/schemastery'
 import { PLATFORMS, createAccounts } from './lib/accounts.js'
 import { createBilibili } from './lib/bilibili.js'
 import { createBreakdowns } from './lib/breakdown.js'
+import { createDependencies } from './lib/deps.js'
 import { createDownloads, defaultDownloadDir } from './lib/downloads.js'
 import { createDemand } from './lib/demand.js'
 import { WorkbenchError } from './lib/errors.js'
@@ -229,6 +230,18 @@ export function apply(ctx, config, network = {}) {
   const xSync = createXSync({
     store, tools: network.tools || tools, spawnImpl: network.spawn, clock, logger: ctx.logger
   })
+  const dependencies = createDependencies({
+    tools: network.tools || tools,
+    locateImpl: network.locateImpl,
+    spawnImpl: network.spawn,
+    fetchImpl: network.fetchImpl,
+    home: network.home,
+    platform: network.platform,
+    arch: network.arch,
+    env: network.env,
+    logger: ctx.logger,
+    timeoutMs: network.dependencyTimeoutMs
+  })
   const schedule = createSchedule({
     store, clock: network.clock, logger: ctx.logger,
     trigger: watchIds => runner.enqueue(watchIds, 'schedule'),
@@ -247,6 +260,7 @@ export function apply(ctx, config, network = {}) {
       runner.dispose()
       summaries.dispose()
       breakdowns.dispose()
+      dependencies.dispose()
       inspirations.dispose()
       xSync.dispose()
       downloads.dispose()
@@ -538,6 +552,12 @@ export function apply(ctx, config, network = {}) {
   route('/x/sync/start', ['POST'], async request => xSync.start(await readJson(request)))
 
   route('/x/sync/cancel', ['POST'], async () => xSync.cancel())
+
+  route('/deps/install', ['GET', 'POST'], async (request, params) => {
+    if (request.method === 'GET') return { install: await dependencies.status(params.get('name') || 'gallery-dl') }
+    const body = await readJson(request)
+    return { install: await dependencies.start(body?.name || 'gallery-dl') }
+  })
 
   route('/x/import', ['POST'], async request => {
     const body = await readJson(request)

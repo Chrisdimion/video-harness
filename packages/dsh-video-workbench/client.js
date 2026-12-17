@@ -386,8 +386,12 @@ window.__ModuleLoader__.load({
         xSource: '来源', xLikes: '点赞', xBookmarks: '收藏', xHandle: 'X 用户名', xHandlePlaceholder: '@yourname',
         xTheme: '主题', xThemePlaceholder: '萌宠（留空显示全部）', xLimit: '数量',
         xBrowser: '浏览器登录态', xBrowserNone: '未选择浏览器', xBrowserValue: '{browser}', xOpenSettings: '去设置',
-        xNeedBrowser: '先在设置里选择已登录 X 的浏览器。', xNeedTool: '未找到 gallery-dl，请先安装后再试。',
+        xNeedBrowser: '先在设置里选择已登录 X 的浏览器。', xNeedTool: '未找到 gallery-dl，可自动安装，无需手动操作。',
         xStart: '开始同步', xStarting: '开始中…', xRunning: '同步中…', xRunningElapsed: '同步中… {seconds}s', xCancel: '取消同步', xRecheck: '重新检查',
+        xInstallTool: '自动安装 gallery-dl', xInstallingTool: '正在自动安装 gallery-dl…', xInstallRetry: '重试安装',
+        xInstalled: 'gallery-dl 已安装，可以开始同步了。', xInstallFailed: 'gallery-dl 自动安装失败，可以重试。',
+        xInstallStepCheck: '正在检查运行环境…', xInstallStepBrew: '正在通过 Homebrew 安装…',
+        xInstallStepPython: '正在通过 Python 安装…', xInstallStepDownload: '正在下载 gallery-dl…', xInstallStepVerify: '正在验证安装…',
         xLast: '上次同步 · {time} · {videos} 条视频', xLastAdded: '新增 {added} 条',
         xCandidateCount: '{total} 条视频 · {matched} 条匹配主题',
         xFilter: '候选筛选', xFilterTheme: '匹配主题', xFilterAll: '全部视频', xSearch: '搜文案、作者或标签',
@@ -405,7 +409,9 @@ window.__ModuleLoader__.load({
         'error.INSPIRATION_INTERRUPTED': '上次拆解被中断，可以重试。', 'error.DOWNLOAD_DIR_UNAVAILABLE': '下载目录写不进去。',
         'error.X_SOURCE_INVALID': '选择点赞或收藏。', 'error.X_HANDLE_INVALID': '填一个有效的 X 用户名。',
         'error.X_LIMIT_INVALID': '同步数量要在 10–500 之间。', 'error.X_BROWSER_REQUIRED': '先在设置里选择已登录 X 的浏览器。',
-        'error.GALLERYDL_MISSING': '没找到 gallery-dl，请先安装。', 'error.X_SYNC_RUNNING': 'X 同步正在进行中。',
+        'error.GALLERYDL_MISSING': '没找到 gallery-dl，请打开同步 X 自动安装。', 'error.X_SYNC_RUNNING': 'X 同步正在进行中。',
+        'error.DEPENDENCY_UNSUPPORTED': '不支持自动安装这个组件。', 'error.GALLERYDL_INSTALL_FAILED': 'gallery-dl 自动安装失败，请重试。',
+        'error.GALLERYDL_VERIFY_FAILED': 'gallery-dl 安装后无法启动，请重试。', 'error.GALLERYDL_TIMEOUT': 'gallery-dl 安装超时，请重试。',
         'error.X_SYNC_FAILED': '这次 X 同步没完成，可以稍后再试。', 'error.X_AUTH_REQUIRED': 'X 登录态无效或过期，先在浏览器里重新登录 X。',
         'error.X_RATE_LIMITED': 'X 暂时限制了读取，过几分钟再试。', 'error.X_SYNC_TIMEOUT': 'X 同步超时了，可以重试。',
         'error.X_SYNC_TOO_LARGE': '这次拉到的数据太多，调小数量再试。', 'error.X_SYNC_CANCELLED': '同步已取消。',
@@ -785,8 +791,12 @@ window.__ModuleLoader__.load({
         xSource: 'Source', xLikes: 'Likes', xBookmarks: 'Bookmarks', xHandle: 'X username', xHandlePlaceholder: '@yourname',
         xTheme: 'Theme', xThemePlaceholder: 'Cute pets (leave empty for all)', xLimit: 'Limit',
         xBrowser: 'Browser session', xBrowserNone: 'No browser selected', xBrowserValue: '{browser}', xOpenSettings: 'Open settings',
-        xNeedBrowser: 'Choose a browser signed in to X in settings first.', xNeedTool: 'gallery-dl was not found. Install it and try again.',
+        xNeedBrowser: 'Choose a browser signed in to X in settings first.', xNeedTool: 'gallery-dl was not found. It can be installed automatically.',
         xStart: 'Start sync', xStarting: 'Starting…', xRunning: 'Syncing…', xRunningElapsed: 'Syncing… {seconds}s', xCancel: 'Cancel sync', xRecheck: 'Check again',
+        xInstallTool: 'Auto-install gallery-dl', xInstallingTool: 'Auto-installing gallery-dl…', xInstallRetry: 'Retry installation',
+        xInstalled: 'gallery-dl is installed. You can start syncing now.', xInstallFailed: 'Automatic installation failed. You can retry.',
+        xInstallStepCheck: 'Checking the runtime environment…', xInstallStepBrew: 'Installing through Homebrew…',
+        xInstallStepPython: 'Installing through Python…', xInstallStepDownload: 'Downloading gallery-dl…', xInstallStepVerify: 'Verifying the installation…',
         xLast: 'Last sync · {time} · {videos} videos', xLastAdded: '{added} added',
         xCandidateCount: '{total} videos · {matched} match the theme',
         xFilter: 'Filter candidates', xFilterTheme: 'Matching theme', xFilterAll: 'All videos', xSearch: 'Search text, author or tags',
@@ -804,7 +814,9 @@ window.__ModuleLoader__.load({
         'error.INSPIRATION_INTERRUPTED': 'The last job was interrupted. Retry when ready.', 'error.DOWNLOAD_DIR_UNAVAILABLE': 'The download folder is not writable.',
         'error.X_SOURCE_INVALID': 'Choose likes or bookmarks.', 'error.X_HANDLE_INVALID': 'Enter a valid X username.',
         'error.X_LIMIT_INVALID': 'Choose a sync limit between 10 and 500.', 'error.X_BROWSER_REQUIRED': 'Choose a browser signed in to X in settings first.',
-        'error.GALLERYDL_MISSING': 'gallery-dl was not found. Install it first.', 'error.X_SYNC_RUNNING': 'An X sync is already running.',
+        'error.GALLERYDL_MISSING': 'gallery-dl was not found. Open Sync X to install it automatically.', 'error.X_SYNC_RUNNING': 'An X sync is already running.',
+        'error.DEPENDENCY_UNSUPPORTED': 'This dependency cannot be installed automatically.', 'error.GALLERYDL_INSTALL_FAILED': 'Automatic gallery-dl installation failed. Try again.',
+        'error.GALLERYDL_VERIFY_FAILED': 'gallery-dl could not start after installation. Try again.', 'error.GALLERYDL_TIMEOUT': 'Installing gallery-dl timed out. Try again.',
         'error.X_SYNC_FAILED': 'This X sync did not finish. Try again later.', 'error.X_AUTH_REQUIRED': 'The X session is missing or expired. Sign in to X in the browser again.',
         'error.X_RATE_LIMITED': 'X is limiting reads for now. Try again in a few minutes.', 'error.X_SYNC_TIMEOUT': 'The X sync timed out. Try again.',
         'error.X_SYNC_TOO_LARGE': 'This sync returned too much data. Try a smaller limit.', 'error.X_SYNC_CANCELLED': 'Sync cancelled.',
@@ -3895,6 +3907,52 @@ small{color:#8b867f}
         return () => { alive.current = false }
       }, [load])
 
+      const [install, setInstall] = useState(null)
+      const autoInstall = useRef(false)
+      const installNotified = useRef(false)
+      const startInstall = useCallback(async () => {
+        if (!alive.current) return
+        setInstall(current => current?.status === 'installing' ? current : { name: 'gallery-dl', status: 'installing', step: 'check' })
+        try {
+          const reply = await request('/deps/install', { method: 'POST', body: { name: 'gallery-dl' } })
+          if (!alive.current) return
+          if (reply?.install) setInstall(reply.install)
+          else setInstall({ name: 'gallery-dl', status: 'failed', error: 'GALLERYDL_INSTALL_FAILED' })
+        } catch (failure) {
+          if (alive.current) setInstall({ name: 'gallery-dl', status: 'failed', error: failure?.code || 'GALLERYDL_INSTALL_FAILED' })
+        }
+      }, [])
+      useEffect(() => {
+        if (!view || view.available || autoInstall.current) return
+        autoInstall.current = true
+        void startInstall()
+      }, [view, startInstall])
+      const installingTool = install?.status === 'installing'
+      useEffect(() => {
+        if (!installingTool) return undefined
+        let cancelled = false
+        const poll = async () => {
+          try {
+            const reply = await request('/deps/install?name=gallery-dl')
+            if (!cancelled && alive.current && reply?.install) setInstall(reply.install)
+          } catch (failure) {
+            if (!cancelled && alive.current) setInstall({ name: 'gallery-dl', status: 'failed', error: failure?.code || 'GALLERYDL_INSTALL_FAILED' })
+          }
+        }
+        const timer = setInterval(poll, 1200)
+        return () => { cancelled = true; clearInterval(timer) }
+      }, [installingTool])
+      useEffect(() => {
+        if (view?.available) {
+          installNotified.current = false
+          return
+        }
+        if (install?.status !== 'done' || installNotified.current) return
+        installNotified.current = true
+        notify?.(t('xInstalled'))
+        void load(true)
+      }, [view?.available, install?.status, load, notify, t])
+
       const running = Boolean(view?.running)
       const startedAt = Number(view?.running?.startedAt) || 0
       const [elapsed, setElapsed] = useState(0)
@@ -4031,6 +4089,12 @@ small{color:#8b867f}
         ? [t('xLast', { time: clock(last.at), videos: last.videos }), last.added ? t('xLastAdded', { added: last.added }) : null].filter(Boolean).join(' · ')
         : null
       const canStart = Boolean(view && view.available && view.browser && view.browser !== 'none' && !busy && !running && (source !== 'likes' || handle.trim()))
+      const installDone = install?.status === 'done'
+      const installFailed = install?.status === 'failed'
+      const installStep = step => t({
+        check: 'xInstallStepCheck', brew: 'xInstallStepBrew', python: 'xInstallStepPython',
+        download: 'xInstallStepDownload', verify: 'xInstallStepVerify'
+      }[step] || 'xInstallingTool')
 
       return h(Dialog, { title: t('xSyncTitle'), closeLabel: t('close'), onClose, tall: true, className: 'vw-xsync-dialog' },
         h('form', { className: 'vw-xsync', onSubmit: start },
@@ -4067,15 +4131,27 @@ small{color:#8b867f}
               h('span', { className: 'vw-note' }, `${t('xBrowser')} · ${view?.browser === 'none' ? t('xBrowserNone') : browserName}`),
               lastText ? h('span', { className: 'vw-note vw-xsync-last' }, lastText) : null,
               h('span', { className: 'vw-grow' }),
-              view && !view.available ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { void load() } }, h(Icon, { name: 'refresh', size: 12 }), t('xRecheck')) : null,
+              view && !view.available && !installingTool ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { void load() } }, h(Icon, { name: 'refresh', size: 12 }), t('xRecheck')) : null,
               running ? h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { void cancel() } }, t('xCancel')) : null,
               h('button', { type: 'submit', className: 'vw-primary', disabled: !canStart, 'aria-busy': running || busy ? 'true' : undefined },
                 busy ? t('xStarting') : running ? (elapsed > 0 ? t('xRunningElapsed', { seconds: elapsed }) : t('xRunning')) : t('xStart'))),
             view?.browser === 'none' ? h('div', { className: 'vw-xsync-notice' },
               h(Icon, { name: 'alert', size: 14 }), h('span', null, t('xNeedBrowser')),
               h('button', { type: 'button', className: 'vw-ghost vw-outline', onClick: () => { onClose(); onOpenSettings?.() } }, t('xOpenSettings'))) : null,
-            view && !view.available ? h('div', { className: 'vw-xsync-notice' },
-              h(Icon, { name: 'alert', size: 14 }), h('span', null, t('xNeedTool'))) : null,
+            view && !view.available ? h('div', {
+              className: 'vw-xsync-notice vw-xinstall',
+              'data-state': installingTool ? 'installing' : installFailed ? 'failed' : installDone ? 'done' : 'missing',
+              role: 'status', 'aria-live': 'polite'
+            },
+              h(Icon, { name: installingTool ? 'refresh' : 'alert', size: 14 }),
+              h('div', { className: 'vw-xinstall-copy', title: install?.detail || undefined },
+                h('span', null, installingTool ? t('xInstallingTool') : installDone ? t('xInstalled') : installFailed ? t('xInstallFailed') : t('xNeedTool')),
+                installingTool ? h('small', null, installStep(install?.step)) : null),
+              installingTool ? h('span', { className: 'vw-xinstall-bar', 'aria-hidden': 'true' }, h('i', null))
+                : !installDone ? h('button', {
+                  type: 'button', className: 'vw-ghost vw-outline', 'data-action': 'install-tool',
+                  onClick: () => { void startInstall() }
+                }, h(Icon, { name: 'download', size: 12 }), installFailed ? t('xInstallRetry') : t('xInstallTool')) : null) : null,
             error ? h('p', { className: 'vw-note vw-warn-line', role: 'alert' }, failureText(t, error, t('xSyncFailed'))) : null,
             lastError ? h('p', { className: 'vw-note vw-warn-line', role: 'status' }, failureText(t, lastError, t('xSyncFailed'))) : null),
           h('div', { className: 'vw-xsync-listwrap' },
@@ -7760,6 +7836,11 @@ button.vw-insp-time:hover{background:var(--vw-hover);color:var(--vw-ink)}
 .vw-xsync-last{margin-left:2px}
 .vw-xsync-notice{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--vw-hot) 10%,transparent);color:var(--vw-ink-2);font-size:12px;line-height:18px}
 .vw-xsync-notice .vw-ghost{margin-left:auto;height:26px;font-size:11px}
+.vw-xsync-notice.vw-xinstall{flex-wrap:wrap}
+.vw-xinstall-copy{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;min-width:0}
+.vw-xinstall-copy small{color:var(--vw-ink-4);font-size:11px;line-height:15px}
+.vw-xinstall-bar{position:relative;flex:0 0 100%;height:2px;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--vw-ink-4) 22%,transparent)}
+.vw-xinstall-bar i{position:absolute;inset:0 auto 0 0;width:38%;border-radius:2px;background:var(--vw-accent);animation:vw-sweep 1.4s ease-in-out infinite alternate}
 .vw-xsync-listwrap{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;gap:9px;overflow:hidden}
 .vw-xsync-tools{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .vw-xsync-tools .vw-searchbox{flex:0 1 240px;height:32px}
